@@ -17,7 +17,7 @@
         <maven.compiler.source>27</maven.compiler.source>
         <maven.compiler.target>27</maven.compiler.target>
         <maven.compiler.release>27</maven.compiler.release>
-        <javafx.version>24</javafx.version>
+        <javafx.version>26.0.2</javafx.version>
         <mysql.connector.version>9.6.0</mysql.connector.version>
         <jackson.version>2.20.1</jackson.version>
         <junit.version>5.11.4</junit.version>
@@ -38,6 +38,11 @@
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-web</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>jdk-jsobject</artifactId>
             <version>${javafx.version}</version>
         </dependency>
 
@@ -92,6 +97,10 @@
                 <version>0.0.8</version>
                 <configuration>
                     <mainClass>tn.civitrack.CiviTrackApplication</mainClass>
+                    <options>
+                        <option>--upgrade-module-path</option>
+                        <option>${settings.localRepository}/org/openjfx/jdk-jsobject/${javafx.version}/jdk-jsobject-${javafx.version}.jar</option>
+                    </options>
                 </configuration>
             </plugin>
 
