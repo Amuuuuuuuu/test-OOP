@@ -4,12 +4,13 @@
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.Circle?>
 
-<BorderPane xmlns="http://javafx.com/javafx/24"
+<BorderPane fx:id="shellRoot"
+            xmlns="http://javafx.com/javafx/24"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="tn.civitrack.presentation.shared.AppShellController"
             prefWidth="1360" prefHeight="840">
     <left>
-        <VBox fx:id="sidebarPane" styleClass="shell-sidebar" spacing="18">
+        <VBox fx:id="sidebarPane" styleClass="shell-sidebar" spacing="18" visible="false" managed="false">
             <HBox alignment="CENTER_LEFT" spacing="10">
                 <HBox alignment="CENTER_LEFT" spacing="12" HBox.hgrow="ALWAYS">
                     <StackPane styleClass="shell-logo-box">
@@ -43,7 +44,7 @@
 
     <center>
         <VBox>
-            <HBox styleClass="shell-topbar" alignment="CENTER_LEFT" spacing="16">
+            <HBox fx:id="topbarPane" styleClass="shell-topbar" alignment="CENTER_LEFT" spacing="16" visible="false" managed="false">
                 <VBox alignment="CENTER_LEFT" spacing="2" HBox.hgrow="ALWAYS">
                     <HBox alignment="CENTER_LEFT" spacing="4">
                         <Label text="CiviTrack" styleClass="breadcrumb-muted"/>

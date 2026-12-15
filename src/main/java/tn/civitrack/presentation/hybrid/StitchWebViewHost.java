@@ -127,6 +127,7 @@ public class StitchWebViewHost extends StackPane {
     public void loadRoute(Route route) {
         if (disposed || route == null) return;
         this.currentRoute = route;
+        bridge.setCurrentRoute(route);
         URL url = getClass().getResource(route.getWebResourcePath());
         if (url == null) {
             showLoading(false);
@@ -136,6 +137,24 @@ public class StitchWebViewHost extends StackPane {
         showLoading(true);
         showError(false, null);
         engine.load(url.toExternalForm());
+    }
+
+    public void syncLayoutState(Route route) {
+        if (disposed) return;
+        if (route != null) {
+            this.currentRoute = route;
+            bridge.setCurrentRoute(route);
+        }
+        if (engine.getLoadWorker().getState() == Worker.State.SUCCEEDED) {
+            try {
+                String ctxJson = bridge.buildInitialContextJson();
+                Object winObj = engine.executeScript("window");
+                if (winObj instanceof JSObject win) {
+                    win.call("__civitrackUpdateLayout", ctxJson);
+                }
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     public void reload() {

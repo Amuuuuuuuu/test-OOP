@@ -13,6 +13,21 @@
     }
   }
 
+  function applyLayoutClass(ctx) {
+    if (!document.body) return;
+    ensureEmbeddedClass();
+    var mode = (ctx && ctx.layoutMode)
+      ? String(ctx.layoutMode).toUpperCase()
+      : (ctx && ctx.authenticated ? 'AUTHENTICATED' : 'PUBLIC');
+    if (mode === 'AUTHENTICATED') {
+      document.body.classList.remove('civitrack-layout-public');
+      document.body.classList.add('civitrack-layout-authenticated');
+    } else {
+      document.body.classList.remove('civitrack-layout-authenticated');
+      document.body.classList.add('civitrack-layout-public');
+    }
+  }
+
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var iconPathCache = Object.create(null);
   var hydrating = false;
@@ -177,9 +192,19 @@
     } catch (_) {
       initialContext = {};
     }
+    applyLayoutClass(initialContext);
     hostReady = true;
     flushReady();
     scheduleHydrateIcons();
+  };
+
+  window.__civitrackUpdateLayout = function (contextJson) {
+    try {
+      initialContext = typeof contextJson === 'string' ? JSON.parse(contextJson) : (contextJson || {});
+    } catch (_) {
+      initialContext = initialContext || {};
+    }
+    applyLayoutClass(initialContext);
   };
 
   window.__civitrackResolve = function (reqId, payloadJson) {
@@ -266,12 +291,13 @@
     if (target.hasAttribute('data-no-nav') || target.getAttribute('role') === 'tab') return;
 
     ev.preventDefault();
+    ev.stopPropagation();
     var params = {};
     if (target.getAttribute('data-report-id')) params.idSignalement = target.getAttribute('data-report-id');
     if (target.getAttribute('data-report-ref')) params.reference = target.getAttribute('data-report-ref');
     if (target.getAttribute('data-intervention-id')) params.idIntervention = target.getAttribute('data-intervention-id');
     navigate(explicitRoute, params);
-  }, false);
+  }, true);
 
   window.civitrack = {
     call: call,

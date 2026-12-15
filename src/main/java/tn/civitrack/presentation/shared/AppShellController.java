@@ -11,18 +11,24 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import tn.civitrack.client.CiviTrackApiClient;
 import tn.civitrack.model.Notification;
 import tn.civitrack.navigation.Navigator;
 import tn.civitrack.navigation.Route;
+import tn.civitrack.navigation.ShellLayoutPolicy;
+import tn.civitrack.navigation.ShellLayoutPolicy.ShellLayoutMode;
 import tn.civitrack.presentation.components.IconManager;
 import tn.civitrack.presentation.hybrid.StitchWebViewHost;
 import tn.civitrack.session.SessionContext;
 
 public class AppShellController {
+    @FXML private BorderPane shellRoot;
     @FXML private VBox sidebarPane;
+    @FXML private HBox topbarPane;
     @FXML private ImageView logoImageView;
     @FXML private VBox brandTextContainer;
     @FXML private Label sidebarRoleSubtitle;
@@ -53,6 +59,7 @@ public class AppShellController {
     private StitchWebViewHost activeWebHost;
     private boolean sidebarCollapsed = false;
     private boolean manualCollapseOverride = false;
+    private ShellLayoutMode currentLayoutMode = ShellLayoutMode.PUBLIC;
 
     @FXML
     public void initialize() {
@@ -122,69 +129,88 @@ public class AppShellController {
     }
 
     public void refreshShellChrome() {
+        refreshShellChrome(navigator.getCurrentRoute());
+        if (activeWebHost != null) {
+            activeWebHost.syncLayoutState(navigator.getCurrentRoute());
+        }
+    }
+
+    private void refreshShellChrome(Route route) {
         SessionContext ctx = SessionContext.getInstance();
         String role = ctx.getRole();
         boolean auth = ctx.isAuthenticated();
-        String roleLabel = formatRoleLabel(role);
+        ShellLayoutMode mode = ShellLayoutPolicy.resolveLayoutMode(auth, role, route);
+        applyShellLayoutMode(mode);
 
+        if (mode == ShellLayoutMode.PUBLIC) {
+            quickReportButton.setVisible(false);
+            quickReportButton.setManaged(false);
+            notificationWrap.setVisible(false);
+            notificationWrap.setManaged(false);
+            profileButton.setVisible(false);
+            profileButton.setManaged(false);
+            updateNotificationBadge(0);
+            navContainer.getChildren().clear();
+            return;
+        }
+
+        String roleLabel = formatRoleLabel(role);
         sidebarRoleSubtitle.setText("Espace " + roleLabel);
         sidebarFooterRoleLabel.setText("Rôle : " + roleLabel);
         breadcrumbRoleLabel.setText(roleLabel);
 
-        boolean canReport = "VISITOR".equals(role) || "CITOYEN".equals(role);
+        boolean canReport = ShellLayoutPolicy.isQuickReportVisible(auth, role);
         quickReportButton.setVisible(canReport);
         quickReportButton.setManaged(canReport);
 
-        notificationWrap.setVisible(auth);
-        notificationWrap.setManaged(auth);
-        profileButton.setVisible(auth);
-        profileButton.setManaged(auth);
+        notificationWrap.setVisible(true);
+        notificationWrap.setManaged(true);
+        profileButton.setVisible(true);
+        profileButton.setManaged(true);
 
-        if (auth) {
-            userDisplayNameLabel.setText(ctx.getDisplayName());
-            userRoleBadgeLabel.setText(roleLabel);
-            avatarInitialsLabel.setText(computeInitials(ctx.getDisplayName()));
-            authActionButton.setText("Déconnexion");
-            IconManager.applyIcon(authActionButton, "logout", 18.0);
-            refreshUnreadNotificationsCount();
-        } else {
-            authActionButton.setText("Connexion");
-            IconManager.applyIcon(authActionButton, "lock", 18.0);
-            updateNotificationBadge(0);
-        }
+        userDisplayNameLabel.setText(ctx.getDisplayName());
+        userRoleBadgeLabel.setText(roleLabel);
+        avatarInitialsLabel.setText(computeInitials(ctx.getDisplayName()));
+        authActionButton.setText("Déconnexion");
+        IconManager.applyIcon(authActionButton, "logout", 18.0);
+        refreshUnreadNotificationsCount();
 
         rebuildNavigation();
     }
 
+    private void applyShellLayoutMode(ShellLayoutMode mode) {
+        this.currentLayoutMode = mode;
+        boolean authenticatedLayout = mode == ShellLayoutMode.AUTHENTICATED;
+
+        if (shellRoot != null) {
+            if (authenticatedLayout) {
+                if (shellRoot.getLeft() != sidebarPane) {
+                    shellRoot.setLeft(sidebarPane);
+                }
+            } else {
+                shellRoot.setLeft(null);
+            }
+        }
+        sidebarPane.setVisible(authenticatedLayout);
+        sidebarPane.setManaged(authenticatedLayout);
+
+        if (topbarPane != null) {
+            topbarPane.setVisible(authenticatedLayout);
+            topbarPane.setManaged(authenticatedLayout);
+        }
+    }
+
     public void rebuildNavigation() {
         navContainer.getChildren().clear();
-        String role = SessionContext.getInstance().getRole();
+        if (currentLayoutMode != ShellLayoutMode.AUTHENTICATED) {
+            return;
+        }
 
-        List<Route> visibleRoutes = List.of(
-            Route.PUBLIC_MAP,
-            Route.CREATE_REPORT_WIZARD,
-            Route.ANONYMOUS_TRACK,
-            Route.REGISTER,
-            Route.CITIZEN_DASHBOARD,
-            Route.MY_REPORTS,
-            Route.AGENT_DASHBOARD,
-            Route.SERVICE_REPORTS,
-            Route.INTERVENTIONS,
-            Route.SERVICE_STATS,
-            Route.ADMIN_DASHBOARD,
-            Route.ALL_REPORTS,
-            Route.ASSIGNMENTS,
-            Route.CONTESTATIONS,
-            Route.SERVICES_MGMT,
-            Route.AGENTS_MGMT,
-            Route.ZONES_MGMT,
-            Route.GLOBAL_STATS,
-            Route.NOTIFICATIONS,
-            Route.PROFILE
-        );
+        SessionContext ctx = SessionContext.getInstance();
+        List<Route> visibleRoutes = ShellLayoutPolicy.sidebarRoutesForRole(ctx.isAuthenticated(), ctx.getRole());
 
         for (Route r : visibleRoutes) {
-            if (!r.isAllowedForRole(role)) continue;
+            if (!r.isAllowedForRole(ctx.getRole())) continue;
             StackPane icon = IconManager.createIcon(r.getIconName(), IconManager.SIZE_MD);
 
             Button btn = new Button(sidebarCollapsed ? "" : r.getTitle(), icon);
@@ -205,7 +231,7 @@ public class AppShellController {
     private void renderRoute(Route route) {
         breadcrumbPageLabel.setText(route.getTitle());
         topbarTitleLabel.setText(route.getTitle());
-        rebuildNavigation();
+        refreshShellChrome(route);
 
         if (activeWebHost != null) {
             activeWebHost.dispose();

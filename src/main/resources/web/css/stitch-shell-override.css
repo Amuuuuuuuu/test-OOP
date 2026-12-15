@@ -1,7 +1,9 @@
 /* CiviTrack Hybrid Desktop Shell Override
- * Preserves 100% of Stitch page styles, typography, cards, tables, modals, and spacing,
- * while removing only duplicate outer web chrome (sidebar/topbar) because the Native
- * JavaFX AppShell provides the single authoritative desktop navigation chrome.
+ * Preserves 100% of Stitch page styles, typography, cards, tables, modals, and spacing.
+ * - Authenticated Stitch outer chrome (#app-sidebar, topbar-default) is hidden because
+ *   the Native JavaFX AppShell renders the single authoritative authenticated shell.
+ * - Public pages (#public-app-root) preserve their Stitch Public Header in Public Layout
+ *   and hide it only when rendered inside Authenticated Layout (e.g. Citizen Public Map).
  */
 html, body {
   background-color: #F4F7FA;
@@ -13,8 +15,14 @@ body.civitrack-hybrid-embedded #app-sidebar,
 body.civitrack-hybrid-embedded #mobile-scrim,
 body.civitrack-hybrid-embedded #mobile-nav-drawer,
 body.civitrack-hybrid-embedded header[data-component-id="topbar-default"],
-body.civitrack-hybrid-embedded > div > header,
-body.civitrack-hybrid-embedded > header {
+body.civitrack-hybrid-embedded #app-main-column > header[data-component-id="topbar-default"] {
+  display: none !important;
+}
+
+body.civitrack-hybrid-embedded.civitrack-layout-authenticated #public-app-root > header,
+body.civitrack-hybrid-embedded.civitrack-layout-authenticated #public-app-root > #main-content > header,
+body.civitrack-hybrid-embedded.civitrack-layout-authenticated #mobile-nav-backdrop,
+body.civitrack-hybrid-embedded.civitrack-layout-authenticated #mobile-nav-panel {
   display: none !important;
 }
 

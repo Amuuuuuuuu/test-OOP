@@ -11,6 +11,7 @@ import javafx.application.Platform;
 import javafx.scene.web.WebEngine;
 import tn.civitrack.client.CiviTrackApiClient;
 import tn.civitrack.navigation.Route;
+import tn.civitrack.navigation.ShellLayoutPolicy;
 import tn.civitrack.presentation.components.IconManager;
 import tn.civitrack.session.SessionContext;
 
@@ -22,6 +23,7 @@ public class CiviTrackBridge {
     private final WebEngine webEngine;
     private final CiviTrackApiClient apiClient;
     private final ObjectMapper mapper;
+    private volatile Route currentRoute = Route.PUBLIC_MAP;
     private volatile boolean disposed = false;
 
     public CiviTrackBridge(WebEngine webEngine, CiviTrackApiClient apiClient) {
@@ -34,6 +36,10 @@ public class CiviTrackBridge {
 
     public void markDisposed() {
         this.disposed = true;
+    }
+
+    public void setCurrentRoute(Route currentRoute) {
+        this.currentRoute = currentRoute;
     }
 
     public String buildInitialContextJson() {
@@ -73,7 +79,8 @@ public class CiviTrackBridge {
             try {
                 SessionContext.getInstance().navigateTo(target);
             } catch (SecurityException se) {
-                SessionContext.getInstance().navigateTo(Route.LOGIN);
+                SessionContext ctx = SessionContext.getInstance();
+                ctx.navigateTo(ctx.isAuthenticated() ? ctx.defaultDashboardForRole() : Route.LOGIN);
             }
         });
     }
@@ -263,9 +270,15 @@ public class CiviTrackBridge {
 
     private Map<String, Object> buildSessionSnapshot() {
         SessionContext ctx = SessionContext.getInstance();
+        ShellLayoutPolicy.ShellLayoutMode layoutMode = ShellLayoutPolicy.resolveLayoutMode(
+            ctx.isAuthenticated(),
+            ctx.getRole(),
+            currentRoute
+        );
         Map<String, Object> snap = new HashMap<>();
         snap.put("authenticated", ctx.isAuthenticated());
         snap.put("role", ctx.getRole());
+        snap.put("layoutMode", layoutMode.name());
         snap.put("userId", ctx.getUserId());
         snap.put("displayName", ctx.getDisplayName());
         snap.put("email", ctx.getEmail());
