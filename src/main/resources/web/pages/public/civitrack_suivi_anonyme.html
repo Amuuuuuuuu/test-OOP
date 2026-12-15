@@ -68,7 +68,7 @@
     ==================================================================== -->
     <main class="flex-1 max-w-4xl w-full mx-auto px-lg sm:px-2xl py-lg sm:py-3xl space-y-2xl">
 
-      <!-- Prototype Toast -->
+      <!-- Feedback Toast -->
       <div id="toast-container" aria-live="polite" hidden>
         <div id="toast-banner" role="status" data-component-id="toast-info" data-component-type="toast" data-component-variant="info" class="flex items-center justify-between gap-md p-md sm:px-lg rounded-md bg-light-primary-container border border-primary-blue/30 text-primary-navy shadow-sm">
           <div class="flex items-center gap-sm min-w-0">
@@ -102,7 +102,7 @@
             <label for="track-ref" data-design-text-token="label-lg" class="block text-label-lg text-primary-navy">
               Référence du signalement <span class="text-light-error" aria-hidden="true">*</span>
             </label>
-            <input id="track-ref" name="reference" type="text" autocomplete="off" placeholder="Ex. : CT-2026-00125" aria-required="true" aria-describedby="track-ref-hint err-track-ref" class="w-full min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-light-on-surface font-stat text-body-md tabular-nums focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+            <input id="track-ref" name="reference" type="text" autocomplete="off" placeholder="Ex. : CT-AAAA-NNNNN" aria-required="true" aria-describedby="track-ref-hint err-track-ref" class="w-full min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-light-on-surface font-stat text-body-md tabular-nums focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
             <p id="track-ref-hint" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
               Format attendu : <span class="font-stat">CT-AAAA-NNNNN</span> (indiqué lors de l&#39;envoi de votre signalement).
             </p>
@@ -182,171 +182,36 @@
         </div>
       </section>
 
-      <!-- API Gap & Backend Security Note -->
-      <aside aria-label="Informations techniques prototype" class="max-w-xl mx-auto w-full p-md rounded-DEFAULT bg-light-primary-container/60 border border-primary-blue/25 text-primary-navy flex items-start gap-sm">
+      <!-- Anonymous Tracking Guidance -->
+      <aside aria-label="Informations de suivi" class="max-w-xl mx-auto w-full p-md rounded-DEFAULT bg-light-primary-container/60 border border-primary-blue/25 text-primary-navy flex items-start gap-sm">
         <span class="material-symbols-outlined text-lg text-primary-blue shrink-0 mt-0.5" aria-hidden="true">info</span>
-        <p data-design-text-token="caption" class="text-caption leading-relaxed">
-          Prototype UI : l&#39;endpoint <span class="font-stat">POST /api/public/signalements/tracking</span> (corps : <span class="font-stat">reference</span>, <span class="font-stat">codeSuivi</span>) ainsi que la limitation de débit (rate limiting) relèvent du backend et ne sont pas encore exposés dans la base actuelle.
-        </p>
+        <p data-design-text-token="caption" class="text-caption leading-relaxed">Pour consulter un signalement créé anonymement, saisissez la référence et le code secret remis lors de sa création. Ces deux informations protègent l’accès à votre dossier.</p>
       </aside>
 
       <!-- =================================================================
-           TRACKING RESULT – SUCCESSFUL VERIFICATION STATE (DEMO PREVIEW)
+           RÉSULTAT DE VÉRIFICATION
       ================================================================== -->
-      <section id="track-result-section" hidden aria-label="Résultat du suivi de signalement" class="max-w-3xl mx-auto w-full space-y-xl">
+      
 
-        <!-- Demo Data Disclosure Banner -->
-        <div class="p-md rounded-md bg-light-primary-container border border-primary-blue/30 text-primary-navy flex flex-wrap items-center justify-between gap-sm">
-          <div class="flex items-center gap-sm min-w-0">
-            <span class="material-symbols-outlined text-lg text-primary-blue shrink-0" aria-hidden="true">science</span>
-            <p data-design-text-token="label-md" class="text-label-md">
-              Données de démonstration — Aperçu de l&#39;écran de résultat après vérification réussie (aucune donnée réelle chargée).
-            </p>
-          </div>
-          <button id="reset-tracking-btn" type="button" class="min-h-[36px] px-sm rounded-DEFAULT border border-primary-blue/30 bg-surface text-primary-navy hover:bg-light-surface-variant text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-            Masquer l&#39;aperçu
-          </button>
-        </div>
+    <section id="track-result-section" hidden aria-label="Résultat du suivi de signalement" class="max-w-3xl mx-auto w-full space-y-xl">
+  <div class="p-md rounded-md bg-light-success-container border border-status-resolved-border text-primary-navy flex flex-wrap items-center justify-between gap-sm">
+    <div class="flex items-center gap-sm min-w-0"><span class="material-symbols-outlined text-lg text-status-resolved shrink-0" aria-hidden="true">verified</span><p data-design-text-token="label-md" class="text-label-md">Signalement vérifié</p></div>
+    <button id="reset-tracking-btn" type="button" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">Nouvelle recherche</button>
+  </div>
+  <article class="bg-surface rounded-md border border-border-subtle shadow-sm p-lg sm:p-2xl space-y-xl">
+    <header class="space-y-md pb-lg border-b border-border-subtle"></header>
+    <section aria-label="Statut actuel" class="p-lg rounded-md bg-status-in-progress-bg/60 border border-status-in-progress-border flex items-start gap-md">
+      <span class="w-10 h-10 rounded-full bg-status-in-progress-bg border border-status-in-progress-border text-status-in-progress flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-xl" aria-hidden="true">schedule</span></span>
+      <div class="space-y-xs"><h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Statut actuel</h3><p data-design-text-token="body-md" class="text-body-md text-light-on-surface">Les informations du signalement vérifié apparaîtront ici.</p></div>
+    </section>
+    <footer class="pt-lg border-t border-border-subtle flex flex-wrap items-center justify-between gap-md">
+      <button id="link-account-btn" type="button" class="min-h-[44px] inline-flex items-center justify-center gap-xs px-lg rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"><span class="material-symbols-outlined text-lg text-primary-blue" aria-hidden="true">person_add</span><span data-design-text-token="label-lg" class="text-label-lg">Lier à mon compte</span></button>
+      <a href="#/public/map" data-route="/public/map" class="min-h-[44px] inline-flex items-center gap-xs text-label-lg text-primary-navy hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"><span class="material-symbols-outlined text-lg" aria-hidden="true">map</span><span data-design-text-token="label-lg">Retour à la carte publique</span></a>
+    </footer>
+  </article>
+</section>
 
-        <!-- Result Main Card -->
-        <article class="bg-surface rounded-md border border-border-subtle shadow-sm p-lg sm:p-2xl space-y-xl">
-
-          <!-- A. Report Header -->
-          <header class="space-y-md pb-lg border-b border-border-subtle">
-            <div class="flex flex-wrap items-center justify-between gap-sm">
-              <span data-design-text-token="label-lg" class="font-stat text-label-lg text-primary-navy bg-light-surface-variant px-sm py-xs rounded-sm border border-border-subtle tabular-nums">
-                CT-2026-00125
-              </span>
-              <span data-component-id="badge-status-in-progress" data-component-type="badge" data-component-variant="status-in-progress" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-in-progress-bg border border-status-in-progress-border text-status-in-progress">
-                <span class="material-symbols-outlined text-base" aria-hidden="true">schedule</span>
-                <span data-design-text-token="label-md" class="text-label-md">En cours</span>
-              </span>
-            </div>
-
-            <h2 data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy text-balance">
-              Affaissement de chaussée et fuite d&#39;eau rue de la Liberté
-            </h2>
-
-            <p data-design-text-token="caption" class="font-stat text-caption text-light-on-surface-variant tabular-nums flex items-center gap-xs">
-              <span class="material-symbols-outlined text-base" aria-hidden="true">calendar_today</span>
-              <span>Créé le 12 déc. 2026 à 09:42</span>
-            </p>
-          </header>
-
-          <!-- B. Current Status -->
-          <section aria-label="Statut actuel" class="p-lg rounded-md bg-status-in-progress-bg/60 border border-status-in-progress-border flex items-start gap-md">
-            <span class="w-10 h-10 rounded-full bg-status-in-progress-bg border border-status-in-progress-border text-status-in-progress flex items-center justify-center shrink-0">
-              <span class="material-symbols-outlined text-xl" aria-hidden="true">schedule</span>
-            </span>
-            <div class="space-y-xs">
-              <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">
-                Statut actuel : En cours de traitement
-              </h3>
-              <p data-design-text-token="body-md" class="text-body-md text-light-on-surface">
-                Votre signalement a été validé et pris en charge. Une équipe technique municipale a été mandatée pour intervenir sur site.
-              </p>
-            </div>
-          </section>
-
-          <!-- C. Public Status Timeline -->
-          <section aria-label="Historique public du signalement" class="space-y-md">
-            <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">
-              Historique public de suivi
-            </h3>
-            <ol class="space-y-md border-l-2 border-border-default ml-sm pl-lg">
-              <li class="relative space-y-xs">
-                <span class="absolute -left-[25px] top-1 w-3.5 h-3.5 rounded-full bg-status-new border-2 border-surface"></span>
-                <div class="flex flex-wrap items-center justify-between gap-xs">
-                  <span class="inline-flex items-center gap-xs text-label-md text-status-new">
-                    <span class="material-symbols-outlined text-base" aria-hidden="true">fiber_new</span>
-                    <span data-design-text-token="label-md">Nouveau</span>
-                  </span>
-                  <span data-design-text-token="caption" class="font-stat text-caption text-light-on-surface-variant tabular-nums">12 déc. 2026 • 09:42</span>
-                </div>
-                <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
-                  Signalement déposé via le portail public et transmis pour vérification initiale.
-                </p>
-              </li>
-
-              <li class="relative space-y-xs">
-                <span class="absolute -left-[25px] top-1 w-3.5 h-3.5 rounded-full bg-status-in-progress border-2 border-surface"></span>
-                <div class="flex flex-wrap items-center justify-between gap-xs">
-                  <span class="inline-flex items-center gap-xs text-label-md text-status-in-progress">
-                    <span class="material-symbols-outlined text-base" aria-hidden="true">schedule</span>
-                    <span data-design-text-token="label-md">En cours</span>
-                  </span>
-                  <span data-design-text-token="caption" class="font-stat text-caption text-light-on-surface-variant tabular-nums">13 déc. 2026 • 14:15</span>
-                </div>
-                <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
-                  Intervention planifiée par les services techniques de voirie. Sécurisation provisoire du périmètre programmée.
-                </p>
-              </li>
-            </ol>
-          </section>
-
-          <!-- D. Report Description & Public Location -->
-          <section aria-label="Description et localisation publique" class="space-y-md pt-md border-t border-border-subtle">
-            <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">
-              Description du signalement
-            </h3>
-            <p data-design-text-token="body-md" class="text-body-md text-light-on-surface leading-relaxed">
-              Écoulement d&#39;eau continu au niveau de la chaussée ayant provoqué un affaissement sur environ un mètre carré, gênant le passage des véhicules et des piétons.
-            </p>
-            <dl class="grid grid-cols-1 sm:grid-cols-2 gap-md pt-xs">
-              <div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-xs">
-                <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Catégorie</dt>
-                <dd data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Dégradation de chaussée</dd>
-              </div>
-              <div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-xs">
-                <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Localisation publique</dt>
-                <dd data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Rue de la Liberté, Tunis — Secteur Centre</dd>
-              </div>
-            </dl>
-          </section>
-
-          <!-- E. Public Photos -->
-          <section aria-label="Photos publiques" class="space-y-md pt-md border-t border-border-subtle">
-            <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">
-              Photos publiques
-            </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
-              <figure class="rounded-DEFAULT border border-border-subtle bg-light-surface-variant overflow-hidden">
-                <img id="demo-report-photo" src="../../images/placeholder-road.svg" alt="Photo publique illustrant la fuite d&#39;eau et la dégradation sur la chaussée" class="w-full h-44 object-cover">
-                <div id="demo-report-photo-fallback" hidden class="w-full h-44 flex flex-col items-center justify-center gap-xs p-md bg-light-surface-variant text-light-on-surface-variant">
-                  <span class="material-symbols-outlined text-3xl text-light-outline" aria-hidden="true">image_not_supported</span>
-                  <span data-design-text-token="caption" class="text-caption">Photographie temporairement indisponible</span>
-                </div>
-                <figcaption data-design-text-token="caption" class="p-sm text-caption text-light-on-surface-variant">
-                  Vue d&#39;ensemble — Pièce jointe publique (données de démonstration)
-                </figcaption>
-              </figure>
-            </div>
-          </section>
-
-          <!-- F. Available Actions -->
-          <footer class="pt-lg border-t border-border-subtle flex flex-wrap items-center justify-between gap-md">
-            <div class="flex flex-wrap items-center gap-sm">
-              <a href="#/public/reports/CT-2026-00125" data-prototype-destination="Voir les détails publics" data-route="/public/reports/CT-2026-00125" class="min-h-[44px] inline-flex items-center justify-center gap-xs px-lg rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-lg" aria-hidden="true">open_in_new</span>
-                <span data-design-text-token="label-lg" class="text-label-lg">Voir les détails publics</span>
-              </a>
-
-              <button id="link-account-btn" type="button" class="min-h-[44px] inline-flex items-center justify-center gap-xs px-lg rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-lg text-primary-blue" aria-hidden="true">person_add</span>
-                <span data-design-text-token="label-lg" class="text-label-lg">Lier à mon compte</span>
-              </button>
-            </div>
-
-            <a href="#/public/map" data-prototype-destination="Carte publique" data-route="/public/map" class="min-h-[44px] inline-flex items-center gap-xs text-label-lg text-primary-navy hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              <span class="material-symbols-outlined text-lg" aria-hidden="true">map</span>
-              <span data-design-text-token="label-lg">Retour à la carte</span>
-            </a>
-          </footer>
-
-        </article>
-      </section>
-
-    </main>
+</main>
 
   </div>
 
@@ -421,9 +286,6 @@
       var resetTrackingBtn = document.getElementById('reset-tracking-btn');
       var linkAccountBtn = document.getElementById('link-account-btn');
 
-      var demoReportPhoto = document.getElementById('demo-report-photo');
-      var demoReportPhotoFallback = document.getElementById('demo-report-photo-fallback');
-
       var mobileNavBtn = document.getElementById('mobile-nav-btn');
       var mobileNavBackdrop = document.getElementById('mobile-nav-backdrop');
       var mobileNavPanel = document.getElementById('mobile-nav-panel');
@@ -437,18 +299,6 @@
       toastCloseBtn.addEventListener('click', function () {
         toastContainer.hidden = true;
       });
-
-      /* AT-03: External / demo image error fallback without infinite loops */
-      if (demoReportPhoto && demoReportPhotoFallback) {
-        demoReportPhoto.addEventListener('error', function () {
-          demoReportPhoto.hidden = true;
-          demoReportPhotoFallback.hidden = false;
-        });
-        demoReportPhoto.addEventListener('load', function () {
-          demoReportPhoto.hidden = false;
-          demoReportPhotoFallback.hidden = true;
-        });
-      }
 
       function setFieldError(inputEl, errEl, message) {
         if (message) {
@@ -470,42 +320,8 @@
         trackErrorNetwork.hidden = true;
       }
 
-      /* AT-01: Non-public state switching via JS API and ?state= query param */
-      function applyDemoView(viewKey) {
-        hideOutcomeBanners();
-        setLoadingState(false);
-        if (viewKey === 'success') {
-          trackResultSection.hidden = false;
-        } else if (viewKey === 'loading') {
-          trackResultSection.hidden = true;
-          setLoadingState(true);
-        } else if (viewKey === 'auth-error') {
-          trackResultSection.hidden = true;
-          trackErrorGeneric.hidden = false;
-        } else if (viewKey === 'network-error') {
-          trackResultSection.hidden = true;
-          trackErrorNetwork.hidden = false;
-        } else {
-          trackResultSection.hidden = true;
-        }
-      }
-
-      window.CiviTrackAnonymousTracking = {
-        setState: applyDemoView
-      };
-
-      try {
-        var params = new URLSearchParams(window.location.search);
-        var initialState = params.get('state');
-        if (initialState) {
-          applyDemoView(initialState);
-        }
-      } catch (e) {
-        // Ignore URLSearchParams errors in restricted environments
-      }
-
       resetTrackingBtn.addEventListener('click', function () {
-        applyDemoView('initial');
+        trackResultSection.hidden = true;
         trackRef.focus();
       });
 
@@ -539,7 +355,7 @@
           setFieldError(trackRef, errTrackRef, 'Veuillez saisir la référence de votre signalement.');
           valid = false;
         } else if (!REF_REGEX.test(refVal)) {
-          setFieldError(trackRef, errTrackRef, 'Format invalide. Exemple attendu : CT-2026-00125.');
+          setFieldError(trackRef, errTrackRef, 'Format attendu : CT-AAAA-NNNNN.');
           valid = false;
         } else {
           setFieldError(trackRef, errTrackRef, '');
@@ -562,21 +378,6 @@
         trackSubmitLabel.textContent = loading ? 'Vérification en cours…' : 'Consulter mon signalement';
       }
 
-      /* AT-05: Honest prototype submit without fake setTimeout network simulation */
-      trackingForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        if (isVerifying) return;
-
-        hideOutcomeBanners();
-        trackResultSection.hidden = true;
-
-        if (!validateForm()) return;
-
-        // Static UI prototype: no backend verification endpoint is connected, so show the service unavailable state immediately.
-        applyDemoView('network-error');
-        showToast('Prototype statique : aucune vérification réelle effectuée (service backend non connecté).');
-      });
-
       document.querySelectorAll('[data-retry-tracking]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           hideOutcomeBanners();
@@ -584,9 +385,6 @@
         });
       });
 
-      linkAccountBtn.addEventListener('click', function () {
-        showToast('Lier à mon compte (prototype) : nécessite une connexion citoyenne et la prise en charge backend du suivi anonyme.');
-      });
 
       /* AT-02: Mobile Navigation Drawer (focus-trapped with focusin guard) */
       function getDrawerFocusables() {
@@ -618,14 +416,8 @@
         if (e.target === mobileNavBackdrop) closeMobileNav(true);
       });
 
-      document.querySelectorAll('[data-prototype-destination]').forEach(function (el) {
-        el.addEventListener('click', function (e) {
-          e.preventDefault();
-          var dest = el.getAttribute('data-prototype-destination');
-          var route = el.getAttribute('data-route') || '';
-          if (!mobileNavBackdrop.hidden) closeMobileNav(false);
-          showToast('Prototype statique : navigation simulée vers « ' + dest + ' » (' + route + ') — aucune redirection réelle.');
-        });
+      document.querySelectorAll('[data-route]').forEach(function (el) {
+        el.addEventListener('click', function () { if (!mobileNavBackdrop.hidden) closeMobileNav(false); });
       });
 
       document.addEventListener('focusin', function (e) {
