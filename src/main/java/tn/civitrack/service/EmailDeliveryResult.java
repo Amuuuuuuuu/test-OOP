@@ -26,4 +26,7 @@ public record EmailDeliveryResult(
     public boolean isSent() {
         return status == Status.SENT;
     }
+    public String errorSummary() {
+        return safeMessage;
+    }
 }

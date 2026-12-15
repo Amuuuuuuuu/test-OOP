@@ -17,4 +17,5 @@ public interface UtilisateurDAO {
     default void mettreAJourProfil(Utilisateur u, Connection conn) throws SQLException {}
     default void mettreAJourMotDePasse(long idUtilisateur, String nouveauHash, Connection conn) throws SQLException {}
     default void definirActif(long idUtilisateur, boolean actif, Connection conn) throws SQLException {}
+    Optional<Long> trouverAdminCentralId(Connection conn) throws SQLException;
 }
