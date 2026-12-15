@@ -84,7 +84,7 @@
         </div>
       </div>
 
-      <!-- Page Heading + Prototype View State Switcher -->
+      <!-- Page Heading -->
       <section aria-label="En-tête de la carte publique" class="flex flex-col md:flex-row md:items-end md:justify-between gap-md">
         <div class="space-y-xs">
           <div class="flex flex-wrap items-center gap-sm">
@@ -92,7 +92,7 @@
               Carte des signalements
             </h1>
             <span data-design-text-token="caption" class="px-sm py-xs rounded-full bg-light-surface-variant border border-border-subtle text-caption text-light-on-surface-variant">
-              Données de démonstration
+              Signalements publics
             </span>
           </div>
           <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant text-pretty">
@@ -100,21 +100,6 @@
           </p>
         </div>
 
-        <!-- Prototype State Switcher (Normal / Chargement / Carte indisponible) -->
-        <div class="flex flex-wrap items-center gap-xs bg-surface border border-border-subtle rounded-DEFAULT px-md py-xs shadow-xs self-start md:self-auto">
-          <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant mr-xs">État carte :</span>
-          <div role="group" aria-label="Simuler l&#39;état de la carte" class="flex flex-wrap items-center gap-xs">
-            <button type="button" data-map-state="normal" aria-pressed="true" class="min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              Normal
-            </button>
-            <button type="button" data-map-state="loading" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              Chargement
-            </button>
-            <button type="button" data-map-state="error" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              Indisponible
-            </button>
-          </div>
-        </div>
       </section>
 
       <!-- =================================================================
@@ -222,7 +207,7 @@
 
         <div class="relative w-full h-[520px] sm:h-[580px] lg:h-[620px] bg-main-background overflow-hidden">
 
-          <!-- Prototype Municipal Map Surface (SVG Streets, Parks, Water, Districts) -->
+          <!-- Schematic map background; report markers are loaded from the backend. -->
           <div id="map-viewport" class="absolute inset-0 transition-transform duration-surface-enter origin-center">
             <svg viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" class="w-full h-full" aria-hidden="true">
               <!-- Base urban ground -->
@@ -294,7 +279,7 @@
               </button>
             </div>
 
-            <button id="locate-btn" type="button" aria-label="Centrer sur ma position (aperçu)" class="w-10 h-10 rounded-md border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant shadow-md flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+            <button id="locate-btn" type="button" aria-label="Recentrer les signalements" class="w-10 h-10 rounded-md border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant shadow-md flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
               <span class="material-symbols-outlined text-xl text-primary-blue" aria-hidden="true">my_location</span>
             </button>
           </div>
@@ -386,6 +371,10 @@
         <article id="mobile-preview-card" hidden aria-label="Aperçu du signalement sélectionné" class="md:hidden border-t-2 border-primary-blue bg-surface p-lg space-y-md">
           <!-- Populated by JS -->
         </article>
+
+        <p data-design-text-token="caption" class="px-md py-sm text-caption text-light-on-surface-variant">
+          Fond schématique : les positions des marqueurs sont indicatives et ne remplacent pas un fond cartographique géoréférencé.
+        </p>
 
       </section>
 
@@ -513,7 +502,7 @@
   <script data-stitch-original-script="12abcff8aa8e632e===../../images/water_leak_street.jpg">
     (function () {
       /* =====================================================================
-         1. PUBLIC DEMO REPORTS (ONLY PUBLICLY VALIDATED STATUSES)
+         1. PUBLIC REPORTS (LOADED BY THE LIVE CONNECTOR)
             Never includes EN_ATTENTE_VALIDATION, REJETE, DOUBLON,
             or any private citizen data / secret codes.
       ===================================================================== */
@@ -558,118 +547,12 @@
         'Mobilier urbain': 'chair'
       };
 
-      var PUBLIC_REPORTS = [
-        {
-          id: 'SIG-2026-00482',
-          title: 'Fuite d\'eau sur la chaussée',
-          category: 'Voirie',
-          status: 'EN_COURS_INTERVENTION',
-          location: 'Avenue de la République, Centre-ville',
-          zone: 'Centre-ville',
-          dateLabel: '14 déc. 2026',
-          period: 'today',
-          photo: '../../images/placeholder-road.svg',
-          photoAlt: 'Fuite d\'eau signalée sur la voie publique',
-          x: 52,
-          y: 44
-        },
-        {
-          id: 'SIG-2026-00479',
-          title: 'Lampadaire hors service',
-          category: 'Éclairage public',
-          status: 'INTERVENTION_PROGRAMMEE',
-          location: 'Boulevard Jean Jaurès, Quartier Nord',
-          zone: 'Quartier Nord',
-          dateLabel: '14 déc. 2026',
-          period: 'today',
-          photo: null,
-          x: 42,
-          y: 22
-        },
-        {
-          id: 'SIG-2026-00471',
-          title: 'Dépôt sauvage près du square',
-          category: 'Propreté',
-          status: 'AFFECTE',
-          location: 'Rue Carnot, Secteur Est',
-          zone: 'Secteur Est',
-          dateLabel: '12 déc. 2026',
-          period: '7d',
-          photo: null,
-          x: 74,
-          y: 35
-        },
-        {
-          id: 'SIG-2026-00464',
-          title: 'Branche tombée sur l\'allée',
-          category: 'Espaces verts',
-          status: 'VALIDE',
-          location: 'Parc des Tilleuls, Secteur Ouest',
-          zone: 'Secteur Ouest',
-          dateLabel: '11 déc. 2026',
-          period: '7d',
-          photo: null,
-          x: 20,
-          y: 24
-        },
-        {
-          id: 'SIG-2026-00455',
-          title: 'Banc public endommagé',
-          category: 'Mobilier urbain',
-          status: 'RESOLU',
-          location: 'Jardin Botanique, Secteur Est',
-          zone: 'Secteur Est',
-          dateLabel: '09 déc. 2026',
-          period: '7d',
-          photo: null,
-          x: 76,
-          y: 66
-        },
-        {
-          id: 'SIG-2026-00441',
-          title: 'Nid-de-poule sur piste cyclable',
-          category: 'Voirie',
-          status: 'VALIDE',
-          location: 'Rue des Écoles, Quartier Sud',
-          zone: 'Quartier Sud',
-          dateLabel: '04 déc. 2026',
-          period: '30d',
-          photo: null,
-          x: 40,
-          y: 66
-        },
-        {
-          id: 'SIG-2026-00428',
-          title: 'Corbeille de rue débordante',
-          category: 'Propreté',
-          status: 'RESOLU',
-          location: 'Place de la Mairie, Centre-ville',
-          zone: 'Centre-ville',
-          dateLabel: '29 nov. 2026',
-          period: '30d',
-          photo: null,
-          x: 59,
-          y: 49
-        },
-        {
-          id: 'SIG-2026-00415',
-          title: 'Potelet de trottoir renversé',
-          category: 'Mobilier urbain',
-          status: 'AFFECTE',
-          location: 'Avenue Pasteur, Secteur Ouest',
-          zone: 'Secteur Ouest',
-          dateLabel: '22 nov. 2026',
-          period: '30d',
-          photo: null,
-          x: 22,
-          y: 50
-        }
-      ];
+      var PUBLIC_REPORTS = [];
 
       /* =====================================================================
          2. STATE & DOM REFERENCES
       ===================================================================== */
-      var selectedReportId = 'SIG-2026-00482';
+      var selectedReportId = null;
       var mapState = 'normal'; // 'normal' | 'loading' | 'error'
       var zoomScale = 1;
       var activeFilters = { query: '', category: '', status: '', date: '', zone: '' };
@@ -952,45 +835,17 @@
 
       zoomInBtn.addEventListener('click', function () { updateZoom(0.1); });
       zoomOutBtn.addEventListener('click', function () { updateZoom(-0.1); });
-      locateBtn.addEventListener('click', function () {
-        showToast('Géolocalisation navigateur non connectée dans ce prototype : centrage conservé sur le territoire de démonstration.');
-      });
-
-      function setMapState(nextState) {
-        mapState = nextState;
-        document.querySelectorAll('[data-map-state]').forEach(function (b) {
-          var selected = b.getAttribute('data-map-state') === mapState;
-          b.setAttribute('aria-pressed', selected ? 'true' : 'false');
-          b.className = selected
-            ? 'min-h-[34px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
-            : 'min-h-[34px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
-        });
-        renderMapAndPreview();
-      }
-
-      document.querySelectorAll('[data-map-state]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          setMapState(btn.getAttribute('data-map-state'));
-        });
-      });
-
-      retryMapBtn.addEventListener('click', function () {
-        setMapState('normal');
-      });
 
       toastCloseBtn.addEventListener('click', function () {
         toastContainer.hidden = true;
       });
 
-      document.querySelectorAll('[data-prototype-destination]').forEach(function (el) {
+      document.querySelectorAll('[data-route]').forEach(function (el) {
         el.addEventListener('click', function () {
-          var dest = el.getAttribute('data-prototype-destination');
-          var route = el.getAttribute('data-route') || '';
           if (!mobileNavBackdrop.hidden) {
             mobileNavBtn.setAttribute('aria-expanded', 'false');
             closeDialog(mobileNavBackdrop, true);
           }
-          showToast('Navigation prototype : « ' + dest + ' » (' + route + ').');
         });
       });
 
