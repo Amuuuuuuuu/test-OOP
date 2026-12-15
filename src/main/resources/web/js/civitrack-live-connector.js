@@ -1751,6 +1751,35 @@
     if (fDesc) fDesc.addEventListener('input', updateCounters);
     updateCounters();
 
+    var lastAutoAddress = '';
+    var geoSuggestTimer = null;
+    var geoSuggestMenu = $('geo-autocomplete-menu');
+    if (!geoSuggestMenu && locSearchInput && locSearchInput.parentElement) {
+      locSearchInput.parentElement.classList.add('relative');
+      geoSuggestMenu = document.createElement('div');
+      geoSuggestMenu.id = 'geo-autocomplete-menu';
+      geoSuggestMenu.hidden = true;
+      geoSuggestMenu.className = 'absolute left-0 right-0 top-full mt-xs z-20 rounded-DEFAULT border border-border-default bg-surface shadow-lg divide-y divide-border-subtle max-h-56 overflow-y-auto';
+      locSearchInput.parentElement.appendChild(geoSuggestMenu);
+    }
+
+    function coordsToPercent(lat, lng) {
+      var xPct = Math.max(5, Math.min(95, ((Number(lng) - 10.12) / 0.13) * 100));
+      var yPct = Math.max(8, Math.min(92, ((36.86 - Number(lat)) / 0.11) * 100));
+      return { xPct: xPct, yPct: yPct };
+    }
+
+    function applyZoneHint(suggestion) {
+      if (!suggestion || !suggestion.suggestedZoneId || !zoneEl) return;
+      var targetVal = String(suggestion.suggestedZoneId);
+      for (var i = 0; i < zoneEl.options.length; i++) {
+        if (zoneEl.options[i].value === targetVal) {
+          zoneEl.value = targetVal;
+          break;
+        }
+      }
+    }
+
     function setCoords(lat, lng, xPct, yPct, msg) {
       if (locLat) locLat.value = Number(lat).toFixed(5);
       if (locLng) locLng.value = Number(lng).toFixed(5);
@@ -1766,6 +1795,48 @@
       if ($('err-location')) $('err-location').hidden = true;
     }
 
+    function applyGeoResult(item, customPrefix) {
+      if (!item || typeof item.latitude !== 'number' || typeof item.longitude !== 'number') return;
+      var pos = coordsToPercent(item.latitude, item.longitude);
+      if (locAddress && item.formatted) {
+        locAddress.value = item.formatted;
+        lastAutoAddress = item.formatted;
+      }
+      if (locSearchInput && item.formatted) {
+        locSearchInput.value = item.formatted;
+      }
+      applyZoneHint(item);
+      setCoords(
+        item.latitude,
+        item.longitude,
+        pos.xPct,
+        pos.yPct,
+        (customPrefix ? customPrefix + ' : ' : 'Adresse localisée : ') + (item.formatted || (item.latitude.toFixed(5) + ', ' + item.longitude.toFixed(5)))
+      );
+      if (geoSuggestMenu) geoSuggestMenu.hidden = true;
+    }
+
+    function reverseLookupCoords(lat, lng) {
+      window.civitrack.call('geo.reverse', { lat: lat, lng: lng })
+        .then(function (res) {
+          var list = res && Array.isArray(res.suggestions) ? res.suggestions : [];
+          if (list.length > 0) {
+            var best = list[0];
+            if (locAddress && best.formatted && (!locAddress.value.trim() || locAddress.value.trim() === lastAutoAddress)) {
+              locAddress.value = best.formatted;
+              lastAutoAddress = best.formatted;
+            }
+            applyZoneHint(best);
+            if ($('loc-status-text') && best.formatted) {
+              $('loc-status-text').textContent = 'Adresse détectée : ' + best.formatted + ' (' + Number(lat).toFixed(5) + ', ' + Number(lng).toFixed(5) + ')';
+            }
+          }
+        })
+        .catch(function () {
+          // Graceful fallback: keep manual coordinates and address
+        });
+    }
+
     if (mapBox) {
       mapBox.addEventListener('click', function (ev) {
         var rect = mapBox.getBoundingClientRect();
@@ -1774,6 +1845,7 @@
         var lat = 36.86 - (yPct / 100) * 0.11;
         var lng = 10.12 + (xPct / 100) * 0.13;
         setCoords(lat, lng, xPct, yPct);
+        reverseLookupCoords(lat, lng);
       });
     }
     if (locGpsBtn) {
@@ -1781,16 +1853,64 @@
         if (navigator.geolocation) {
           navigator.geolocation.getCurrentPosition(
             function (pos) {
-              setCoords(pos.coords.latitude, pos.coords.longitude, 50, 50,
+              var pt = coordsToPercent(pos.coords.latitude, pos.coords.longitude);
+              setCoords(pos.coords.latitude, pos.coords.longitude, pt.xPct, pt.yPct,
                 'Position GPS détectée (' + pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5) + ').');
+              reverseLookupCoords(pos.coords.latitude, pos.coords.longitude);
             },
             function () {
               setCoords(36.8065, 10.1815, 50, 50, 'Position centrée sur Tunis (36.80650, 10.18150).');
+              reverseLookupCoords(36.8065, 10.1815);
             },
             { timeout: 4000 }
           );
         } else {
           setCoords(36.8065, 10.1815, 50, 50, 'Position centrée sur Tunis (36.80650, 10.18150).');
+          reverseLookupCoords(36.8065, 10.1815);
+        }
+      });
+    }
+    if (locSearchInput) {
+      locSearchInput.addEventListener('input', function () {
+        if (geoSuggestTimer) clearTimeout(geoSuggestTimer);
+        var q = (locSearchInput.value || '').trim();
+        if (q.length < 3) {
+          if (geoSuggestMenu) { geoSuggestMenu.hidden = true; geoSuggestMenu.innerHTML = ''; }
+          return;
+        }
+        geoSuggestTimer = setTimeout(function () {
+          var biasLat = locLat && locLat.value ? Number(locLat.value) : 36.8065;
+          var biasLng = locLng && locLng.value ? Number(locLng.value) : 10.1815;
+          window.civitrack.call('geo.autocomplete', { text: q, lat: biasLat, lng: biasLng, limit: 5 })
+            .then(function (res) {
+              var list = res && Array.isArray(res.suggestions) ? res.suggestions : [];
+              if (!geoSuggestMenu || !list.length) {
+                if (geoSuggestMenu) geoSuggestMenu.hidden = true;
+                return;
+              }
+              geoSuggestMenu.innerHTML = list.map(function (item, idx) {
+                return '<button type="button" data-geo-idx="' + idx + '" class="w-full text-left px-md py-sm text-body-md hover:bg-light-surface-variant flex items-center justify-between gap-sm">' +
+                  '<span class="truncate text-primary-navy">' + esc(item.formatted) + '</span>' +
+                  '<span class="text-caption font-stat text-light-on-surface-variant shrink-0">' + Number(item.latitude).toFixed(4) + ', ' + Number(item.longitude).toFixed(4) + '</span>' +
+                '</button>';
+              }).join('');
+              geoSuggestMenu.hidden = false;
+              geoSuggestMenu.querySelectorAll('[data-geo-idx]').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                  var item = list[Number(this.getAttribute('data-geo-idx'))];
+                  applyGeoResult(item, 'Adresse sélectionnée');
+                });
+              });
+            })
+            .catch(function () {
+              if (geoSuggestMenu) geoSuggestMenu.hidden = true;
+            });
+        }, 300);
+      });
+      locSearchInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter' && locSearchBtn) {
+          ev.preventDefault();
+          locSearchBtn.click();
         }
       });
     }
@@ -1798,8 +1918,27 @@
       locSearchBtn.addEventListener('click', function () {
         var q = (locSearchInput && locSearchInput.value || '').trim();
         if (!q) return;
-        if (locAddress) locAddress.value = q;
-        setCoords(36.8065, 10.1815, 50, 50, 'Adresse renseignée : ' + q);
+        if (geoSuggestMenu) geoSuggestMenu.hidden = true;
+        window.civitrack.call('geo.geocode', { text: q, limit: 5 })
+          .then(function (res) {
+            var list = res && Array.isArray(res.suggestions) ? res.suggestions : [];
+            if (list.length > 0) {
+              applyGeoResult(list[0], 'Adresse localisée');
+              return;
+            }
+            if (locAddress && !locAddress.value.trim()) locAddress.value = q;
+            var fallbackMsg = (res && res.fallbackUsed && res.message)
+              ? res.message
+              : ('Adresse renseignée manuellement : ' + q);
+            var curLat = locLat && locLat.value ? Number(locLat.value) : 36.8065;
+            var curLng = locLng && locLng.value ? Number(locLng.value) : 10.1815;
+            var pt = coordsToPercent(curLat, curLng);
+            setCoords(curLat, curLng, pt.xPct, pt.yPct, fallbackMsg);
+          })
+          .catch(function () {
+            if (locAddress && !locAddress.value.trim()) locAddress.value = q;
+            setCoords(36.8065, 10.1815, 50, 50, 'Adresse renseignée : ' + q);
+          });
       });
     }
 

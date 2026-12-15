@@ -227,6 +227,21 @@ public class CiviTrackBridge {
             case "piecesJointes.list" -> apiClient.listPiecesJointesAsync(reqLong(p, "idSignalement"));
             case "piecesJointes.content" -> apiClient.getPieceJointeContentAsync(reqLong(p, "idPieceJointe"));
 
+            case "geo.autocomplete" -> apiClient.geoAutocompleteAsync(
+                str(p, "text"),
+                optDouble(p, "lat"),
+                optDouble(p, "lng"),
+                optInt(p, "limit")
+            );
+            case "geo.geocode" -> apiClient.geoGeocodeAsync(
+                str(p, "text"),
+                optInt(p, "limit")
+            );
+            case "geo.reverse" -> apiClient.geoReverseAsync(
+                reqDouble(p, "lat"),
+                reqDouble(p, "lng")
+            );
+
             default -> throw new SecurityException("Action bridge inconnue : " + action);
         };
     }
@@ -315,6 +330,26 @@ public class CiviTrackBridge {
             throw new IllegalArgumentException("Paramètre requis : " + key);
         }
         return Long.parseLong(String.valueOf(val));
+    }
+
+    private double reqDouble(Map<String, Object> map, String key) {
+        Object val = map.get(key);
+        if (val == null || String.valueOf(val).isBlank()) {
+            throw new IllegalArgumentException("Paramètre requis : " + key);
+        }
+        return Double.parseDouble(String.valueOf(val));
+    }
+
+    private Double optDouble(Map<String, Object> map, String key) {
+        Object val = map.get(key);
+        if (val == null || String.valueOf(val).isBlank()) return null;
+        return Double.parseDouble(String.valueOf(val));
+    }
+
+    private Integer optInt(Map<String, Object> map, String key) {
+        Object val = map.get(key);
+        if (val == null || String.valueOf(val).isBlank()) return null;
+        return Integer.parseInt(String.valueOf(val));
     }
 
     private void resolveJs(String reqId, Object result) {

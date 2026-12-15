@@ -55,9 +55,14 @@ public class NotificationDAO {
     }
 
     public List<Notification> listerPourUtilisateur(long idUtilisateur, Connection conn) throws SQLException {
-        String sql = "SELECT id_notification, id_utilisateur, id_signalement, id_intervention, titre, contenu, date_creation, date_lecture, type_notification, canal, statut_envoi FROM notification WHERE id_utilisateur = ? ORDER BY date_creation DESC";
+        return listerParCanal(idUtilisateur, CanalNotification.APPLICATION, conn);
+    }
+
+    public List<Notification> listerParCanal(long idUtilisateur, CanalNotification canal, Connection conn) throws SQLException {
+        String sql = "SELECT id_notification, id_utilisateur, id_signalement, id_intervention, titre, contenu, date_creation, date_lecture, type_notification, canal, statut_envoi FROM notification WHERE id_utilisateur = ? AND canal = ? ORDER BY date_creation DESC";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, idUtilisateur);
+            ps.setString(2, canal.name());
             try (ResultSet rs = ps.executeQuery()) {
                 List<Notification> list = new ArrayList<>();
                 while (rs.next()) {
@@ -93,7 +98,7 @@ public class NotificationDAO {
     }
 
     public int marquerToutesLues(long idUtilisateur, Connection conn) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("UPDATE notification SET date_lecture = CURRENT_TIMESTAMP WHERE id_utilisateur = ? AND date_lecture IS NULL")) {
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE notification SET date_lecture = CURRENT_TIMESTAMP WHERE id_utilisateur = ? AND canal = 'APPLICATION' AND date_lecture IS NULL")) {
             ps.setLong(1, idUtilisateur);
             return ps.executeUpdate();
         }

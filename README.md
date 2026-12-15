@@ -28,12 +28,29 @@ Application multi-interfaces reposant sur un backend Java (`CiviTrackHttpServer`
 
 ## Configuration (.env.example)
 
-Copier `.env.example` vers `.env` si besoin :
+Copier `.env.example` vers `.env` (jamais suivi par Git) si besoin :
 - `PORT=3000`
 - `CIVITRACK_API_URL=http://127.0.0.1:8080`
 - `CIVITRACK_HTTP_PORT=8080`
 - `CIVITRACK_STORAGE_DIR=./private-storage`
 - `CIVITRACK_SEED=development`
+
+### Brevo SMTP (notifications e-mail transactionnelles)
+Les e-mails transactionnels sont envoyés uniquement par le backend Java via STARTTLS sur le port `587`, après validation des transactions métier et dans le respect des préférences `notifications_email` de chaque utilisateur :
+- `BREVO_SMTP_HOST=smtp-relay.brevo.com`
+- `BREVO_SMTP_PORT=587`
+- `BREVO_SMTP_LOGIN=` *(identifiant SMTP Brevo)*
+- `BREVO_SMTP_KEY=` *(clé SMTP Brevo, jamais journalisée ni exposée côté frontend)*
+- `BREVO_SENDER_EMAIL=` *(adresse d'expéditeur validée dans Brevo)*
+- `BREVO_SENDER_NAME=CiviTrack`
+
+Si la configuration SMTP est absente, les notifications dans l'application continuent de fonctionner normalement sans bloquer les opérations métier.
+
+### Geoapify (géocodage backend uniquement)
+La clé `GEOAPIFY_API_KEY` est utilisée exclusivement côté backend Java (`/api/geo/autocomplete`, `/api/geo/geocode`, `/api/geo/reverse`) afin d'enrichir la saisie d'adresse et le géocodage inverse tout en conservant le rendu Leaflet/OpenStreetMap et la hiérarchie `ZoneGeographique` :
+- `GEOAPIFY_API_KEY=`
+
+Si la clé est absente ou si le service est indisponible / limité, le formulaire bascule proprement en saisie manuelle de l'adresse et des coordonnées.
 
 ## Comptes de développement (données d'amorçage)
 

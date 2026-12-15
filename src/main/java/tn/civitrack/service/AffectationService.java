@@ -3,6 +3,8 @@ package tn.civitrack.service;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import tn.civitrack.dao.AffectationDAO;
 import tn.civitrack.dao.JdbcUtilisateurDAO;
 import tn.civitrack.dao.NotificationDAO;
@@ -24,9 +26,10 @@ public class AffectationService {
     private final TransactionManager tx;
     private final NotificationDAO notificationDAO;
     private final JdbcUtilisateurDAO utilisateurDAO;
+    private final NotificationService notificationService;
 
     public AffectationService(SignalementDAO signalementDAO, ServiceDAO serviceDAO, AffectationDAO affectationDAO, TransactionManager tx) {
-        this(signalementDAO, serviceDAO, affectationDAO, tx, null, null);
+        this(signalementDAO, serviceDAO, affectationDAO, tx, null, null, null);
     }
 
     public AffectationService(
@@ -37,19 +40,36 @@ public class AffectationService {
         NotificationDAO notificationDAO,
         JdbcUtilisateurDAO utilisateurDAO
     ) {
+        this(signalementDAO, serviceDAO, affectationDAO, tx, notificationDAO, utilisateurDAO, null);
+    }
+
+    public AffectationService(
+        SignalementDAO signalementDAO,
+        ServiceDAO serviceDAO,
+        AffectationDAO affectationDAO,
+        TransactionManager tx,
+        NotificationDAO notificationDAO,
+        JdbcUtilisateurDAO utilisateurDAO,
+        NotificationService notificationService
+    ) {
         this.signalementDAO = signalementDAO;
         this.serviceDAO = serviceDAO;
         this.affectationDAO = affectationDAO;
         this.tx = tx;
         this.notificationDAO = notificationDAO;
         this.utilisateurDAO = utilisateurDAO;
+        this.notificationService = notificationService;
     }
 
     public Affectation affecterAuService(long idSignalement, long idService, String commentaire, Utilisateur admin) throws SQLException {
         if (admin == null || !"ADMINISTRATEUR".equals(admin.getRole())) {
             throw new SecurityException("Seul l'Administrateur central peut affecter un signalement");
         }
-        return tx.inTransaction(conn -> {
+        AtomicReference<Signalement> sigRef = new AtomicReference<>();
+        AtomicReference<Service> srvRef = new AtomicReference<>();
+        AtomicReference<List<Long>> agentIdsRef = new AtomicReference<>(List.of());
+
+        Affectation created = tx.inTransaction(conn -> {
             Signalement sig = signalementDAO.trouverParId(idSignalement, conn)
                 .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
             Service srv = serviceDAO.trouverParId(idService, conn)
@@ -90,6 +110,9 @@ public class AffectationService {
             h.setCommentaire(commentaire != null ? commentaire : "Affecté à " + srv.getNom());
             signalementDAO.enregistrerHistorique(h, conn);
 
+            List<Long> agentIds = utilisateurDAO != null
+                ? utilisateurDAO.listerAgentIdsParService(srv.getId(), conn)
+                : List.of();
             if (notificationDAO != null) {
                 if (sig.getIdCitoyenLie() != null) {
                     notificationDAO.creerAppNotification(
@@ -102,21 +125,27 @@ public class AffectationService {
                         conn
                     );
                 }
-                if (utilisateurDAO != null) {
-                    for (Long agentId : utilisateurDAO.listerAgentIdsParService(srv.getId(), conn)) {
-                        notificationDAO.creerAppNotification(
-                            agentId,
-                            sig.getId(),
-                            null,
-                            "Nouveau dossier affecté : " + sig.getReference(),
-                            sig.getTitre() + " — " + (sig.getAdresse() != null ? sig.getAdresse() : ""),
-                            TypeNotification.AFFECTATION,
-                            conn
-                        );
-                    }
+                for (Long agentId : agentIds) {
+                    notificationDAO.creerAppNotification(
+                        agentId,
+                        sig.getId(),
+                        null,
+                        "Nouveau dossier affecté : " + sig.getReference(),
+                        sig.getTitre() + " — " + (sig.getAdresse() != null ? sig.getAdresse() : ""),
+                        TypeNotification.AFFECTATION,
+                        conn
+                    );
                 }
             }
+            sigRef.set(sig);
+            srvRef.set(srv);
+            agentIdsRef.set(agentIds);
             return aff;
         });
+
+        if (notificationService != null) {
+            notificationService.notifyReportAssigned(sigRef.get(), srvRef.get(), created, agentIdsRef.get());
+        }
+        return created;
     }
 }

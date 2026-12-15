@@ -123,6 +123,7 @@ export function LeafletMap({
         fillOpacity: 1,
       }).addTo(map);
       pickerMarkerRef.current = marker;
+      map.panTo([pickerPosition.lat, pickerPosition.lng], { animate: true });
     }
   }, [pickerPosition]);
 

@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -18,6 +20,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 import tn.civitrack.config.AppConfig;
 import tn.civitrack.dao.AffectationDAO;
 import tn.civitrack.dao.ContestationDAO;
@@ -50,7 +53,9 @@ import tn.civitrack.model.enums.TypeProbleme;
 import tn.civitrack.model.enums.TypeZone;
 import tn.civitrack.service.AffectationService;
 import tn.civitrack.service.AuthService;
+import tn.civitrack.service.GeoapifyService;
 import tn.civitrack.service.InterventionService;
+import tn.civitrack.service.NotificationService;
 import tn.civitrack.service.PieceJointeStorage;
 import tn.civitrack.service.QuestionnaireService;
 import tn.civitrack.service.SecurityUtil;
@@ -66,6 +71,8 @@ public class CiviTrackHttpServer {
     private final AffectationService affectationService;
     private final InterventionService interventionService;
     private final StatistiquesService statistiquesService;
+    private final NotificationService notificationService;
+    private final GeoapifyService geoapifyService;
     private final JdbcSignalementDAO signalementDAO = new JdbcSignalementDAO();
     private final JdbcUtilisateurDAO utilisateurDAO = new JdbcUtilisateurDAO();
     private final ServiceDAO serviceDAO = new ServiceDAO();
@@ -78,14 +85,24 @@ public class CiviTrackHttpServer {
     private final TransactionManager tx = new TransactionManager();
 
     public CiviTrackHttpServer(int port) throws IOException {
+        this(port, null, null);
+    }
+
+    public CiviTrackHttpServer(int port, NotificationService customNotificationService, GeoapifyService customGeoapifyService) throws IOException {
         this.mapper = new ObjectMapper()
             .registerModule(new JavaTimeModule())
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        this.authService = new AuthService(utilisateurDAO, tx);
+        this.notificationService = customNotificationService != null
+            ? customNotificationService
+            : new NotificationService(notificationDAO, utilisateurDAO, tx);
+        this.geoapifyService = customGeoapifyService != null
+            ? customGeoapifyService
+            : new GeoapifyService();
+        this.authService = new AuthService(utilisateurDAO, tx, this.notificationService);
         this.questionnaireService = new QuestionnaireService();
-        this.signalementService = new SignalementService(signalementDAO, questionnaireService, tx, notificationDAO, utilisateurDAO);
-        this.affectationService = new AffectationService(signalementDAO, serviceDAO, affectationDAO, tx, notificationDAO, utilisateurDAO);
-        this.interventionService = new InterventionService(signalementDAO, affectationDAO, interventionDAO, tx, notificationDAO, utilisateurDAO);
+        this.signalementService = new SignalementService(signalementDAO, questionnaireService, tx, notificationDAO, utilisateurDAO, this.notificationService);
+        this.affectationService = new AffectationService(signalementDAO, serviceDAO, affectationDAO, tx, notificationDAO, utilisateurDAO, this.notificationService);
+        this.interventionService = new InterventionService(signalementDAO, affectationDAO, interventionDAO, tx, notificationDAO, utilisateurDAO, this.notificationService);
         this.statistiquesService = new StatistiquesService(signalementDAO, serviceDAO, interventionDAO, tx);
 
         this.server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
@@ -118,9 +135,11 @@ public class CiviTrackHttpServer {
         server.createContext("/api/auth/register", ex -> handle(ex, () -> {
             requireMethod(ex, "POST");
             Map<?, ?> body = readJson(ex, Map.class);
+            Boolean notificationsEmail = body.get("notificationsEmail") instanceof Boolean b ? b : null;
             var res = authService.registerCitoyen(
                 str(body, "nom"), str(body, "prenom"), str(body, "email"),
-                str(body, "telephone"), str(body, "adresse"), str(body, "password")
+                str(body, "telephone"), str(body, "adresse"), str(body, "password"),
+                notificationsEmail
             );
             sendJson(ex, 201, Map.of("token", res.token(), "role", res.utilisateur().getRole(), "user", res.utilisateur()));
         }));
@@ -533,6 +552,7 @@ public class CiviTrackHttpServer {
             long idCont = Long.parseLong(String.valueOf(body.get("idContestation")));
             boolean accepter = Boolean.TRUE.equals(body.get("accepter"));
             String decision = str(body, "decision");
+            AtomicReference<Signalement> sigRef = new AtomicReference<>();
             Contestation updated = tx.inTransaction(conn -> {
                 Contestation c = contestationDAO.trouverParId(idCont, conn)
                     .orElseThrow(() -> new IllegalArgumentException("Contestation introuvable"));
@@ -573,8 +593,12 @@ public class CiviTrackHttpServer {
                     TypeNotification.CONTESTATION,
                     conn
                 );
+                sigRef.set(s);
                 return c;
             });
+            if (sigRef.get() != null) {
+                notificationService.notifyContestationDecision(updated, sigRef.get(), accepter);
+            }
             sendJson(ex, 200, updated);
         }));
 
@@ -860,6 +884,35 @@ public class CiviTrackHttpServer {
             });
             sendJson(ex, 200, payload);
         }));
+
+        server.createContext("/api/geo/autocomplete", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            String text = queryStringOpt(ex, "text");
+            Double lat = queryDoubleOpt(ex, "lat");
+            Double lng = queryDoubleOpt(ex, "lng");
+            Integer limit = queryIntOpt(ex, "limit");
+            List<ZoneGeographique> zones = loadZonesSafely();
+            sendJson(ex, 200, geoapifyService.autocomplete(text, lat, lng, limit, zones));
+        }));
+
+        server.createContext("/api/geo/geocode", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            String text = queryStringOpt(ex, "text");
+            Integer limit = queryIntOpt(ex, "limit");
+            List<ZoneGeographique> zones = loadZonesSafely();
+            sendJson(ex, 200, geoapifyService.forwardGeocode(text, limit, zones));
+        }));
+
+        server.createContext("/api/geo/reverse", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            Double lat = queryDoubleOpt(ex, "lat");
+            Double lng = queryDoubleOpt(ex, "lng");
+            if (lat == null || lng == null) {
+                throw new IllegalArgumentException("Paramètres lat et lng requis");
+            }
+            List<ZoneGeographique> zones = loadZonesSafely();
+            sendJson(ex, 200, geoapifyService.reverseGeocode(lat, lng, zones));
+        }));
     }
 
     public void start() {
@@ -896,16 +949,52 @@ public class CiviTrackHttpServer {
     }
 
     private long queryLong(HttpExchange ex, String param) {
+        String val = queryStringOpt(ex, param);
+        if (val != null && !val.isBlank()) {
+            return Long.parseLong(val);
+        }
+        throw new IllegalArgumentException("Paramètre requis : " + param);
+    }
+
+    private String queryStringOpt(HttpExchange ex, String param) {
         String query = ex.getRequestURI().getQuery();
         if (query != null) {
             for (String pair : query.split("&")) {
                 String[] kv = pair.split("=", 2);
                 if (kv.length == 2 && kv[0].equals(param)) {
-                    return Long.parseLong(kv[1]);
+                    return URLDecoder.decode(kv[1], StandardCharsets.UTF_8);
                 }
             }
         }
-        throw new IllegalArgumentException("Paramètre requis : " + param);
+        return null;
+    }
+
+    private Double queryDoubleOpt(HttpExchange ex, String param) {
+        String raw = queryStringOpt(ex, param);
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return Double.parseDouble(raw.trim());
+        } catch (NumberFormatException exNfe) {
+            throw new IllegalArgumentException("Paramètre numérique invalide : " + param);
+        }
+    }
+
+    private Integer queryIntOpt(HttpExchange ex, String param) {
+        String raw = queryStringOpt(ex, param);
+        if (raw == null || raw.isBlank()) return null;
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException exNfe) {
+            throw new IllegalArgumentException("Paramètre entier invalide : " + param);
+        }
+    }
+
+    private List<ZoneGeographique> loadZonesSafely() {
+        try {
+            return tx.inTransaction(zoneDAO::listerToutes);
+        } catch (SQLException ex) {
+            return List.of();
+        }
     }
 
     private Optional<Utilisateur> resolveUser(HttpExchange ex) throws SQLException {

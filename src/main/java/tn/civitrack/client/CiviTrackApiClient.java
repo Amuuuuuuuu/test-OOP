@@ -5,13 +5,16 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import tn.civitrack.config.AppConfig;
+import tn.civitrack.model.GeoLookupResponse;
 import tn.civitrack.model.Agent;
 import tn.civitrack.model.Contestation;
 import tn.civitrack.model.HistoriqueStatut;
@@ -262,6 +265,31 @@ public class CiviTrackApiClient {
 
     public CompletableFuture<Map<String, Object>> getAdminStatsAsync() {
         return getAsync("/api/admin/stats", new TypeReference<>() {});
+    }
+
+    public CompletableFuture<GeoLookupResponse> geoAutocompleteAsync(String text, Double lat, Double lng, Integer limit) {
+        StringBuilder sb = new StringBuilder("/api/geo/autocomplete?text=")
+            .append(URLEncoder.encode(text != null ? text : "", StandardCharsets.UTF_8));
+        if (lat != null && lng != null) {
+            sb.append("&lat=").append(lat).append("&lng=").append(lng);
+        }
+        if (limit != null) {
+            sb.append("&limit=").append(limit);
+        }
+        return getAsync(sb.toString(), new TypeReference<>() {});
+    }
+
+    public CompletableFuture<GeoLookupResponse> geoGeocodeAsync(String text, Integer limit) {
+        StringBuilder sb = new StringBuilder("/api/geo/geocode?text=")
+            .append(URLEncoder.encode(text != null ? text : "", StandardCharsets.UTF_8));
+        if (limit != null) {
+            sb.append("&limit=").append(limit);
+        }
+        return getAsync(sb.toString(), new TypeReference<>() {});
+    }
+
+    public CompletableFuture<GeoLookupResponse> geoReverseAsync(double lat, double lng) {
+        return getAsync("/api/geo/reverse?lat=" + lat + "&lng=" + lng, new TypeReference<>() {});
     }
 
     private <T> CompletableFuture<T> getAsync(String path, TypeReference<T> typeRef) {

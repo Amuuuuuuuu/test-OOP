@@ -19,11 +19,17 @@ public class AuthService {
 
     private final UtilisateurDAO utilisateurDAO;
     private final TransactionManager tx;
+    private final NotificationService notificationService;
     private final Map<String, SessionInfo> sessions = new ConcurrentHashMap<>();
 
     public AuthService(UtilisateurDAO utilisateurDAO, TransactionManager tx) {
+        this(utilisateurDAO, tx, null);
+    }
+
+    public AuthService(UtilisateurDAO utilisateurDAO, TransactionManager tx, NotificationService notificationService) {
         this.utilisateurDAO = utilisateurDAO;
         this.tx = tx;
+        this.notificationService = notificationService;
     }
 
     public AuthResult login(String email, String password) throws SQLException {
@@ -43,6 +49,18 @@ public class AuthService {
     }
 
     public AuthResult registerCitoyen(String nom, String prenom, String email, String telephone, String adresse, String password) throws SQLException {
+        return registerCitoyen(nom, prenom, email, telephone, adresse, password, null);
+    }
+
+    public AuthResult registerCitoyen(
+        String nom,
+        String prenom,
+        String email,
+        String telephone,
+        String adresse,
+        String password,
+        Boolean notificationsEmail
+    ) throws SQLException {
         Citoyen citoyen = new Citoyen();
         citoyen.setNom(nom.trim());
         citoyen.setPrenom(prenom.trim());
@@ -50,8 +68,11 @@ public class AuthService {
         citoyen.setTelephone(telephone);
         citoyen.setAdresse(adresse);
         citoyen.setMotDePasseHash(SecurityUtil.hashPassword(password));
+        if (notificationsEmail != null) {
+            citoyen.setNotificationsEmail(notificationsEmail);
+        }
 
-        return tx.inTransaction(conn -> {
+        AuthResult result = tx.inTransaction(conn -> {
             if (utilisateurDAO.trouverParEmail(citoyen.getEmail(), conn).isPresent()) {
                 throw new IllegalStateException("Un compte existe déjà avec cet email");
             }
@@ -60,6 +81,11 @@ public class AuthService {
             sessions.put(token, new SessionInfo(citoyen.getId(), citoyen.getRole(), Instant.now().plusSeconds(8 * 3600)));
             return new AuthResult(token, citoyen);
         });
+
+        if (notificationService != null) {
+            notificationService.notifyAccountRegistration(result.utilisateur(), notificationsEmail);
+        }
+        return result;
     }
 
     public Utilisateur updateProfile(

@@ -22,6 +22,7 @@
         <mysql.connector.version>9.6.0</mysql.connector.version>
         <h2.version>2.3.232</h2.version>
         <jackson.version>2.20.1</jackson.version>
+        <angus.mail.version>2.0.3</angus.mail.version>
         <junit.version>5.11.4</junit.version>
     </properties>
 
@@ -72,6 +73,13 @@
             <groupId>com.fasterxml.jackson.datatype</groupId>
             <artifactId>jackson-datatype-jsr310</artifactId>
             <version>${jackson.version}</version>
+        </dependency>
+
+        <!-- Jakarta Mail (Eclipse Angus SMTP / STARTTLS) -->
+        <dependency>
+            <groupId>org.eclipse.angus</groupId>
+            <artifactId>jakarta.mail</artifactId>
+            <version>${angus.mail.version}</version>
         </dependency>
 
         <!-- Testing -->

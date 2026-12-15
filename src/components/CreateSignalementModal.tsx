@@ -3,12 +3,13 @@ import {
   CheckCircle2,
   Copy,
   MapPin,
+  Search,
   ShieldAlert,
   Upload,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
-import { api } from '../api';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { api, type GeoLocationSuggestion } from '../api';
 import {
   PRIORITE_COLORS,
   PRIORITE_LABELS,
@@ -91,11 +92,95 @@ export function CreateSignalementModal({
   const [createdResult, setCreatedResult] = useState<SignalementSummary | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
+  const [geoQuery, setGeoQuery] = useState('');
+  const [geoSuggestions, setGeoSuggestions] = useState<GeoLocationSuggestion[]>([]);
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [geoNotice, setGeoNotice] = useState<string | null>(null);
+  const lastAutoAddressRef = useRef<string>('');
+
   useEffect(() => {
     if (zones.length > 0 && !zones.some((z) => z.id === selectedZoneId)) {
       setSelectedZoneId(zones[0].id);
     }
   }, [zones, selectedZoneId]);
+
+  useEffect(() => {
+    const clean = geoQuery.trim();
+    if (clean.length < 3) {
+      setGeoSuggestions([]);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await api.geoAutocomplete(clean, coords.lat, coords.lng, 5);
+        setGeoSuggestions(res.suggestions ?? []);
+        if (res.fallbackUsed && res.message) {
+          setGeoNotice(res.message);
+        } else {
+          setGeoNotice(null);
+        }
+      } catch {
+        setGeoSuggestions([]);
+      }
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [geoQuery, coords.lat, coords.lng]);
+
+  const applyGeoSuggestion = (item: GeoLocationSuggestion) => {
+    setCoords({ lat: Number(item.latitude.toFixed(6)), lng: Number(item.longitude.toFixed(6)) });
+    if (item.formatted) {
+      setAdresse(item.formatted);
+      lastAutoAddressRef.current = item.formatted;
+      setGeoQuery(item.formatted);
+    }
+    if (item.suggestedZoneId && zones.some((z) => z.id === item.suggestedZoneId)) {
+      setSelectedZoneId(item.suggestedZoneId);
+    }
+    setGeoSuggestions([]);
+    setGeoNotice(null);
+  };
+
+  const handleGeoSearch = async () => {
+    const clean = geoQuery.trim();
+    if (clean.length < 2) return;
+    setGeoLoading(true);
+    setGeoNotice(null);
+    try {
+      const res = await api.geoGeocode(clean, 5);
+      const list = res.suggestions ?? [];
+      if (list.length > 0) {
+        applyGeoSuggestion(list[0]);
+      } else {
+        setGeoNotice(res.message || 'Aucun résultat trouvé — cliquez sur la carte ou saisissez l’adresse manuellement.');
+      }
+    } catch {
+      setGeoNotice('Géocodage indisponible — saisie manuelle conservée.');
+    } finally {
+      setGeoLoading(false);
+    }
+  };
+
+  const handleMapPickLocation = async (lat: number, lng: number) => {
+    setCoords({ lat, lng });
+    try {
+      const res = await api.geoReverse(lat, lng);
+      const best = res.suggestions?.[0];
+      if (best) {
+        if ((!adresse.trim() || adresse === lastAutoAddressRef.current) && best.formatted) {
+          setAdresse(best.formatted);
+          lastAutoAddressRef.current = best.formatted;
+        }
+        if (best.suggestedZoneId && zones.some((z) => z.id === best.suggestedZoneId)) {
+          setSelectedZoneId(best.suggestedZoneId);
+        }
+        setGeoNotice(null);
+      } else if (res.fallbackUsed && res.message) {
+        setGeoNotice(res.message);
+      }
+    } catch {
+      // Fallback: keep coordinates and manual address entry
+    }
+  };
 
   const previewPriority: Priorite = useMemo(() => {
     let total = 0;
@@ -383,16 +468,66 @@ export function CreateSignalementModal({
               <div className="flex items-center justify-between">
                 <label className="text-sm font-medium text-slate-700 flex items-center gap-1.5">
                   <MapPin className="w-4 h-4 text-rose-600" />
-                  Localisation (cliquez sur la carte pour positionner)
+                  Localisation (recherche ou clic sur la carte)
                 </label>
                 <span className="text-xs font-mono text-slate-500">
                   {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
                 </span>
               </div>
+
+              <div className="relative">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={geoQuery}
+                    onChange={(e) => setGeoQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        void handleGeoSearch();
+                      }
+                    }}
+                    placeholder="Rechercher une adresse ou un lieu (Geoapify)..."
+                    className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void handleGeoSearch()}
+                    disabled={geoLoading}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 disabled:opacity-50"
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    {geoLoading ? 'Recherche...' : 'Localiser'}
+                  </button>
+                </div>
+
+                {geoSuggestions.length > 0 && (
+                  <div className="absolute z-20 mt-1 w-full rounded-lg border border-slate-200 bg-white shadow-lg divide-y divide-slate-100 max-h-48 overflow-y-auto">
+                    {geoSuggestions.map((item, idx) => (
+                      <button
+                        key={`${item.latitude}-${item.longitude}-${idx}`}
+                        type="button"
+                        onClick={() => applyGeoSuggestion(item)}
+                        className="w-full text-left px-3 py-2 text-xs hover:bg-sky-50 flex items-start justify-between gap-2"
+                      >
+                        <span className="text-slate-800 font-medium">{item.formatted}</span>
+                        <span className="text-slate-400 font-mono shrink-0">
+                          {item.latitude.toFixed(4)}, {item.longitude.toFixed(4)}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {geoNotice && (
+                <p className="text-xs text-slate-500">{geoNotice}</p>
+              )}
+
               <LeafletMap
                 heightClass="h-56"
                 pickerPosition={coords}
-                onPickLocation={(lat, lng) => setCoords({ lat, lng })}
+                onPickLocation={(lat, lng) => void handleMapPickLocation(lat, lng)}
               />
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <label className="text-slate-700 font-medium">Zone géographique * :</label>

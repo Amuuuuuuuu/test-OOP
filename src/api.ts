@@ -17,6 +17,28 @@ import type {
 
 const TOKEN_KEY = 'civitrack_token';
 
+export interface GeoLocationSuggestion {
+  formatted: string;
+  addressLine1?: string | null;
+  street?: string | null;
+  city?: string | null;
+  postcode?: string | null;
+  country?: string | null;
+  latitude: number;
+  longitude: number;
+  confidence?: number | null;
+  suggestedZoneId?: number | null;
+  suggestedZoneName?: string | null;
+}
+
+export interface GeoLookupResponse {
+  available: boolean;
+  fallbackUsed: boolean;
+  status: string;
+  message: string;
+  suggestions: GeoLocationSuggestion[];
+}
+
 export function getStoredToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -390,4 +412,22 @@ export const api = {
     request<{ status: string; updated: number }>('/api/notifications/lire-tous', {
       method: 'POST',
     }),
+
+  // Geoapify (server-side proxy)
+  geoAutocomplete: (text: string, lat?: number, lng?: number, limit = 5) => {
+    const params = new URLSearchParams({ text, limit: String(limit) });
+    if (typeof lat === 'number' && typeof lng === 'number') {
+      params.set('lat', String(lat));
+      params.set('lng', String(lng));
+    }
+    return request<GeoLookupResponse>(`/api/geo/autocomplete?${params.toString()}`);
+  },
+  geoGeocode: (text: string, limit = 5) => {
+    const params = new URLSearchParams({ text, limit: String(limit) });
+    return request<GeoLookupResponse>(`/api/geo/geocode?${params.toString()}`);
+  },
+  geoReverse: (lat: number, lng: number) => {
+    const params = new URLSearchParams({ lat: String(lat), lng: String(lng) });
+    return request<GeoLookupResponse>(`/api/geo/reverse?${params.toString()}`);
+  },
 };

@@ -9,8 +9,11 @@ out/
 node_modules/
 .npm/
 
-# Private local storage & logs
+# Private local storage, env secrets & logs
 private-storage/
+.env
+.env.local
+.env.*.local
 *.log
 
 # IDE & OS

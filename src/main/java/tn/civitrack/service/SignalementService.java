@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import tn.civitrack.dao.AffectationDAO;
 import tn.civitrack.dao.JdbcUtilisateurDAO;
 import tn.civitrack.dao.NotificationDAO;
@@ -24,9 +25,10 @@ public class SignalementService {
     private final TransactionManager tx;
     private final NotificationDAO notificationDAO;
     private final JdbcUtilisateurDAO utilisateurDAO;
+    private final NotificationService notificationService;
 
     public SignalementService(SignalementDAO signalementDAO, QuestionnaireService questionnaireService, TransactionManager tx) {
-        this(signalementDAO, questionnaireService, tx, null, null);
+        this(signalementDAO, questionnaireService, tx, null, null, null);
     }
 
     public SignalementService(
@@ -36,11 +38,23 @@ public class SignalementService {
         NotificationDAO notificationDAO,
         JdbcUtilisateurDAO utilisateurDAO
     ) {
+        this(signalementDAO, questionnaireService, tx, notificationDAO, utilisateurDAO, null);
+    }
+
+    public SignalementService(
+        SignalementDAO signalementDAO,
+        QuestionnaireService questionnaireService,
+        TransactionManager tx,
+        NotificationDAO notificationDAO,
+        JdbcUtilisateurDAO utilisateurDAO,
+        NotificationService notificationService
+    ) {
         this.signalementDAO = signalementDAO;
         this.questionnaireService = questionnaireService;
         this.tx = tx;
         this.notificationDAO = notificationDAO;
         this.utilisateurDAO = utilisateurDAO;
+        this.notificationService = notificationService;
     }
 
     public Signalement creerSignalement(
@@ -59,7 +73,8 @@ public class SignalementService {
     ) throws SQLException {
         if (idOperation == null) throw new IllegalArgumentException("idOperation obligatoire");
 
-        return tx.inTransaction(conn -> {
+        AtomicBoolean createdNew = new AtomicBoolean(false);
+        Signalement result = tx.inTransaction(conn -> {
             // 1. Idempotence check BEFORE payload validation (Control Flow V12)
             var existingOpt = signalementDAO.trouverParIdOperation(idOperation, conn);
             if (existingOpt.isPresent()) {
@@ -101,6 +116,7 @@ public class SignalementService {
 
             long id = signalementDAO.enregistrer(s, conn);
             signalementDAO.enregistrerReponses(id, reponses, conn);
+            createdNew.set(true);
 
             tn.civitrack.model.HistoriqueStatut h = new tn.civitrack.model.HistoriqueStatut();
             h.setIdSignalement(id);
@@ -129,6 +145,11 @@ public class SignalementService {
 
             return s;
         });
+
+        if (notificationService != null && createdNew.get()) {
+            notificationService.notifyReportCreated(result, acteurAuthentifie, true);
+        }
+        return result;
     }
 
     public Signalement suivreAnonyme(String reference, String codeSuivi) throws SQLException {
@@ -165,7 +186,7 @@ public class SignalementService {
         if (admin == null || !"ADMINISTRATEUR".equals(admin.getRole())) {
             throw new SecurityException("Seul l'Administrateur central peut valider");
         }
-        return tx.inTransaction(conn -> {
+        Signalement updated = tx.inTransaction(conn -> {
             Signalement s = signalementDAO.trouverParId(idSignalement, conn)
                 .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
             StatutSignalement ancien = s.getStatut();
@@ -193,13 +214,23 @@ public class SignalementService {
             }
             return s;
         });
+        if (notificationService != null) {
+            notificationService.notifyReportStatusChanged(
+                updated,
+                TypeNotification.VALIDATION,
+                "Signalement validé — " + updated.getReference(),
+                "Votre signalement " + updated.getReference() + " a été validé (priorité " + updated.getPriorite().name() + ").",
+                "Référence : " + updated.getReference() + " • Statut : Validé"
+            );
+        }
+        return updated;
     }
 
     public Signalement deciderResolutionParAdmin(long idSignalement, String commentaire, Utilisateur admin, tn.civitrack.dao.InterventionDAO interventionDAO) throws SQLException {
         if (admin == null || !"ADMINISTRATEUR".equals(admin.getRole())) {
             throw new SecurityException("Seul l'Administrateur central peut marquer un signalement RESOLU");
         }
-        return tx.inTransaction(conn -> {
+        Signalement updated = tx.inTransaction(conn -> {
             Signalement s = signalementDAO.trouverParId(idSignalement, conn)
                 .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
             var interventions = interventionDAO.listerParSignalement(s.getId(), conn);
@@ -233,6 +264,16 @@ public class SignalementService {
             }
             return s;
         });
+        if (notificationService != null) {
+            notificationService.notifyReportStatusChanged(
+                updated,
+                TypeNotification.RESOLUTION,
+                "Signalement résolu — " + updated.getReference(),
+                "Votre signalement " + updated.getReference() + " a été déclaré résolu par l'administration.",
+                "Référence : " + updated.getReference() + " • Statut : Résolu"
+            );
+        }
+        return updated;
     }
 
     public Signalement rejeterParAdmin(long idSignalement, String motif, Utilisateur admin) throws SQLException {
@@ -242,7 +283,7 @@ public class SignalementService {
         if (motif == null || motif.isBlank()) {
             throw new IllegalArgumentException("Un motif de rejet est obligatoire");
         }
-        return tx.inTransaction(conn -> {
+        Signalement updated = tx.inTransaction(conn -> {
             Signalement s = signalementDAO.trouverParId(idSignalement, conn)
                 .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
             StatutSignalement ancien = s.getStatut();
@@ -269,6 +310,16 @@ public class SignalementService {
             }
             return s;
         });
+        if (notificationService != null) {
+            notificationService.notifyReportStatusChanged(
+                updated,
+                TypeNotification.REJET,
+                "Signalement rejeté — " + updated.getReference(),
+                "Votre signalement " + updated.getReference() + " a été rejeté : " + motif.trim(),
+                "Référence : " + updated.getReference() + " • Statut : Rejeté"
+            );
+        }
+        return updated;
     }
 
     public Signalement marquerDoublonParAdmin(long idSignalement, long idOriginal, String commentaire, Utilisateur admin) throws SQLException {
@@ -278,7 +329,7 @@ public class SignalementService {
         if (idSignalement == idOriginal) {
             throw new IllegalArgumentException("Un signalement ne peut pas être son propre doublon");
         }
-        return tx.inTransaction(conn -> {
+        Signalement updated = tx.inTransaction(conn -> {
             Signalement s = signalementDAO.trouverParId(idSignalement, conn)
                 .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
             if (!s.peutEtreValide()) {
@@ -313,5 +364,15 @@ public class SignalementService {
             }
             return s;
         });
+        if (notificationService != null) {
+            notificationService.notifyReportStatusChanged(
+                updated,
+                TypeNotification.CHANGEMENT_STATUT,
+                "Signalement classé doublon — " + updated.getReference(),
+                "Votre signalement " + updated.getReference() + " a été rattaché comme doublon du dossier #" + idOriginal + ".",
+                "Référence : " + updated.getReference() + " • Statut : Doublon"
+            );
+        }
+        return updated;
     }
 }

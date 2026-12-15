@@ -25,9 +25,7 @@ public final class DevelopmentSeeder {
     private DevelopmentSeeder() {}
 
     public static boolean isDevelopmentSeedingEnabled() {
-        String prop = System.getProperty("civitrack.seed");
-        String env = System.getenv("CIVITRACK_SEED");
-        String val = (prop != null && !prop.isBlank()) ? prop : env;
+        String val = tn.civitrack.config.EnvLoader.get("civitrack.seed", "CIVITRACK_SEED");
         if (val == null) return false;
         String norm = val.trim().toLowerCase();
         return "development".equals(norm) || "dev".equals(norm) || "true".equals(norm);
