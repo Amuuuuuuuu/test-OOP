@@ -808,7 +808,12 @@ public class CiviTrackHttpServer {
                     }
                 }
 
-                PieceJointeStorage.StoredFile stored = PieceJointeStorage.storeBase64Image(idSig, nomFichier, contentType, base64Data);
+                PieceJointeStorage.StoredFile stored;
+                try {
+                    stored = PieceJointeStorage.storeBase64Image(idSig, nomFichier, contentType, base64Data);
+                } catch (IOException ioe) {
+                    throw new IllegalStateException("Erreur de stockage de la pièce jointe : " + ioe.getMessage(), ioe);
+                }
                 PieceJointe pj = new PieceJointe();
                 pj.setIdSignalement(idSig);
                 pj.setIdIntervention(idInt);
