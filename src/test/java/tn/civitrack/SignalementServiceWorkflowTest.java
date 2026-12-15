@@ -122,7 +122,7 @@ class SignalementServiceWorkflowTest {
         s.setReference("CT-2026-" + id);
         s.setTitre("Nid de poule #" + id);
         s.setDescription("Chaussée dégradée");
-        s.setTypeProbleme(TypeProbleme.ROUTE_ENDOMMAGEE);
+        s.setTypeProbleme(TypeProbleme.NID_DE_POULE);
         s.setLatitude(36.8065);
         s.setLongitude(10.1815);
         s.setIdZone(1L);

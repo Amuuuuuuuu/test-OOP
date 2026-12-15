@@ -214,7 +214,7 @@ public class AppShellController {
     private void refreshUnreadNotificationsCount() {
         apiClient.getNotificationsAsync()
             .thenAccept(list -> Platform.runLater(() -> {
-                long unread = list.stream().filter(n -> !n.isLue()).count();
+                long unread = list.stream().filter(n -> !n.estLue()).count();
                 updateNotificationBadge(unread);
             }))
             .exceptionally(ex -> null);

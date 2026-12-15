@@ -61,6 +61,7 @@ public class CiviTrackHttpServer {
     private final NotificationDAO notificationDAO = new NotificationDAO();
     private final InterventionDAO interventionDAO = new InterventionDAO();
     private final ContestationDAO contestationDAO = new ContestationDAO();
+    private final AffectationDAO affectationDAO = new AffectationDAO();
     private final TransactionManager tx = new TransactionManager();
 
     public CiviTrackHttpServer(int port) throws IOException {
@@ -70,9 +71,8 @@ public class CiviTrackHttpServer {
         this.authService = new AuthService(utilisateurDAO, tx);
         this.questionnaireService = new QuestionnaireService();
         this.signalementService = new SignalementService(signalementDAO, questionnaireService, tx);
-        AffectationDAO affDAO = new AffectationDAO();
-        this.affectationService = new AffectationService(signalementDAO, serviceDAO, affDAO, tx);
-        this.interventionService = new InterventionService(signalementDAO, affDAO, interventionDAO, tx);
+        this.affectationService = new AffectationService(signalementDAO, serviceDAO, affectationDAO, tx);
+        this.interventionService = new InterventionService(signalementDAO, affectationDAO, interventionDAO, tx);
         this.statistiquesService = new StatistiquesService(signalementDAO, tx);
 
         this.server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
