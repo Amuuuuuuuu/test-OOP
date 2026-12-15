@@ -189,7 +189,7 @@ class DatabaseFallbackH2Test {
             .filter(s -> s.getCompetences().contains(TypeProbleme.NID_DE_POULE) && !s.getZoneIds().isEmpty())
             .findFirst()
             .orElseThrow();
-        long coveredZoneId = voirie.getZoneIds().get(0);
+        long coveredZoneId = voirie.getZoneIds().iterator().next();
 
         // Admin creates a new agent (exercises H2 direct path replacing MySQL stored procedure)
         Agent createdAgent = authService.createAgentByAdmin(
