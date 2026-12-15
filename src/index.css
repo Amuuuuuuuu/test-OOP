@@ -1,6 +1,321 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Lato-Regular.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Lato';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/Lato-Bold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Red Hat Display';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/RedHatDisplay-Medium.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Red Hat Display';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/RedHatDisplay-SemiBold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Red Hat Display';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/RedHatDisplay-Bold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/RedHatMono-Medium.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/RedHatMono-Bold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/MaterialSymbolsOutlined.ttf') format('truetype');
+}
+
+@theme {
+  --font-display: 'Red Hat Display', 'Lato', 'Segoe UI', sans-serif;
+  --font-body: 'Lato', 'Segoe UI', sans-serif;
+  --font-mono: 'Red Hat Mono', 'Consolas', monospace;
+
+  --color-primary-navy: #142D4E;
+  --color-primary-blue: #2878C8;
+  --color-primary-hover: #1E62A8;
+  --color-primary-active: #164B82;
+  --color-secondary-teal: #20A69A;
+  --color-teal-dark: #006A62;
+  --color-teal-soft: #E6F7F5;
+  --color-nav-hover: #1D3C66;
+  --color-nav-active: #2878C8;
+  --color-main-background: #F4F7FA;
+  --color-surface: #FFFFFF;
+  --color-border-subtle: #E2E8F0;
+  --color-border-default: #CBD5E1;
+  --color-border-strong: #94A3B8;
+  --color-focus-ring: #2878C8;
+
+  --color-light-primary: #2878C8;
+  --color-light-primary-container: #EAF1FF;
+  --color-light-surface: #FFFFFF;
+  --color-light-surface-variant: #F8FAFC;
+  --color-light-on-surface: #0F172A;
+  --color-light-on-surface-variant: #475569;
+  --color-light-outline: #64748B;
+
+  --color-status-new: #4338CA;
+  --color-status-new-bg: #EEF2FF;
+  --color-status-new-border: #C7D2FE;
+
+  --color-status-validated: #0369A1;
+  --color-status-validated-bg: #E0F2FE;
+  --color-status-validated-border: #BAE6FD;
+
+  --color-status-assigned: #4338CA;
+  --color-status-assigned-bg: #EEF2FF;
+  --color-status-assigned-border: #C7D2FE;
+
+  --color-status-in-progress: #B45309;
+  --color-status-in-progress-bg: #FEF3C7;
+  --color-status-in-progress-border: #FDE68A;
+
+  --color-status-resolved: #15803D;
+  --color-status-resolved-bg: #DCFCE7;
+  --color-status-resolved-border: #BBF7D0;
+
+  --color-status-rejected: #B91C1C;
+  --color-status-rejected-bg: #FEE2E2;
+  --color-status-rejected-border: #FECACA;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-body);
+    background-color: var(--color-main-background);
+    color: var(--color-light-on-surface);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-stat {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.ct-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(20, 45, 78, 0.06);
+}
+
+.ct-card-interactive {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(20, 45, 78, 0.06);
+  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.ct-card-interactive:hover {
+  border-color: #CBD5E1;
+  box-shadow: 0 6px 16px rgba(20, 45, 78, 0.10);
+}
+
+.ct-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background-color: #2878C8;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.ct-btn-primary:hover:not(:disabled) {
+  background-color: #1E62A8;
+}
+
+.ct-btn-primary:active:not(:disabled) {
+  background-color: #164B82;
+}
+
+.ct-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ct-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  color: #142D4E;
+  border: 1px solid #CBD5E1;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.ct-btn-secondary:hover:not(:disabled) {
+  background-color: #F8FAFC;
+}
+
+.ct-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ct-btn-teal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background-color: #20A69A;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.ct-btn-teal:hover:not(:disabled) {
+  background-color: #006A62;
+}
+
+.ct-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background-color: #B91C1C;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.ct-btn-danger:hover:not(:disabled) {
+  background-color: #991B1B;
+}
+
+.ct-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #CBD5E1;
+  background-color: #FFFFFF;
+  color: #0F172A;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.ct-input:focus {
+  border-color: #2878C8;
+  box-shadow: 0 0 0 2px rgba(40, 120, 200, 0.25);
+}
+
+.ct-input:disabled {
+  background-color: #F8FAFC;
+  color: #64748B;
+  cursor: not-allowed;
+}
+
 .leaflet-container {
-  font-family: inherit;
+  font-family: var(--font-body);
   z-index: 1;
+}
+
+/* Crisp custom scrollbars matching CiviTrack palette */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F4F7FA;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

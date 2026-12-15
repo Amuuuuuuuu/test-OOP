@@ -3,9 +3,11 @@ import type {
   CategoriePieceJointe,
   Contestation,
   GlobalStats,
+  Intervention,
   Notification,
   PieceJointe,
   Priorite,
+  QuestionDefinition,
   RawJavaSignalementDetail,
   Service,
   SignalementDetail,
@@ -15,7 +17,7 @@ import type {
   ZoneGeographique,
 } from './types';
 
-const TOKEN_KEY = 'civitrack_token';
+let memoryToken: string | null = null;
 
 export interface GeoLocationSuggestion {
   formatted: string;
@@ -39,25 +41,35 @@ export interface GeoLookupResponse {
   suggestions: GeoLocationSuggestion[];
 }
 
+export interface DbModeResponse {
+  mode: string;
+  evaluationMode: boolean;
+  label: string;
+}
+
 export function getStoredToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  return memoryToken;
 }
 
 export function setStoredToken(token: string | null) {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+  memoryToken = token || null;
 }
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   const token = getStoredToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
     ...((options.headers as Record<string, string>) || {}),
   };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(url, { ...options, headers });
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    ...options,
+    headers,
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || `Erreur HTTP ${res.status}`);
@@ -136,10 +148,13 @@ export function buildMinimalDetailFromSummary(
 }
 
 export const api = {
+  // System & Questionnaire
+  getDbMode: () => request<DbModeResponse>('/api/system/db-mode'),
+  getQuestionnaire: () =>
+    request<{ version: string; questions: QuestionDefinition[] }>('/api/questionnaire/active'),
+
   // Auth
   me: async (): Promise<Utilisateur | null> => {
-    const token = getStoredToken();
-    if (!token) return null;
     try {
       return await request<Utilisateur>('/api/auth/me');
     } catch {
@@ -159,6 +174,7 @@ export const api = {
     telephone?: string;
     adresse?: string;
     password: string;
+    notificationsEmail?: boolean;
   }) =>
     request<{ token: string; role: string; user: Utilisateur }>('/api/auth/register', {
       method: 'POST',
@@ -169,6 +185,11 @@ export const api = {
     request<Utilisateur>('/api/auth/profile', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<{ status: string }>('/api/auth/password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
     }),
 
   // Referentials
@@ -370,6 +391,11 @@ export const api = {
   getAdminStats: () => request<GlobalStats>('/api/admin/stats'),
 
   // Agent
+  getServiceInterventions: () => request<Intervention[]>('/api/interventions/service'),
+  getInterventionsForSignalement: (idSignalement: number) =>
+    request<Intervention[]>(
+      `/api/interventions/signalement?idSignalement=${encodeURIComponent(idSignalement)}`
+    ),
   scheduleIntervention: (
     idSignalement: number,
     payload: {
@@ -379,7 +405,7 @@ export const api = {
       observation?: string;
     }
   ) =>
-    request<unknown>('/api/interventions', {
+    request<Intervention>('/api/interventions', {
       method: 'POST',
       body: JSON.stringify({ idSignalement, ...payload }),
     }),

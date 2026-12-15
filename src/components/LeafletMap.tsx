@@ -59,7 +59,13 @@ export function LeafletMap({
       });
     }
 
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    observer.observe(containerRef.current);
+
     return () => {
+      observer.disconnect();
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
@@ -85,23 +91,39 @@ export function LeafletMap({
       });
 
       const popupEl = document.createElement('div');
-      popupEl.className = 'text-xs space-y-1 min-w-[190px]';
-      popupEl.innerHTML = `
-        <div class="font-semibold text-slate-900">${s.reference} — ${s.titre}</div>
-        <div class="text-slate-600">${TYPE_PROBLEME_LABELS[s.typeProbleme]}</div>
-        <div class="text-slate-500">${STATUT_SIGNALEMENT_LABELS[s.statut]}</div>
-      `;
+      popupEl.className = 'text-xs space-y-1 min-w-[195px]';
+
+      const titleEl = document.createElement('div');
+      titleEl.className = 'font-bold text-[#142D4E]';
+      titleEl.textContent = `${s.reference} — ${s.titre}`;
+      popupEl.appendChild(titleEl);
+
+      const typeEl = document.createElement('div');
+      typeEl.className = 'text-slate-600';
+      typeEl.textContent = TYPE_PROBLEME_LABELS[s.typeProbleme] || s.typeProbleme;
+      popupEl.appendChild(typeEl);
+
+      const statutEl = document.createElement('div');
+      statutEl.className = 'text-slate-500 font-semibold';
+      statutEl.textContent = STATUT_SIGNALEMENT_LABELS[s.statut] || s.statut;
+      popupEl.appendChild(statutEl);
+
       if (onSelectSignalement) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = 'Voir le dossier';
         btn.className =
-          'mt-1 px-2.5 py-1 rounded bg-slate-900 text-white text-xs font-medium hover:bg-slate-700 cursor-pointer';
+          'mt-1.5 px-2.5 py-1 rounded bg-[#2878C8] text-white text-xs font-bold hover:bg-[#1E62A8] cursor-pointer';
         btn.onclick = () => onSelectSignalement(s.id);
         popupEl.appendChild(btn);
       }
 
       marker.bindPopup(popupEl);
+      marker.on('click', () => {
+        if (onSelectSignalement) {
+          onSelectSignalement(s.id);
+        }
+      });
       marker.addTo(group);
     }
   }, [signalements, selectedId, onSelectSignalement]);
@@ -130,7 +152,7 @@ export function LeafletMap({
   return (
     <div
       ref={containerRef}
-      className={`w-full rounded-xl border border-slate-200 overflow-hidden bg-slate-100 ${heightClass}`}
+      className={`w-full rounded-xl border border-border-subtle overflow-hidden bg-light-surface-variant ${heightClass}`}
     />
   );
 }
