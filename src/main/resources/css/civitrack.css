@@ -5,14 +5,18 @@
     -fx-pref-width: 256px;
     -fx-min-width: 256px;
     -fx-max-width: 256px;
-    -fx-padding: 16 14 16 14;
+    -fx-padding: 16 16 16 16;
 }
 
 .shell-sidebar-collapsed {
     -fx-pref-width: 72px;
     -fx-min-width: 72px;
     -fx-max-width: 72px;
-    -fx-padding: 16 10 16 10;
+    -fx-padding: 16 8 16 8;
+}
+
+.shell-header-row {
+    -fx-padding: 0 4 0 4;
 }
 
 .shell-logo-box {
@@ -22,6 +26,8 @@
     -fx-pref-height: 36px;
     -fx-min-width: 36px;
     -fx-min-height: 36px;
+    -fx-max-width: 36px;
+    -fx-max-height: 36px;
     -fx-padding: 4px;
 }
 
@@ -42,10 +48,13 @@
     -fx-background-color: transparent;
     -fx-text-fill: #EAF1FF;
     -fx-background-radius: 8px;
+    -fx-alignment: CENTER;
     -fx-pref-width: 36px;
     -fx-pref-height: 36px;
     -fx-min-width: 36px;
     -fx-min-height: 36px;
+    -fx-max-width: 36px;
+    -fx-max-height: 36px;
     -fx-cursor: hand;
     -fx-padding: 0;
 }
@@ -73,6 +82,8 @@
 .shell-nav-scroll {
     -fx-background-color: transparent;
     -fx-background: transparent;
+    -fx-background-insets: 0;
+    -fx-border-width: 0;
     -fx-padding: 0;
 }
 
@@ -129,7 +140,13 @@
 
 .nav-button-collapsed {
     -fx-alignment: CENTER;
-    -fx-padding: 8 0 8 0;
+    -fx-pref-width: 40px;
+    -fx-pref-height: 40px;
+    -fx-min-width: 40px;
+    -fx-min-height: 40px;
+    -fx-max-width: 40px;
+    -fx-max-height: 40px;
+    -fx-padding: 0;
     -fx-graphic-text-gap: 0px;
 }
 

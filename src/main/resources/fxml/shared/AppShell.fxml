@@ -10,24 +10,27 @@
             fx:controller="tn.civitrack.presentation.shared.AppShellController"
             prefWidth="1360" prefHeight="840">
     <left>
-        <VBox fx:id="sidebarPane" styleClass="shell-sidebar" spacing="18" visible="false" managed="false">
-            <HBox alignment="CENTER_LEFT" spacing="10">
-                <HBox alignment="CENTER_LEFT" spacing="12" HBox.hgrow="ALWAYS">
-                    <StackPane styleClass="shell-logo-box">
-                        <ImageView fx:id="logoImageView" fitWidth="28" fitHeight="28" preserveRatio="true"/>
-                    </StackPane>
-                    <VBox fx:id="brandTextContainer" spacing="1">
-                        <Label text="CiviTrack" styleClass="shell-brand"/>
-                        <Label fx:id="sidebarRoleSubtitle" text="Espace Visiteur" styleClass="shell-role-subtitle"/>
-                    </VBox>
+        <VBox fx:id="sidebarPane" styleClass="shell-sidebar" spacing="24" visible="false" managed="false">
+            <VBox fx:id="sidebarHeaderContainer" alignment="CENTER" spacing="0">
+                <HBox fx:id="sidebarHeaderExpandedRow" alignment="CENTER_LEFT" spacing="10" styleClass="shell-header-row">
+                    <HBox fx:id="brandGroup" alignment="CENTER_LEFT" spacing="12" HBox.hgrow="ALWAYS">
+                        <StackPane fx:id="logoBox" styleClass="shell-logo-box">
+                            <ImageView fx:id="logoImageView" fitWidth="28" fitHeight="28" preserveRatio="true"/>
+                        </StackPane>
+                        <VBox fx:id="brandTextContainer" spacing="1">
+                            <Label text="CiviTrack" styleClass="shell-brand"/>
+                            <Label fx:id="sidebarRoleSubtitle" text="Espace Visiteur" styleClass="shell-role-subtitle"/>
+                        </VBox>
+                    </HBox>
+                    <Button fx:id="sidebarCollapseButton" onAction="#toggleSidebar" styleClass="shell-collapse-btn"
+                            mnemonicParsing="false" accessibleText="Réduire la barre latérale">
+                        <graphic>
+                            <StackPane fx:id="collapseIconSlot" prefWidth="20" prefHeight="20"/>
+                        </graphic>
+                    </Button>
                 </HBox>
-                <Button fx:id="sidebarCollapseButton" onAction="#toggleSidebar" styleClass="shell-collapse-btn"
-                        mnemonicParsing="false" accessibleText="Réduire la barre latérale">
-                    <graphic>
-                        <StackPane fx:id="collapseIconSlot" prefWidth="20" prefHeight="20"/>
-                    </graphic>
-                </Button>
-            </HBox>
+                <VBox fx:id="sidebarHeaderCollapsedCol" alignment="CENTER" spacing="12" visible="false" managed="false"/>
+            </VBox>
 
             <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="shell-nav-scroll" VBox.vgrow="ALWAYS">
                 <content>
@@ -35,7 +38,7 @@
                 </content>
             </ScrollPane>
 
-            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="shell-sidebar-footer">
+            <HBox fx:id="sidebarFooter" alignment="CENTER_LEFT" spacing="8" styleClass="shell-sidebar-footer">
                 <Circle radius="5" styleClass="shell-role-dot"/>
                 <Label fx:id="sidebarFooterRoleLabel" text="Rôle : Visiteur" styleClass="shell-role-subtitle"/>
             </HBox>

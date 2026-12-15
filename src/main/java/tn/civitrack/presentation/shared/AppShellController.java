@@ -4,9 +4,11 @@ import java.io.InputStream;
 import java.util.List;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
@@ -28,6 +30,10 @@ import tn.civitrack.session.SessionContext;
 public class AppShellController {
     @FXML private BorderPane shellRoot;
     @FXML private VBox sidebarPane;
+    @FXML private HBox sidebarHeaderExpandedRow;
+    @FXML private HBox brandGroup;
+    @FXML private StackPane logoBox;
+    @FXML private VBox sidebarHeaderCollapsedCol;
     @FXML private HBox topbarPane;
     @FXML private ImageView logoImageView;
     @FXML private VBox brandTextContainer;
@@ -35,6 +41,7 @@ public class AppShellController {
     @FXML private Button sidebarCollapseButton;
     @FXML private StackPane collapseIconSlot;
     @FXML private VBox navContainer;
+    @FXML private HBox sidebarFooter;
     @FXML private Label sidebarFooterRoleLabel;
 
     @FXML private StackPane breadcrumbChevron1;
@@ -77,6 +84,9 @@ public class AppShellController {
 
     private void initShellIcons() {
         IconManager.applyIcon(collapseIconSlot, "menu_open", IconManager.SIZE_MD);
+        if (sidebarCollapseButton != null) {
+            sidebarCollapseButton.setTooltip(new Tooltip("Réduire la barre latérale"));
+        }
         IconManager.applyIcon(breadcrumbChevron1, "chevron_right", IconManager.SIZE_XS);
         IconManager.applyIcon(breadcrumbChevron2, "chevron_right", IconManager.SIZE_XS);
         IconManager.applyIcon(notificationIconSlot, "notifications", IconManager.SIZE_MD);
@@ -115,20 +125,67 @@ public class AppShellController {
 
     private void applySidebarCollapse(boolean collapsed) {
         this.sidebarCollapsed = collapsed;
+        boolean collapseBtnFocused = sidebarCollapseButton != null && sidebarCollapseButton.isFocused();
+
         if (collapsed) {
             if (!sidebarPane.getStyleClass().contains("shell-sidebar-collapsed")) {
                 sidebarPane.getStyleClass().add("shell-sidebar-collapsed");
             }
-            IconManager.applyIcon(collapseIconSlot, "menu", IconManager.SIZE_MD);
+            if (brandGroup != null) {
+                brandGroup.getChildren().remove(logoBox);
+            }
+            if (sidebarHeaderExpandedRow != null) {
+                sidebarHeaderExpandedRow.getChildren().remove(sidebarCollapseButton);
+                sidebarHeaderExpandedRow.setVisible(false);
+                sidebarHeaderExpandedRow.setManaged(false);
+            }
+            if (sidebarHeaderCollapsedCol != null && logoBox != null && sidebarCollapseButton != null) {
+                sidebarHeaderCollapsedCol.getChildren().setAll(logoBox, sidebarCollapseButton);
+                sidebarHeaderCollapsedCol.setVisible(true);
+                sidebarHeaderCollapsedCol.setManaged(true);
+            }
+            IconManager.applyIcon(collapseIconSlot, "chevron_right", IconManager.SIZE_MD);
+            if (sidebarCollapseButton != null) {
+                sidebarCollapseButton.setAccessibleText("Déplier la barre latérale");
+                sidebarCollapseButton.setTooltip(new Tooltip("Déplier la barre latérale"));
+            }
+            if (sidebarFooter != null) {
+                sidebarFooter.setAlignment(Pos.CENTER);
+            }
         } else {
             sidebarPane.getStyleClass().remove("shell-sidebar-collapsed");
+            if (sidebarHeaderCollapsedCol != null) {
+                sidebarHeaderCollapsedCol.getChildren().clear();
+                sidebarHeaderCollapsedCol.setVisible(false);
+                sidebarHeaderCollapsedCol.setManaged(false);
+            }
+            if (brandGroup != null && logoBox != null && brandTextContainer != null) {
+                brandGroup.getChildren().setAll(logoBox, brandTextContainer);
+            }
+            if (sidebarHeaderExpandedRow != null && brandGroup != null && sidebarCollapseButton != null) {
+                sidebarHeaderExpandedRow.getChildren().setAll(brandGroup, sidebarCollapseButton);
+                sidebarHeaderExpandedRow.setVisible(true);
+                sidebarHeaderExpandedRow.setManaged(true);
+            }
             IconManager.applyIcon(collapseIconSlot, "menu_open", IconManager.SIZE_MD);
+            if (sidebarCollapseButton != null) {
+                sidebarCollapseButton.setAccessibleText("Réduire la barre latérale");
+                sidebarCollapseButton.setTooltip(new Tooltip("Réduire la barre latérale"));
+            }
+            if (sidebarFooter != null) {
+                sidebarFooter.setAlignment(Pos.CENTER_LEFT);
+            }
         }
+
         brandTextContainer.setVisible(!collapsed);
         brandTextContainer.setManaged(!collapsed);
         sidebarFooterRoleLabel.setVisible(!collapsed);
         sidebarFooterRoleLabel.setManaged(!collapsed);
         rebuildNavigation();
+
+        if (collapseBtnFocused && sidebarCollapseButton != null) {
+            Platform.runLater(() -> sidebarCollapseButton.requestFocus());
+        }
     }
 
     public void refreshShellChrome() {
@@ -211,6 +268,7 @@ public class AppShellController {
         if (currentLayoutMode != ShellLayoutMode.AUTHENTICATED) {
             return;
         }
+        navContainer.setAlignment(sidebarCollapsed ? Pos.TOP_CENTER : Pos.TOP_LEFT);
 
         SessionContext ctx = SessionContext.getInstance();
         List<Route> visibleRoutes = ShellLayoutPolicy.sidebarRoutesForRole(ctx.isAuthenticated(), ctx.getRole());
@@ -220,11 +278,17 @@ public class AppShellController {
             StackPane icon = IconManager.createIcon(r.getIconName(), IconManager.SIZE_MD);
 
             Button btn = new Button(sidebarCollapsed ? "" : r.getTitle(), icon);
-            btn.setMaxWidth(Double.MAX_VALUE);
             btn.getStyleClass().add("nav-button");
             if (sidebarCollapsed) {
+                btn.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+                btn.setMinSize(40, 40);
+                btn.setPrefSize(40, 40);
+                btn.setMaxSize(40, 40);
                 btn.getStyleClass().add("nav-button-collapsed");
                 btn.setTooltip(new Tooltip(r.getTitle()));
+            } else {
+                btn.setContentDisplay(ContentDisplay.LEFT);
+                btn.setMaxWidth(Double.MAX_VALUE);
             }
             if (r == navigator.getCurrentRoute()) {
                 btn.getStyleClass().add("nav-button-active");
