@@ -119,6 +119,26 @@
     return c;
   }
 
+  function bindPasswordToggle(btn, inputEl, iconEl) {
+    if (!btn || !inputEl) return;
+    if (btn.getAttribute('data-pwd-toggle-bound') === '1') return;
+    btn.setAttribute('data-pwd-toggle-bound', '1');
+    var showLabel = btn.getAttribute('aria-label') || 'Afficher le mot de passe';
+    var hideLabel = showLabel.indexOf('Afficher') === 0
+      ? showLabel.replace('Afficher', 'Masquer')
+      : 'Masquer le mot de passe';
+    btn.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      var isHidden = inputEl.type === 'password';
+      inputEl.type = isHidden ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+      btn.setAttribute('aria-label', isHidden ? hideLabel : showLabel);
+      if (iconEl) {
+        iconEl.textContent = isHidden ? 'visibility_off' : 'visibility';
+      }
+    });
+  }
+
   function typeLabel(tp) {
     return TYPE_LABELS[tp] || tp || 'Autre';
   }
@@ -365,6 +385,8 @@
     var spinner = $('login-submit-spinner');
     var label = $('login-submit-label');
 
+    bindPasswordToggle($('toggle-pwd-btn'), pwdEl, $('toggle-pwd-icon'));
+
     function hideErrors() {
       if (errEmail) errEmail.hidden = true;
       if (errPwd) errPwd.hidden = true;
@@ -426,6 +448,8 @@
     var btn = $('register-submit-btn');
     var spinner = $('register-submit-spinner');
     var label = $('register-submit-label');
+
+    bindPasswordToggle($('toggle-pwd-btn'), pwdEl, $('toggle-pwd-icon'));
 
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -1453,6 +1477,10 @@
     }
 
     if (pwdForm) {
+      pwdForm.querySelectorAll('[data-toggle-pwd]').forEach(function (tBtn) {
+        var targetId = tBtn.getAttribute('data-toggle-pwd');
+        bindPasswordToggle(tBtn, $(targetId), tBtn.querySelector('.material-symbols-outlined'));
+      });
       pwdForm.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var cur = $('pwd-current') ? $('pwd-current').value : '';
