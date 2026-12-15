@@ -1010,10 +1010,6 @@
     var zoomLabel = $('zoom-level-label');
     var mobileBackdrop = $('mobile-filters-backdrop');
 
-    var stateStrip = document.querySelector('[aria-label="Simulation d\'état de carte"]');
-    if (stateStrip) stateStrip.hidden = true;
-    document.querySelectorAll('[data-map-state]').forEach(function (b) { cloneClean(b); });
-
     var reports = [];
     var zonesById = {};
     var selectedId = null;

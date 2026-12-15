@@ -1,0 +1,148 @@
+name: CiviTrack CI
+
+on:
+  push:
+    branches:
+      - main
+      - chat-gpt
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  java-tests:
+    name: Java tests and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 27
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+
+      - name: Run Java tests and package
+        run: mvn -B test package
+
+  react-checks:
+    name: React type-check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Type-check React
+        run: bun run lint
+
+      - name: Build React
+        run: bun run build
+
+  mysql-integrity:
+    name: MySQL 8.4 relational integrity tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create a fresh schema for integrity fixtures
+        env:
+          MYSQL_PWD: root
+        run: |
+          mysql --protocol=tcp --host=127.0.0.1 --port=3306 --user=root \
+            < Database/01_CiviTrack_Schema_MySQL.sql
+
+      - name: Run relational integrity tests on the empty schema
+        env:
+          MYSQL_PWD: root
+        run: |
+          chmod +x Database/tests/mysql-integrity-tests.sh
+          Database/tests/mysql-integrity-tests.sh
+
+  mysql-seed:
+    name: MySQL 8.4 development seed and idempotency
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create an isolated empty schema
+        env:
+          MYSQL_PWD: root
+        run: |
+          mysql --protocol=tcp --host=127.0.0.1 --port=3306 --user=root \
+            < Database/01_CiviTrack_Schema_MySQL.sql
+
+      - name: Execute the development seed twice
+        env:
+          MYSQL_PWD: root
+        run: |
+          mysql --protocol=tcp --host=127.0.0.1 --port=3306 --user=root \
+            < Database/02_CiviTrack_Dev_Seed_MySQL.sql
+          mysql --protocol=tcp --host=127.0.0.1 --port=3306 --user=root \
+            < Database/02_CiviTrack_Dev_Seed_MySQL.sql
+
+      - name: Verify seeded accounts, reports and referentials
+        shell: bash
+        env:
+          MYSQL_PWD: root
+        run: |
+          set -euo pipefail
+          MYSQL=(mysql --protocol=tcp --host=127.0.0.1 --port=3306 --user=root --database=civitrack --batch --skip-column-names)
+
+          USERS="$(${MYSQL[@]} -e "SELECT COUNT(*) FROM utilisateur WHERE email IN ('admin@civitrack.tn','citoyen@civitrack.tn','karim.tounsi@civitrack.tn','ines.bouazizi@civitrack.tn','agent.voirie@civitrack.tn','agent.police@civitrack.tn','agent.trottoirs@civitrack.tn');")"
+          REPORTS="$(${MYSQL[@]} -e "SELECT COUNT(*) FROM signalement WHERE reference BETWEEN 'CT-2026-0001' AND 'CT-2026-0011';")"
+          SERVICES="$(${MYSQL[@]} -e "SELECT COUNT(*) FROM service WHERE nom IN ('Direction de la Voirie et Chaussées','Service Aménagement des Trottoirs','Police Municipale & Régulation','Service Maintenance Signalisation & Chaussée');")"
+          ZONES="$(${MYSQL[@]} -e "SELECT COUNT(*) FROM zone_geographique WHERE nom IN ('Gouvernorat de Tunis','Délégation Tunis Médina','Municipalité de Tunis','Centre-Ville / Lafayette','Médina & Bab Bhar','Municipalité de La Marsa','El Menzah & Mutuelleville');")"
+
+          echo "Seeded accounts: $USERS"
+          echo "Seeded reports: $REPORTS"
+          echo "Seeded services: $SERVICES"
+          echo "Seeded zones: $ZONES"
+
+          test "$USERS" -eq 7
+          test "$REPORTS" -eq 11
+          test "$SERVICES" -eq 4
+          test "$ZONES" -eq 7
