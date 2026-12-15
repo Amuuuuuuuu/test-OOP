@@ -52,3 +52,35 @@ body.civitrack-hybrid-embedded main {
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
 }
+
+/* Prevent native WebKit/Edge search clear icons from overlapping custom clear buttons */
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration,
+input::-ms-clear,
+input::-ms-reveal {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* Keep Leaflet interactive map cleanly layered beneath floating CiviTrack overlays */
+.ct-leaflet-host.leaflet-container {
+  background: #EEF2F6;
+  font-family: 'Lato', sans-serif;
+  z-index: 1;
+  isolation: isolate;
+}
+.ct-leaflet-host .leaflet-control-attribution {
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.85);
+}
+.ct-custom-map-pin {
+  background: transparent;
+  border: 0;
+}
+.ct-focus-address-pin {
+  background: transparent;
+  border: 0;
+}

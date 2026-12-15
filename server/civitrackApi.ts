@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import express, { type NextFunction, type Request, type Response, type Router } from 'express';
 import type {
   Affectation,
@@ -2945,8 +2947,36 @@ export function createCiviTrackApiRouter(): Router {
   });
 
   // --- GEOAPIFY / GEOLOCATION ---
+  function resolveGeoapifyApiKey(): string {
+    const direct = process.env.GEOAPIFY_API_KEY?.trim();
+    if (direct) return direct;
+    for (const filename of ['.env.local', '.env']) {
+      try {
+        const envPath = path.resolve(process.cwd(), filename);
+        if (!fs.existsSync(envPath)) continue;
+        const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line || line.startsWith('#')) continue;
+          const idx = line.indexOf('=');
+          if (idx <= 0) continue;
+          if (line.slice(0, idx).trim() === 'GEOAPIFY_API_KEY') {
+            const val = line.slice(idx + 1).trim().replace(/^["']|["']$/g, '');
+            if (val) {
+              process.env.GEOAPIFY_API_KEY = val;
+              return val;
+            }
+          }
+        }
+      } catch {
+        // Ignore unreadable env files
+      }
+    }
+    return '';
+  }
+
   async function handleGeoapifyLookup(url: string) {
-    const apiKey = process.env.GEOAPIFY_API_KEY?.trim();
+    const apiKey = resolveGeoapifyApiKey();
     if (!apiKey) {
       return {
         available: false,
@@ -3056,7 +3086,7 @@ export function createCiviTrackApiRouter(): Router {
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
         throw new ApiError(400, 'Paramètres lat et lng requis');
       }
-      if (!process.env.GEOAPIFY_API_KEY?.trim()) {
+      if (!resolveGeoapifyApiKey()) {
         const matchedZone = findZoneForCoords(lat, lng);
         res.json({
           available: false,

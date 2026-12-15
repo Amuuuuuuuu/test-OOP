@@ -72,6 +72,8 @@
   word-wrap: normal;
   direction: ltr;
   vertical-align: middle;
+  font-feature-settings: 'liga' 1;
+  -webkit-font-feature-settings: 'liga' 1;
   -webkit-font-smoothing: antialiased;
 }
 .material-symbols-outlined.ct-svg-hydrated {

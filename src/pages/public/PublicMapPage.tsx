@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { LeafletMap } from '../../components/LeafletMap';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { api, type GeoLocationSuggestion } from '../../api';
+import { LeafletMap, type MapFocusLocation } from '../../components/LeafletMap';
 import {
   EmptyState,
   MaterialIcon,
@@ -28,6 +29,10 @@ interface PublicMapPageProps {
   onNavigate: (routeId: RouteId, params?: NavParams) => void;
 }
 
+interface FocusedAddressState extends MapFocusLocation {
+  zoneName?: string | null;
+}
+
 export function PublicMapPage({
   currentUser,
   signalements,
@@ -40,6 +45,13 @@ export function PublicMapPage({
   const [zoneFilter, setZoneFilter] = useState<string>('ALL');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const [geoSuggestions, setGeoSuggestions] = useState<GeoLocationSuggestion[]>([]);
+  const [geoMenuOpen, setGeoMenuOpen] = useState(false);
+  const [geoLoading, setGeoLoading] = useState(false);
+  const [geoNotice, setGeoNotice] = useState<string | null>(null);
+  const [focusedAddress, setFocusedAddress] = useState<FocusedAddressState | null>(null);
+  const searchWrapRef = useRef<HTMLDivElement | null>(null);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -66,13 +78,122 @@ export function PublicMapPage({
     search.trim() !== '' ||
     typeFilter !== 'ALL' ||
     statutFilter !== 'ALL' ||
-    zoneFilter !== 'ALL';
+    zoneFilter !== 'ALL' ||
+    focusedAddress !== null;
+
+  // Live Geoapify address autocomplete
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < 3) {
+      setGeoSuggestions([]);
+      setGeoMenuOpen(false);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await api.geoAutocomplete(q, 36.812, 10.186, 5);
+        if (cancelled) return;
+        const list = res.suggestions || [];
+        setGeoSuggestions(list);
+        setGeoMenuOpen(list.length > 0);
+      } catch {
+        if (!cancelled) {
+          setGeoSuggestions([]);
+          setGeoMenuOpen(false);
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [search]);
+
+  // Dismiss dropdown / preview on outside click or Escape
+  useEffect(() => {
+    const handleOutsideClick = (ev: MouseEvent) => {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(ev.target as Node)) {
+        setGeoMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      if (geoMenuOpen) {
+        setGeoMenuOpen(false);
+        return;
+      }
+      if (selectedId !== null) {
+        setSelectedId(null);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [geoMenuOpen, selectedId]);
+
+  const applyGeoFocus = (item: GeoLocationSuggestion) => {
+    const label = item.formatted || item.addressLine1 || `${item.latitude.toFixed(5)}, ${item.longitude.toFixed(5)}`;
+    setFocusedAddress({
+      lat: item.latitude,
+      lng: item.longitude,
+      label,
+      zoneName: item.suggestedZoneName ?? null,
+      zoom: 15,
+    });
+    setGeoMenuOpen(false);
+    setGeoNotice(null);
+
+    const qLower = label.trim().toLowerCase();
+    const hasLiteralMatch =
+      Boolean(qLower) &&
+      signalements.some((s) => {
+        const hay = `${s.reference} ${s.titre} ${s.description} ${s.adresse || ''} ${s.zoneNom || ''}`.toLowerCase();
+        return hay.includes(qLower);
+      });
+    if (!hasLiteralMatch) {
+      setSearch('');
+    }
+  };
+
+  const handleGeoLookup = async () => {
+    const q = search.trim();
+    if (q.length < 2) return;
+    if (geoMenuOpen && geoSuggestions.length > 0) {
+      applyGeoFocus(geoSuggestions[0]);
+      return;
+    }
+    setGeoLoading(true);
+    setGeoNotice(null);
+    try {
+      const res = await api.geoGeocode(q, 5);
+      const list = res.suggestions || [];
+      if (list.length > 0) {
+        applyGeoFocus(list[0]);
+      } else {
+        setGeoNotice(res.message || `Aucune adresse localisée pour « ${q} ».`);
+      }
+    } catch {
+      setGeoNotice('Service de géocodage Geoapify temporairement indisponible.');
+    } finally {
+      setGeoLoading(false);
+    }
+  };
 
   const resetFilters = () => {
     setSearch('');
     setTypeFilter('ALL');
     setStatutFilter('ALL');
     setZoneFilter('ALL');
+    setFocusedAddress(null);
+    setGeoSuggestions([]);
+    setGeoMenuOpen(false);
+    setGeoNotice(null);
   };
 
   const openDetail = (id: number) => {
@@ -87,9 +208,9 @@ export function PublicMapPage({
 
   const filterPanel = (
     <div className="space-y-4">
-      <div>
+      <div ref={searchWrapRef}>
         <label htmlFor="pm-search" className="block text-xs font-bold uppercase text-light-on-surface-variant mb-1.5">
-          Recherche
+          Recherche (mot-clé ou adresse)
         </label>
         <div className="relative">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-light-outline pointer-events-none">
@@ -99,11 +220,77 @@ export function PublicMapPage({
             id="pm-search"
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Référence, titre, rue..."
-            className="ct-input pl-10"
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setGeoNotice(null);
+            }}
+            onFocus={() => {
+              if (geoSuggestions.length > 0) setGeoMenuOpen(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void handleGeoLookup();
+              }
+            }}
+            placeholder="Adresse, rue, référence..."
+            className="ct-input pl-10 pr-9"
           />
+          {search.trim() !== '' && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setGeoSuggestions([]);
+                setGeoMenuOpen(false);
+                setGeoNotice(null);
+              }}
+              aria-label="Effacer la recherche"
+              className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md text-light-outline hover:bg-light-surface-variant flex items-center justify-center cursor-pointer"
+            >
+              <MaterialIcon name="close" size={16} />
+            </button>
+          )}
+
+          {geoMenuOpen && geoSuggestions.length > 0 && (
+            <div
+              role="listbox"
+              aria-label="Suggestions d'adresse Geoapify"
+              className="absolute left-0 right-0 top-full mt-1 z-30 rounded-lg border border-border-default bg-surface shadow-lg divide-y divide-border-subtle max-h-56 overflow-y-auto"
+            >
+              {geoSuggestions.map((item, idx) => (
+                <button
+                  key={`${item.latitude}-${item.longitude}-${idx}`}
+                  type="button"
+                  onClick={() => applyGeoFocus(item)}
+                  className="w-full text-left px-3 py-2 text-xs hover:bg-light-primary-container flex items-center justify-between gap-2 cursor-pointer"
+                >
+                  <span className="inline-flex items-center gap-1.5 min-w-0">
+                    <MaterialIcon name="location_on" size={15} className="text-primary-blue shrink-0" />
+                    <span className="truncate font-semibold text-primary-navy">{item.formatted}</span>
+                  </span>
+                  {item.suggestedZoneName && (
+                    <span className="text-primary-blue font-bold shrink-0">{item.suggestedZoneName}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
+        {search.trim().length >= 3 && (
+          <button
+            type="button"
+            onClick={() => void handleGeoLookup()}
+            disabled={geoLoading}
+            className="mt-2 w-full ct-btn-secondary text-xs min-h-[34px] py-1.5"
+          >
+            <MaterialIcon name="location_searching" size={15} />
+            <span>{geoLoading ? 'Localisation...' : 'Localiser cette adresse sur la carte'}</span>
+          </button>
+        )}
+        {geoNotice && (
+          <p className="mt-1.5 text-xs text-status-in-progress font-semibold">{geoNotice}</p>
+        )}
       </div>
 
       <div>
@@ -212,6 +399,17 @@ export function PublicMapPage({
       {hasActiveFilters && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold text-light-on-surface-variant">Filtres actifs :</span>
+          {focusedAddress && (
+            <button
+              type="button"
+              onClick={() => setFocusedAddress(null)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-primary-container text-primary-navy text-xs font-bold cursor-pointer"
+            >
+              <MaterialIcon name="location_on" size={14} className="text-primary-blue" />
+              <span>{focusedAddress.label}</span>
+              <MaterialIcon name="close" size={14} />
+            </button>
+          )}
           {search.trim() && (
             <button
               type="button"
@@ -324,11 +522,33 @@ export function PublicMapPage({
 
         {/* Right Interactive Map + Selected Preview */}
         <section className="lg:col-span-8 space-y-4">
+          {focusedAddress && (
+            <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-light-primary-container border border-primary-blue/30 text-xs text-primary-navy">
+              <div className="flex items-center gap-2 min-w-0">
+                <MaterialIcon name="location_on" size={16} className="text-primary-blue shrink-0" />
+                <span className="font-bold truncate">
+                  Adresse localisée : {focusedAddress.label}
+                  {focusedAddress.zoneName ? ` (${focusedAddress.zoneName})` : ''}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFocusedAddress(null)}
+                className="inline-flex items-center gap-1 text-primary-blue font-bold hover:underline shrink-0 cursor-pointer"
+              >
+                <MaterialIcon name="close" size={14} />
+                <span>Effacer</span>
+              </button>
+            </div>
+          )}
+
           <div className="ct-card p-3 space-y-3">
             <LeafletMap
               signalements={filtered}
               selectedId={selectedId}
               onSelectSignalement={(id) => setSelectedId(id)}
+              onClearSelection={() => setSelectedId(null)}
+              focusLocation={focusedAddress}
               heightClass="h-[460px] sm:h-[520px]"
             />
             <div className="flex flex-wrap items-center justify-between gap-3 px-2 pb-1 text-xs text-light-on-surface-variant">
@@ -378,14 +598,24 @@ export function PublicMapPage({
                   {formatDateFr(selectedSignalement.dateCreation)}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => openDetail(selectedSignalement.id)}
-                className="ct-btn-primary shrink-0"
-              >
-                <MaterialIcon name="visibility" size={18} />
-                <span>Ouvrir le dossier</span>
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openDetail(selectedSignalement.id)}
+                  className="ct-btn-primary"
+                >
+                  <MaterialIcon name="visibility" size={18} />
+                  <span>Ouvrir le dossier</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(null)}
+                  aria-label="Fermer l'aperçu"
+                  className="w-10 h-10 rounded-lg border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant flex items-center justify-center cursor-pointer"
+                >
+                  <MaterialIcon name="close" size={18} />
+                </button>
+              </div>
             </div>
           ) : (
             filtered.length === 0 && (

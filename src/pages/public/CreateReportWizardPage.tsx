@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type GeoLocationSuggestion } from '../../api';
 import { LeafletMap } from '../../components/LeafletMap';
 import { MaterialIcon } from '../../components/ui/CivicPrimitives';
@@ -69,6 +69,8 @@ export function CreateReportWizardPage({
   const [geoSuggestions, setGeoSuggestions] = useState<GeoLocationSuggestion[]>([]);
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
   const [geoLoading, setGeoLoading] = useState(false);
+  const skipNextAutocompleteRef = useRef(false);
+  const geoSearchWrapRef = useRef<HTMLDivElement | null>(null);
 
   // Step 3
   const [questions, setQuestions] = useState<QuestionDefinition[]>(QUESTIONNAIRE_DEFINITION);
@@ -141,10 +143,52 @@ export function CreateReportWizardPage({
     }
   };
 
+  useEffect(() => {
+    if (step !== 2) return;
+    if (skipNextAutocompleteRef.current) {
+      skipNextAutocompleteRef.current = false;
+      return;
+    }
+    const q = geoQuery.trim();
+    if (q.length < 3) {
+      setGeoSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await api.geoAutocomplete(q, latitude, longitude, 5);
+        if (!cancelled) {
+          setGeoSuggestions(res.suggestions || []);
+        }
+      } catch {
+        if (!cancelled) {
+          setGeoSuggestions([]);
+        }
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [geoQuery, step, latitude, longitude]);
+
+  useEffect(() => {
+    const onMouseDown = (ev: MouseEvent) => {
+      if (geoSearchWrapRef.current && !geoSearchWrapRef.current.contains(ev.target as Node)) {
+        setGeoSuggestions([]);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    return () => document.removeEventListener('mousedown', onMouseDown);
+  }, []);
+
   const applyGeoSuggestion = (s: GeoLocationSuggestion) => {
+    skipNextAutocompleteRef.current = true;
     setLatitude(Number(s.latitude.toFixed(6)));
     setLongitude(Number(s.longitude.toFixed(6)));
     setAdresse(s.formatted || s.addressLine1 || '');
+    setGeoQuery(s.formatted || s.addressLine1 || '');
     if (s.suggestedZoneId && zones.some((z) => z.id === s.suggestedZoneId)) {
       setIdZone(s.suggestedZoneId);
     }
@@ -515,44 +559,69 @@ export function CreateReportWizardPage({
             </button>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              value={geoQuery}
-              onChange={(e) => setGeoQuery(e.target.value)}
-              placeholder="Rechercher une rue ou un lieu (ex: Avenue Habib Bourguiba, Tunis)..."
-              className="ct-input flex-1"
-            />
-            <button
-              type="button"
-              onClick={handleGeoSearch}
-              disabled={geoLoading}
-              className="ct-btn-secondary shrink-0"
-            >
-              <MaterialIcon name="search" size={18} />
-              <span>{geoLoading ? 'Recherche...' : 'Rechercher'}</span>
-            </button>
-          </div>
-
-          {geoSuggestions.length > 0 && (
-            <div className="rounded-lg border border-border-subtle divide-y divide-border-subtle bg-light-surface-variant">
-              {geoSuggestions.map((s, idx) => (
-                <button
-                  key={`${s.latitude}-${s.longitude}-${idx}`}
-                  type="button"
-                  onClick={() => applyGeoSuggestion(s)}
-                  className="w-full text-left px-3.5 py-2.5 text-xs hover:bg-light-primary-container flex items-center justify-between gap-2 cursor-pointer"
-                >
-                  <span className="font-bold text-primary-navy">{s.formatted}</span>
-                  {s.suggestedZoneName && (
-                    <span className="text-primary-blue font-bold shrink-0">
-                      {s.suggestedZoneName}
-                    </span>
-                  )}
-                </button>
-              ))}
+          <div ref={geoSearchWrapRef} className="space-y-2">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  value={geoQuery}
+                  onChange={(e) => setGeoQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      void handleGeoSearch();
+                    } else if (e.key === 'Escape') {
+                      setGeoSuggestions([]);
+                    }
+                  }}
+                  placeholder="Rechercher une rue ou un lieu (ex: Avenue Habib Bourguiba, Tunis)..."
+                  className="ct-input w-full pr-9"
+                />
+                {geoQuery.trim() !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGeoQuery('');
+                      setGeoSuggestions([]);
+                    }}
+                    aria-label="Effacer la recherche d'adresse"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md text-light-outline hover:bg-light-surface-variant flex items-center justify-center cursor-pointer"
+                  >
+                    <MaterialIcon name="close" size={16} />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={handleGeoSearch}
+                disabled={geoLoading}
+                className="ct-btn-secondary shrink-0"
+              >
+                <MaterialIcon name="search" size={18} />
+                <span>{geoLoading ? 'Recherche...' : 'Rechercher'}</span>
+              </button>
             </div>
-          )}
+
+            {geoSuggestions.length > 0 && (
+              <div className="rounded-lg border border-border-subtle divide-y divide-border-subtle bg-light-surface-variant">
+                {geoSuggestions.map((s, idx) => (
+                  <button
+                    key={`${s.latitude}-${s.longitude}-${idx}`}
+                    type="button"
+                    onClick={() => applyGeoSuggestion(s)}
+                    className="w-full text-left px-3.5 py-2.5 text-xs hover:bg-light-primary-container flex items-center justify-between gap-2 cursor-pointer"
+                  >
+                    <span className="font-bold text-primary-navy">{s.formatted}</span>
+                    {s.suggestedZoneName && (
+                      <span className="text-primary-blue font-bold shrink-0">
+                        {s.suggestedZoneName}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           {geoStatus && (
             <p className="text-xs text-primary-blue font-bold flex items-center gap-1.5">

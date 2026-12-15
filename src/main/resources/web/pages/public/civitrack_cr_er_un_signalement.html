@@ -11,7 +11,9 @@
   </style>
   <link rel="stylesheet" href="../../css/stitch-fonts.css">
   <link rel="stylesheet" href="../../css/stitch-tailwind.css">
+  <link rel="stylesheet" href="../../vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="../../css/stitch-shell-override.css">
+  <script src="../../vendor/leaflet/leaflet.js"></script>
   <script src="../../js/civitrack-bridge-client.js"></script>
 </head>
 <body class="bg-main-background text-light-on-surface font-body antialiased overflow-x-hidden civitrack-hybrid-embedded">
@@ -212,7 +214,8 @@
           <!-- Interactive Location Map -->
           <div class="space-y-xs">
             <div id="wizard-map-box" aria-label="Carte de localisation du signalement" class="relative w-full h-72 sm:h-80 rounded-md border border-border-default bg-main-background overflow-hidden cursor-crosshair">
-              <svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" class="w-full h-full pointer-events-none" aria-hidden="true">
+              <div id="wizard-leaflet-map" class="ct-leaflet-host absolute inset-0 z-10"></div>
+              <svg id="wizard-fallback-svg" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" class="w-full h-full pointer-events-none" aria-hidden="true">
                 <rect width="800" height="400" fill="#EEF2F6"></rect>
                 <rect x="60" y="50" width="150" height="90" rx="8" fill="#DCEFE8" stroke="#B6DDD0" stroke-width="2"></rect>
                 <rect x="240" y="50" width="160" height="90" rx="6" fill="#FFFFFF" stroke="#E2E8F0"></rect>
@@ -232,7 +235,7 @@
                 <text x="434" y="100" fill="#64748B" font-family="Lato, sans-serif" font-size="11">Secteur urbain</text>
               </svg>
 
-              <div class="absolute top-sm left-sm bg-surface/95 px-sm py-xs rounded-DEFAULT border border-border-subtle text-caption text-primary-navy pointer-events-none flex items-center gap-xs">
+              <div class="absolute top-sm left-sm z-20 bg-surface/95 px-sm py-xs rounded-DEFAULT border border-border-subtle text-caption text-primary-navy pointer-events-none flex items-center gap-xs shadow-sm">
                 <span class="material-symbols-outlined text-sm text-primary-blue" aria-hidden="true">add_location_alt</span>
                 <span data-design-text-token="caption">Cliquez sur la carte pour placer un repère</span>
               </div>

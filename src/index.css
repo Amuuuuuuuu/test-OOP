@@ -295,6 +295,12 @@
 .leaflet-container {
   font-family: var(--font-body);
   z-index: 1;
+  isolation: isolate;
+}
+
+.ct-leaflet-pin-icon {
+  background: transparent;
+  border: 0;
 }
 
 /* Crisp custom scrollbars matching CiviTrack palette */

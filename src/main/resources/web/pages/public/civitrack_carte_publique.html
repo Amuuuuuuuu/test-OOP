@@ -5,13 +5,20 @@
   <style>
     .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
     [hidden] { display: none !important; }
+    input[type="search"]::-webkit-search-decoration,
+    input[type="search"]::-webkit-search-cancel-button,
+    input[type="search"]::-webkit-search-results-button,
+    input[type="search"]::-webkit-search-results-decoration,
+    input::-ms-clear { -webkit-appearance: none; appearance: none; display: none; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     }
   </style>
   <link rel="stylesheet" href="../../css/stitch-fonts.css">
   <link rel="stylesheet" href="../../css/stitch-tailwind.css">
+  <link rel="stylesheet" href="../../vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="../../css/stitch-shell-override.css">
+  <script src="../../vendor/leaflet/leaflet.js"></script>
   <script src="../../js/civitrack-bridge-client.js"></script>
 </head>
 <body class="bg-main-background text-light-on-surface font-body antialiased overflow-x-hidden civitrack-hybrid-embedded">
@@ -116,10 +123,11 @@
             <div class="relative flex items-center gap-sm">
               <div class="relative flex-1 min-w-0">
                 <span class="material-symbols-outlined text-lg text-light-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
-                <input id="map-search-input" type="search" placeholder="Rechercher une adresse, un quartier ou un signalement..." class="w-full min-h-[44px] pl-10 pr-10 rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+                <input id="map-search-input" type="text" autocomplete="off" placeholder="Rechercher une adresse (Geoapify), un quartier ou un signalement..." class="w-full min-h-[44px] pl-10 pr-10 rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
                 <button id="clear-search-btn" type="button" hidden aria-label="Effacer la recherche" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-DEFAULT text-light-outline hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span class="material-symbols-outlined text-base" aria-hidden="true">close</span>
                 </button>
+                <div id="map-geo-suggestions" hidden role="listbox" aria-label="Suggestions d'adresse Geoapify" class="absolute left-0 right-0 top-full mt-1 z-30 rounded-DEFAULT border border-border-default bg-surface shadow-lg divide-y divide-border-subtle max-h-64 overflow-y-auto"></div>
               </div>
 
               <!-- Mobile Filters Trigger -->
@@ -191,6 +199,18 @@
           </div>
         </div>
 
+        <!-- Focused Address Banner (Geoapify) -->
+        <div id="map-address-banner" hidden class="flex items-center justify-between gap-sm px-md py-xs rounded-DEFAULT bg-light-primary-container border border-primary-blue/30 text-caption text-primary-navy">
+          <div class="flex items-center gap-xs min-w-0">
+            <span class="material-symbols-outlined text-base text-primary-blue shrink-0" aria-hidden="true">location_on</span>
+            <span id="map-address-banner-text" class="truncate font-bold"></span>
+          </div>
+          <button id="clear-address-focus-btn" type="button" aria-label="Effacer le centrage d'adresse" class="px-sm py-0.5 rounded-DEFAULT text-primary-blue hover:bg-surface/70 inline-flex items-center gap-xs shrink-0">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">close</span>
+            <span>Effacer</span>
+          </button>
+        </div>
+
         <!-- Result Count & Active Filter Chips -->
         <div class="flex flex-wrap items-center justify-between gap-sm pt-sm border-t border-border-subtle">
           <p id="result-count-text" role="status" aria-live="polite" data-design-text-token="label-md" class="text-label-md text-primary-navy tabular-nums">
@@ -207,7 +227,10 @@
 
         <div class="relative w-full h-[520px] sm:h-[580px] lg:h-[620px] bg-main-background overflow-hidden">
 
-          <!-- Schematic map background; report markers are loaded from the backend. -->
+          <!-- Interactive Leaflet Map Canvas -->
+          <div id="leaflet-map-canvas" class="ct-leaflet-host absolute inset-0 z-10"></div>
+
+          <!-- Schematic fallback map background; hidden when Leaflet is active. -->
           <div id="map-viewport" class="absolute inset-0 transition-transform duration-surface-enter origin-center">
             <svg viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" class="w-full h-full" aria-hidden="true">
               <!-- Base urban ground -->
@@ -372,8 +395,8 @@
           <!-- Populated by JS -->
         </article>
 
-        <p data-design-text-token="caption" class="px-md py-sm text-caption text-light-on-surface-variant">
-          Fond schématique : les positions des marqueurs sont indicatives et ne remplacent pas un fond cartographique géoréférencé.
+        <p id="map-attribution-caption" data-design-text-token="caption" class="px-md py-sm text-caption text-light-on-surface-variant">
+          Carte interactive OpenStreetMap (Leaflet) &amp; géocodage Geoapify — cliquez sur un marqueur pour consulter les détails.
         </p>
 
       </section>
