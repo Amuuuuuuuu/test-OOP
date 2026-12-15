@@ -250,6 +250,14 @@
   function openDlg(dlgOrId) {
     var dlg = typeof dlgOrId === 'string' ? $(dlgOrId) : dlgOrId;
     if (!dlg) return;
+    var parent = dlg.parentElement;
+    if (parent && (parent.id === 'modal-backdrop' || (parent.id && parent.id.slice(-9) === '-backdrop'))) {
+      parent.hidden = false;
+      parent.removeAttribute('hidden');
+      dlg.removeAttribute('hidden');
+      dlg.setAttribute('open', 'open');
+      return;
+    }
     dlg.removeAttribute('hidden');
     if (typeof dlg.showModal === 'function') {
       try {
@@ -269,33 +277,10 @@
       try { dlg.close(); } catch (_) {}
     }
     dlg.removeAttribute('open');
-  }
-
-  function hidePrototypeNoise() {
-    var ids = [
-      'prototype-nav-notice', 'login-api-gap-notice', 'register-api-gap-notice',
-      'api-error-prototype-notice', 'recovery-api-gap', 'demo-state-bar',
-      'add-demo-photo-btn'
-    ];
-    ids.forEach(function (id) {
-      var el = $(id);
-      if (el) el.hidden = true;
-    });
-    // Hide demo disclosure chips without disturbing layout
-    var spans = document.querySelectorAll('span, p, div');
-    for (var i = 0; i < spans.length; i++) {
-      var el = spans[i];
-      if (el.children.length === 0) {
-        var t = (el.textContent || '').trim();
-        if (t === 'Données de démonstration' || t === 'Contenu illustratif de démonstration' ||
-            t.indexOf('valeurs en attente de connexion') >= 0 || t.indexOf('Données de démonstration') === 0) {
-          if (el.parentElement && el.parentElement.className && el.parentElement.className.indexOf('bg-light-primary-container') >= 0) {
-            el.parentElement.hidden = true;
-          } else {
-            el.hidden = true;
-          }
-        }
-      }
+    var parent = dlg.parentElement;
+    if (parent && (parent.id === 'modal-backdrop' || (parent.id && parent.id.slice(-9) === '-backdrop'))) {
+      dlg.hidden = true;
+      parent.hidden = true;
     }
   }
 
@@ -344,8 +329,53 @@
       var btn = ev.target && ev.target.closest ? ev.target.closest('[data-close-dialog]') : null;
       if (btn) {
         closeDlg(btn.getAttribute('data-close-dialog'));
+        return;
+      }
+      if (ev.target && ev.target.tagName === 'DIALOG' && ev.target.open) {
+        var rect = ev.target.getBoundingClientRect();
+        if (ev.clientX < rect.left || ev.clientX > rect.right || ev.clientY < rect.top || ev.clientY > rect.bottom) {
+          closeDlg(ev.target);
+        }
       }
     });
+  }
+
+  function readImageFileAsBase64(file) {
+    return new Promise(function (resolve, reject) {
+      if (!file) return reject(new Error('Aucun fichier sélectionné'));
+      var allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      if (file.type && allowed.indexOf(file.type.toLowerCase()) < 0) {
+        return reject(new Error('Format non supporté (JPEG, PNG, WebP ou GIF uniquement)'));
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        return reject(new Error('L\'image dépasse la taille maximale de 5 Mo'));
+      }
+      var reader = new FileReader();
+      reader.onload = function () {
+        resolve({
+          nomFichier: file.name || 'photo.jpg',
+          contentType: file.type || 'image/jpeg',
+          base64Data: String(reader.result || ''),
+          size: file.size || 0
+        });
+      };
+      reader.onerror = function () {
+        reject(new Error('Impossible de lire le fichier image'));
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function fetchAttachmentDataUrls(pieces) {
+    if (!Array.isArray(pieces) || !pieces.length) return Promise.resolve({});
+    var map = {};
+    return Promise.all(pieces.map(function (pj) {
+      return window.civitrack.call('piecesJointes.content', { idPieceJointe: pj.id })
+        .then(function (res) {
+          if (res && res.dataUrl) map[pj.id] = res.dataUrl;
+        })
+        .catch(function () {});
+    })).then(function () { return map; });
   }
 
   function uuidv4() {
@@ -386,6 +416,379 @@
     return true;
   }
 
+  function roleLabelFr(role) {
+    if (role === 'ADMINISTRATEUR') return 'Administrateur';
+    if (role === 'AGENT') return 'Agent municipal';
+    if (role === 'CITOYEN') return 'Citoyen';
+    return 'Visiteur';
+  }
+
+  function homeRouteForRole(role) {
+    if (role === 'ADMINISTRATEUR') return '/admin/dashboard';
+    if (role === 'AGENT') return '/agent/dashboard';
+    if (role === 'CITOYEN') return '/citizen/dashboard';
+    return '/public/map';
+  }
+
+  function syncSharedRoleChrome(ctx) {
+    if (!ctx || !ctx.role) return;
+    if (pageKey !== 'civitrack_centre_de_notifications' &&
+        pageKey !== 'civitrack_mon_profil' &&
+        pageKey !== 'civitrack_structure_d_application_shell') {
+      return;
+    }
+    var role = ctx.role;
+    var home = homeRouteForRole(role);
+    var spaceLabel = role === 'ADMINISTRATEUR' ? 'Espace Administrateur'
+      : (role === 'AGENT' ? 'Espace Agent' : 'Espace Citoyen');
+
+    if ($('sidebar-role-space')) $('sidebar-role-space').textContent = spaceLabel;
+    if ($('sidebar-role-subtitle')) $('sidebar-role-subtitle').textContent = spaceLabel;
+    if ($('sidebar-footer-role')) $('sidebar-footer-role').textContent = 'Connecté en tant que ' + roleLabelFr(role);
+    if ($('breadcrumb-home-link')) {
+      $('breadcrumb-home-link').setAttribute('href', '#' + home);
+      $('breadcrumb-home-link').setAttribute('data-route', home);
+    }
+    if ($('breadcrumb-role')) $('breadcrumb-role').textContent = spaceLabel;
+    if ($('menu-profile-link')) {
+      $('menu-profile-link').setAttribute('href', '#/profile');
+      $('menu-profile-link').setAttribute('data-route', '/profile');
+    }
+    if ($('dropdown-notif-all-link')) {
+      $('dropdown-notif-all-link').setAttribute('href', '#/notifications');
+      $('dropdown-notif-all-link').setAttribute('data-route', '/notifications');
+    }
+
+    var navMap = {
+      CITOYEN: [
+        { route: '/citizen/dashboard', icon: 'dashboard', label: 'Tableau de bord' },
+        { route: '/citizen/reports', icon: 'assignment', label: 'Mes signalements' },
+        { route: '/reports/new', icon: 'add_circle', label: 'Nouveau signalement' },
+        { route: '/public/map', icon: 'map', label: 'Carte publique' },
+        { route: '/notifications', icon: 'notifications', label: 'Notifications' },
+        { route: '/profile', icon: 'person', label: 'Mon profil' }
+      ],
+      AGENT: [
+        { route: '/agent/dashboard', icon: 'dashboard', label: 'Tableau de bord' },
+        { route: '/agent/reports', icon: 'inbox', label: 'Signalements du service' },
+        { route: '/agent/interventions', icon: 'engineering', label: 'Interventions' },
+        { route: '/agent/statistics', icon: 'bar_chart', label: 'Statistiques' },
+        { route: '/notifications', icon: 'notifications', label: 'Notifications' },
+        { route: '/profile', icon: 'person', label: 'Mon profil' }
+      ],
+      ADMINISTRATEUR: [
+        { route: '/admin/dashboard', icon: 'dashboard', label: 'Tableau de bord' },
+        { route: '/admin/reports', icon: 'list_alt', label: 'Tous les signalements' },
+        { route: '/admin/assignments', icon: 'assignment_ind', label: 'Affectations' },
+        { route: '/admin/contestations', icon: 'gavel', label: 'Contestations' },
+        { route: '/admin/services', icon: 'settings', label: 'Services' },
+        { route: '/admin/agents', icon: 'badge', label: 'Agents' },
+        { route: '/admin/zones', icon: 'location_on', label: 'Zones géographiques' },
+        { route: '/admin/statistics', icon: 'analytics', label: 'Statistiques' },
+        { route: '/notifications', icon: 'notifications', label: 'Notifications' },
+        { route: '/profile', icon: 'person', label: 'Mon profil' }
+      ]
+    };
+
+    var navEl = $('sidebar-nav');
+    var items = navMap[role] || navMap.CITOYEN;
+    if (navEl && items) {
+      var curPath = pageKey === 'civitrack_centre_de_notifications' ? '/notifications'
+        : (pageKey === 'civitrack_mon_profil' ? '/profile' : home);
+      navEl.innerHTML = items.map(function (it) {
+        var active = it.route === curPath;
+        return '<a href="#' + it.route + '" data-nav-link data-route="' + it.route + '" ' +
+          (active ? 'aria-current="page" ' : '') +
+          'class="flex items-center gap-sm min-h-[44px] px-md rounded-DEFAULT transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ' +
+          (active ? 'bg-light-primary-container text-primary-navy font-bold' : 'text-light-on-surface hover:bg-light-surface-variant') + '">' +
+          '<span class="material-symbols-outlined text-xl shrink-0 ' + (active ? 'text-primary-blue' : 'text-light-outline') + '" aria-hidden="true">' + esc(it.icon) + '</span>' +
+          '<span data-sidebar-label class="text-label-lg truncate">' + esc(it.label) + '</span>' +
+        '</a>';
+      }).join('');
+    }
+  }
+
+  function hydrateHeaderUser(ctx) {
+    if (!ctx || !ctx.authenticated) return;
+    var displayName = (ctx.displayName || '').trim() || 'Utilisateur';
+    var initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2)
+      .map(function (p) { return p.charAt(0).toUpperCase(); }).join('') || 'U';
+    var roleText = roleLabelFr(ctx.role);
+
+    if ($('topbar-user-initials')) $('topbar-user-initials').textContent = initials;
+    if ($('profile-avatar-initials')) $('profile-avatar-initials').textContent = initials;
+    if ($('topbar-user-name')) $('topbar-user-name').textContent = displayName;
+    if ($('menu-user-name')) $('menu-user-name').textContent = displayName;
+    if ($('topbar-user-role')) $('topbar-user-role').textContent = roleText;
+    if ($('menu-user-role')) $('menu-user-role').textContent = 'Espace ' + roleText;
+    document.querySelectorAll('[data-citizen-profile-name]').forEach(function (el) {
+      el.textContent = displayName;
+    });
+
+    var profileBtn = $('profile-menu-btn');
+    if (profileBtn) {
+      var avatarBadge = profileBtn.querySelector('span.rounded-full');
+      if (avatarBadge && !avatarBadge.id) avatarBadge.textContent = initials;
+      var lblSpan = profileBtn.querySelector('span.text-label-lg');
+      if (lblSpan && !lblSpan.id && !lblSpan.hasAttribute('data-citizen-profile-name')) lblSpan.textContent = displayName;
+      var capSpan = profileBtn.querySelector('span.text-caption');
+      if (capSpan && !capSpan.id) capSpan.textContent = roleText;
+    }
+    var profileDrop = $('profile-dropdown');
+    if (profileDrop) {
+      var headerBox = profileDrop.querySelector('div.border-b');
+      if (headerBox) {
+        var nameP = headerBox.querySelector('p.text-label-lg');
+        var roleP = headerBox.querySelector('p.text-caption');
+        if (nameP && !nameP.id) nameP.textContent = displayName;
+        if (roleP && !roleP.id) roleP.textContent = 'Espace ' + roleText;
+      }
+    }
+  }
+
+  function refreshHeaderNotifications(ctx) {
+    if (!ctx || !ctx.authenticated) return;
+    var bell = $('notif-bell-btn');
+    var dropdown = $('notif-dropdown');
+    if (!bell && !dropdown) return;
+
+    var badge = $('notif-unread-badge') || $('topbar-unread-badge') || (bell ? bell.querySelector('span.rounded-full') : null);
+    var heading = dropdown ? dropdown.querySelector('h2') : null;
+    var preview = $('notif-preview-items') || $('dropdown-notif-list') || (dropdown ? dropdown.querySelector('div.divide-y') : null);
+
+    window.civitrack.call('notifications.list', {})
+      .then(function (data) {
+        var notifications = Array.isArray(data) ? data.slice() : [];
+        var unreadCount = notifications.filter(function (item) { return !item.dateLecture; }).length;
+        if (badge) {
+          badge.textContent = String(unreadCount);
+          badge.hidden = unreadCount === 0;
+        }
+        if (bell) {
+          bell.setAttribute('aria-label', unreadCount > 0 ? ('Notifications, ' + unreadCount + ' non lues') : 'Notifications');
+        }
+        if (heading) {
+          heading.textContent = unreadCount > 0 ? ('Notifications (' + unreadCount + ')') : 'Notifications';
+        }
+        if (!preview) return;
+        notifications.sort(function (a, b) {
+          var da = parseDate(a.dateCreation);
+          var db = parseDate(b.dateCreation);
+          return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+        });
+        var latest = notifications.slice(0, 3);
+        if (!latest.length) {
+          preview.innerHTML = '<p class="p-md text-caption text-light-on-surface-variant">Vous n\'avez aucune notification.</p>';
+          return;
+        }
+        preview.innerHTML = latest.map(function (item) {
+          var unread = !item.dateLecture;
+          var inner =
+            '<div class="flex items-start gap-sm">' +
+              '<span class="w-2.5 h-2.5 rounded-full ' + (unread ? 'bg-primary-blue' : 'bg-border-default') + ' mt-1.5 shrink-0" aria-hidden="true"></span>' +
+              '<div class="space-y-xs min-w-0">' +
+                '<p class="text-label-lg ' + (unread ? 'text-primary-navy' : 'text-light-on-surface-variant') + '">' + esc(item.titre || 'Notification') + '</p>' +
+                '<p class="text-caption text-light-on-surface-variant">' + esc(item.contenu || '') + '</p>' +
+                '<p class="text-caption text-light-outline">' + esc(fmtDateTime(item.dateCreation)) + '</p>' +
+              '</div>' +
+            '</div>';
+          if (item.idSignalement) {
+            return '<button type="button" data-notif-preview-open="' + Number(item.idSignalement) + '" class="block w-full text-left p-md hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">' + inner + '</button>';
+          }
+          return '<div class="p-md">' + inner + '</div>';
+        }).join('');
+        preview.querySelectorAll('[data-notif-preview-open]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (dropdown) dropdown.hidden = true;
+            if (bell) bell.setAttribute('aria-expanded', 'false');
+            navToDetail(Number(this.getAttribute('data-notif-preview-open')), ctx);
+          });
+        });
+      })
+      .catch(function () {
+        if (badge) badge.hidden = true;
+        if (preview) preview.innerHTML = '<p class="p-md text-caption text-light-on-surface-variant">Notifications indisponibles.</p>';
+      });
+  }
+
+  function initShell(ctx) {
+    if (!initShell._bound) {
+      initShell._bound = true;
+
+      var toastClose = $('toast-close-btn');
+      if (toastClose) {
+        toastClose.addEventListener('click', function () {
+          if ($('toast-container')) $('toast-container').hidden = true;
+          if ($('toast-banner')) $('toast-banner').hidden = true;
+        });
+      }
+      var fbClose = $('feedback-banner-close');
+      if (fbClose) {
+        fbClose.addEventListener('click', function () {
+          if ($('feedback-banner')) $('feedback-banner').hidden = true;
+        });
+      }
+
+      // Public mobile navigation drawer
+      var mobileNavBtn = $('mobile-nav-btn');
+      var mobileNavClose = $('mobile-nav-close');
+      var mobileNavBackdrop = $('mobile-nav-backdrop');
+      if (mobileNavBtn && mobileNavBackdrop) {
+        mobileNavBtn.addEventListener('click', function () {
+          mobileNavBackdrop.hidden = false;
+          mobileNavBtn.setAttribute('aria-expanded', 'true');
+        });
+      }
+      if (mobileNavClose && mobileNavBackdrop) {
+        mobileNavClose.addEventListener('click', function () {
+          mobileNavBackdrop.hidden = true;
+          if (mobileNavBtn) mobileNavBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+      if (mobileNavBackdrop) {
+        mobileNavBackdrop.addEventListener('click', function (ev) {
+          if (ev.target === mobileNavBackdrop) {
+            mobileNavBackdrop.hidden = true;
+            if (mobileNavBtn) mobileNavBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      // Public map mobile filters drawer
+      var openMobFilters = $('open-mobile-filters-btn');
+      var closeMobFilters = $('mobile-filters-close');
+      var mobFiltersBackdrop = $('mobile-filters-backdrop');
+      if (openMobFilters && mobFiltersBackdrop) {
+        openMobFilters.addEventListener('click', function () {
+          mobFiltersBackdrop.hidden = false;
+        });
+      }
+      if (closeMobFilters && mobFiltersBackdrop) {
+        closeMobFilters.addEventListener('click', function () {
+          mobFiltersBackdrop.hidden = true;
+        });
+      }
+      if (mobFiltersBackdrop) {
+        mobFiltersBackdrop.addEventListener('click', function (ev) {
+          if (ev.target === mobFiltersBackdrop) mobFiltersBackdrop.hidden = true;
+        });
+      }
+
+      // Authenticated sidebar drawer + collapse
+      var sidebar = $('app-sidebar');
+      var mobileMenuBtn = $('mobile-menu-btn');
+      var mobileCloseBtn = $('mobile-close-btn');
+      var mobileScrim = $('mobile-scrim');
+      var collapseBtn = $('sidebar-collapse-btn');
+      var collapseIcon = $('sidebar-collapse-icon');
+      var brandRow = $('sidebar-brand-row');
+      var isCollapsed = false;
+
+      function setDrawerOpen(open) {
+        if (!sidebar) return;
+        sidebar.classList.toggle('-translate-x-full', !open);
+        sidebar.classList.toggle('translate-x-0', open);
+        if (mobileScrim) mobileScrim.hidden = !open;
+        if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', String(open));
+      }
+      if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', function () { setDrawerOpen(true); });
+      if (mobileCloseBtn) mobileCloseBtn.addEventListener('click', function () { setDrawerOpen(false); });
+      if (mobileScrim) mobileScrim.addEventListener('click', function () { setDrawerOpen(false); });
+
+      if (collapseBtn && sidebar) {
+        collapseBtn.addEventListener('click', function () {
+          isCollapsed = !isCollapsed;
+          sidebar.classList.toggle('w-[72px]', isCollapsed);
+          sidebar.classList.toggle('w-64', !isCollapsed);
+          collapseBtn.setAttribute('aria-expanded', String(!isCollapsed));
+          if (collapseIcon) collapseIcon.textContent = isCollapsed ? 'chevron_right' : 'menu_open';
+          sidebar.querySelectorAll('[data-sidebar-label]').forEach(function (el) {
+            el.classList.toggle('hidden', isCollapsed);
+          });
+          if (brandRow) {
+            brandRow.classList.toggle('justify-center', isCollapsed);
+            brandRow.classList.toggle('justify-between', !isCollapsed);
+            if (brandRow.firstElementChild) brandRow.firstElementChild.classList.toggle('hidden', isCollapsed);
+          }
+          sidebar.querySelectorAll('[data-nav-link]').forEach(function (lnk) {
+            lnk.classList.toggle('justify-center', isCollapsed);
+            lnk.classList.toggle('px-0', isCollapsed);
+            lnk.classList.toggle('px-md', !isCollapsed);
+          });
+        });
+      }
+
+      // Topbar Notification & Profile Dropdowns
+      var notifBtn = $('notif-bell-btn');
+      var notifDrop = $('notif-dropdown');
+      var profBtn = $('profile-menu-btn');
+      var profDrop = $('profile-dropdown');
+
+      function closeTopDropdowns() {
+        if (notifDrop) notifDrop.hidden = true;
+        if (notifBtn) notifBtn.setAttribute('aria-expanded', 'false');
+        if (profDrop) profDrop.hidden = true;
+        if (profBtn) profBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      if (notifBtn && notifDrop) {
+        notifBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var willOpen = notifDrop.hidden;
+          closeTopDropdowns();
+          notifDrop.hidden = !willOpen;
+          notifBtn.setAttribute('aria-expanded', String(willOpen));
+        });
+      }
+      if (profBtn && profDrop) {
+        profBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var willOpen = profDrop.hidden;
+          closeTopDropdowns();
+          profDrop.hidden = !willOpen;
+          profBtn.setAttribute('aria-expanded', String(willOpen));
+        });
+      }
+      document.addEventListener('click', function (ev) {
+        if (notifDrop && !notifDrop.hidden && !ev.target.closest('#notif-wrap')) {
+          notifDrop.hidden = true;
+          if (notifBtn) notifBtn.setAttribute('aria-expanded', 'false');
+        }
+        if (profDrop && !profDrop.hidden && !ev.target.closest('#profile-wrap')) {
+          profDrop.hidden = true;
+          if (profBtn) profBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') {
+          closeTopDropdowns();
+          setDrawerOpen(false);
+          if (mobileNavBackdrop) mobileNavBackdrop.hidden = true;
+          if (mobFiltersBackdrop) mobFiltersBackdrop.hidden = true;
+        }
+      });
+
+      // Responsive admin filter grid toggle (D2, D4, D5, D7)
+      var mobFilterToggle = $('mobile-filters-toggle');
+      if (mobFilterToggle) {
+        var gridId = mobFilterToggle.getAttribute('aria-controls');
+        var filtersGrid = gridId ? $(gridId) : null;
+        if (filtersGrid) {
+          mobFilterToggle.addEventListener('click', function () {
+            var expanded = mobFilterToggle.getAttribute('aria-expanded') === 'true';
+            mobFilterToggle.setAttribute('aria-expanded', String(!expanded));
+            filtersGrid.classList.toggle('hidden', expanded);
+            filtersGrid.classList.toggle('grid', !expanded);
+          });
+        }
+      }
+    }
+
+    syncSharedRoleChrome(ctx);
+    hydrateHeaderUser(ctx);
+    refreshHeaderNotifications(ctx);
+  }
+
   /* =====================================================================
      2. PAGE HANDLERS
   ====================================================================== */
@@ -414,6 +817,45 @@
       if (errInvalid) errInvalid.hidden = true;
       if (errInactive) errInactive.hidden = true;
       if (errNet) errNet.hidden = true;
+    }
+
+    var forgotBtn = cloneClean($('forgot-pwd-btn'));
+    var recClose = cloneClean($('recovery-dialog-close'));
+    var recCancel = cloneClean($('recovery-dialog-cancel'));
+    var recForm = cloneClean($('recovery-form'));
+    var recBackdrop = $('recovery-modal-backdrop');
+    if (forgotBtn) {
+      forgotBtn.addEventListener('click', function () {
+        if ($('recovery-error-banner')) $('recovery-error-banner').hidden = true;
+        if ($('recovery-success-banner')) $('recovery-success-banner').hidden = true;
+        openDlg('dialog-forgot-password');
+      });
+    }
+    [recClose, recCancel].forEach(function (b) {
+      if (b) b.addEventListener('click', function () { closeDlg('dialog-forgot-password'); });
+    });
+    if (recBackdrop) {
+      recBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === recBackdrop) closeDlg('dialog-forgot-password');
+      });
+    }
+    if (recForm) {
+      recForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var rEmail = ($('recovery-email') && $('recovery-email').value || '').trim();
+        if (!rEmail || rEmail.indexOf('@') < 1) {
+          if ($('err-recovery-email')) {
+            $('err-recovery-email').textContent = 'Veuillez saisir une adresse e-mail valide.';
+            $('err-recovery-email').hidden = false;
+          }
+          return;
+        }
+        if ($('err-recovery-email')) $('err-recovery-email').hidden = true;
+        if ($('recovery-success-text')) {
+          $('recovery-success-text').textContent = 'Veuillez contacter un administrateur CiviTrack pour réinitialiser le mot de passe du compte ' + rEmail + '.';
+        }
+        if ($('recovery-success-banner')) $('recovery-success-banner').hidden = false;
+      });
     }
 
     form.addEventListener('submit', function (ev) {
@@ -943,9 +1385,40 @@
           if (locParas.length > 1) locParas[1].textContent = Number(s.latitude).toFixed(5) + ', ' + Number(s.longitude).toFixed(5);
         }
 
-        // Inject or update live Community Confirmation & Comments card cleanly inside main column
+        // Inject or update live Attachments + Community Confirmation & Comments card cleanly inside main column
         var mainCol = loadedEl.querySelector('.lg\\:col-span-8');
         if (mainCol) {
+          var pieces = Array.isArray(detail.piecesJointes) ? detail.piecesJointes : [];
+          var attCard = $('live-public-attachments-card');
+          if (pieces.length) {
+            if (!attCard) {
+              attCard = document.createElement('section');
+              attCard.id = 'live-public-attachments-card';
+              attCard.className = 'bg-surface rounded-md border border-border-subtle shadow-sm p-lg sm:p-2xl space-y-md';
+              mainCol.appendChild(attCard);
+            }
+            attCard.innerHTML = '<h2 class="font-section text-section-heading text-primary-navy">Photos jointes (' + pieces.length + ')</h2>' +
+              '<div id="live-public-attachments-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-md">' +
+              pieces.map(function (pj) {
+                return '<figure class="rounded-DEFAULT border border-border-subtle bg-light-surface-variant overflow-hidden">' +
+                  '<div class="aspect-video bg-main-background flex items-center justify-center"><img data-pj-img="' + pj.id + '" alt="' + esc(pj.description || pj.nomFichier) + '" class="w-full h-full object-cover" hidden></div>' +
+                  '<figcaption class="p-sm text-caption text-primary-navy">' + esc(pj.description || pj.nomFichier || 'Photo') + '</figcaption>' +
+                '</figure>';
+              }).join('') +
+              '</div>';
+            fetchAttachmentDataUrls(pieces).then(function (urlMap) {
+              pieces.forEach(function (pj) {
+                var img = attCard.querySelector('[data-pj-img="' + pj.id + '"]');
+                if (img && urlMap[pj.id]) {
+                  img.src = urlMap[pj.id];
+                  img.hidden = false;
+                }
+              });
+            });
+          } else if (attCard) {
+            attCard.remove();
+          }
+
           var commCard = $('live-public-community-card');
           if (!commCard) {
             commCard = document.createElement('section');
@@ -1040,7 +1513,11 @@
       setState('loading');
       window.civitrack.call('signalements.public', {})
         .then(function (list) {
-          if (Array.isArray(list) && list.length > 0) loadDetail(list[0].id);
+          var arr = Array.isArray(list) ? list : [];
+          var ref = ctx && ctx.selectedReference ? String(ctx.selectedReference).toUpperCase() : '';
+          var matched = ref ? arr.find(function (x) { return (x.reference || '').toUpperCase() === ref; }) : null;
+          if (matched) loadDetail(matched.id);
+          else if (arr.length > 0) loadDetail(arr[0].id);
           else setState('notfound');
         })
         .catch(function () { setState('error'); });
@@ -1128,6 +1605,37 @@
         });
     });
 
+    var toggleVisBtn = cloneClean($('toggle-code-visibility'));
+    var toggleVisIcon = $('toggle-code-icon');
+    var resetTrackBtn = cloneClean($('reset-tracking-btn'));
+
+    if (toggleVisBtn && codeEl) {
+      toggleVisBtn.addEventListener('click', function () {
+        var show = codeEl.type === 'password';
+        codeEl.type = show ? 'text' : 'password';
+        toggleVisBtn.setAttribute('aria-pressed', String(show));
+        if (toggleVisIcon) toggleVisIcon.textContent = show ? 'visibility_off' : 'visibility';
+      });
+    }
+
+    function resetTracking() {
+      lastVerified = null;
+      hideAlerts();
+      if (refEl) { refEl.value = ''; refEl.focus(); }
+      if (codeEl) { codeEl.value = ''; codeEl.type = 'password'; }
+      if (toggleVisIcon) toggleVisIcon.textContent = 'visibility';
+      if (toggleVisBtn) toggleVisBtn.setAttribute('aria-pressed', 'false');
+      if (resultSec) resultSec.hidden = true;
+    }
+
+    if (resetTrackBtn) resetTrackBtn.addEventListener('click', resetTracking);
+    document.querySelectorAll('[data-retry-tracking]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        hideAlerts();
+        if (refEl) refEl.focus();
+      });
+    });
+
     if (linkBtn) {
       linkBtn.addEventListener('click', function () {
         if (!ctx || !ctx.authenticated || ctx.role !== 'CITOYEN') {
@@ -1151,16 +1659,58 @@
     }
   };
 
-  /* --- PUBLIC: CREATE REPORT WIZARD --- */
+  /* --- PUBLIC: CREATE REPORT WIZARD (6 STEPS) --- */
   HANDLERS.civitrack_cr_er_un_signalement = function (ctx) {
+    var STEPS = [
+      { num: 1, label: 'Description' },
+      { num: 2, label: 'Localisation' },
+      { num: 3, label: 'Détails' },
+      { num: 4, label: 'Photos' },
+      { num: 5, label: 'Vérification' },
+      { num: 6, label: 'Confirmation' }
+    ];
+    var currentStep = 1;
+    var activeQuestionnaire = null;
+    var zones = [];
+    var currentOpId = uuidv4();
+    var isSubmitting = false;
+    var selectedPhotos = [];
+
+    var stepper = $('wizard-stepper');
+    var stepCounter = $('step-counter-badge');
+    var wizardFooter = $('wizard-footer');
+    var prevBtn = cloneClean($('prev-step-btn'));
+    var nextBtn = cloneClean($('next-step-btn'));
+    var submitBtn = cloneClean($('submit-report-btn'));
+    var retryBtn = cloneClean($('retry-submit-btn'));
+    var backToReviewBtn = cloneClean($('back-to-review-btn'));
+    var restartWizardBtn = cloneClean($('restart-wizard-btn'));
+    var qRetryBtn = cloneClean($('q-retry-btn'));
+
+    var fTitre = $('f-titre');
+    var fDesc = $('f-desc');
+    var catSelect = $('f-category');
+    var locLat = $('loc-lat');
+    var locLng = $('loc-lng');
+    var locAddress = $('loc-address');
     var zoneEl = $('loc-zone');
+    var locSearchInput = $('loc-search-input');
+    var locSearchBtn = cloneClean($('loc-search-btn'));
+    var locGpsBtn = cloneClean($('loc-gps-btn'));
+    var mapBox = $('wizard-map-box');
+    var mapMarker = $('wizard-map-marker');
+
     var qContainer = $('q-questions-container');
     var qLoad = $('q-loading-state');
     var qErr = $('q-error-state');
     var qSubtitle = $('q-category-subtitle');
-    var submitBtn = cloneClean($('submit-report-btn'));
-    var retryBtn = cloneClean($('retry-submit-btn'));
-    var nextBtn = $('next-step-btn');
+
+    var photoInput = cloneClean($('photo-file-input'));
+    var photoDropzone = $('photo-dropzone');
+    var photosList = $('photos-preview-list');
+    var errPhotos = $('err-photos');
+
+    var reviewContent = $('review-summary-content');
     var loadingView = $('submit-loading-view');
     var successView = $('submit-success-view');
     var errorView = $('submit-error-view');
@@ -1170,12 +1720,6 @@
     var resAnonBox = $('res-anonymous-box');
     var resSecret = $('res-secret-code');
     var resCitActions = $('res-citizen-actions');
-    var catSelect = $('f-category');
-
-    var activeQuestionnaire = null;
-    var zones = [];
-    var currentOpId = uuidv4();
-    var isSubmitting = false;
 
     if (catSelect) {
       catSelect.innerHTML = '<option value="">Sélectionner une catégorie...</option>' +
@@ -1184,148 +1728,390 @@
         }).join('');
     }
 
+    function updateCounters() {
+      if ($('titre-counter') && fTitre) $('titre-counter').textContent = (fTitre.value || '').length + ' / 120';
+      if ($('desc-counter') && fDesc) $('desc-counter').textContent = (fDesc.value || '').length + ' / 1000';
+    }
+    if (fTitre) fTitre.addEventListener('input', updateCounters);
+    if (fDesc) fDesc.addEventListener('input', updateCounters);
+    updateCounters();
+
+    function setCoords(lat, lng, xPct, yPct, msg) {
+      if (locLat) locLat.value = Number(lat).toFixed(5);
+      if (locLng) locLng.value = Number(lng).toFixed(5);
+      if (mapMarker) {
+        mapMarker.style.left = (xPct != null ? xPct : 50).toFixed(1) + '%';
+        mapMarker.style.top = (yPct != null ? yPct : 50).toFixed(1) + '%';
+        mapMarker.hidden = false;
+      }
+      if ($('loc-status-banner') && $('loc-status-text')) {
+        $('loc-status-text').textContent = msg || ('Position sélectionnée : ' + Number(lat).toFixed(5) + ', ' + Number(lng).toFixed(5));
+        $('loc-status-banner').hidden = false;
+      }
+      if ($('err-location')) $('err-location').hidden = true;
+    }
+
+    if (mapBox) {
+      mapBox.addEventListener('click', function (ev) {
+        var rect = mapBox.getBoundingClientRect();
+        var xPct = Math.max(5, Math.min(95, ((ev.clientX - rect.left) / rect.width) * 100));
+        var yPct = Math.max(8, Math.min(92, ((ev.clientY - rect.top) / rect.height) * 100));
+        var lat = 36.86 - (yPct / 100) * 0.11;
+        var lng = 10.12 + (xPct / 100) * 0.13;
+        setCoords(lat, lng, xPct, yPct);
+      });
+    }
+    if (locGpsBtn) {
+      locGpsBtn.addEventListener('click', function () {
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              setCoords(pos.coords.latitude, pos.coords.longitude, 50, 50,
+                'Position GPS détectée (' + pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5) + ').');
+            },
+            function () {
+              setCoords(36.8065, 10.1815, 50, 50, 'Position centrée sur Tunis (36.80650, 10.18150).');
+            },
+            { timeout: 4000 }
+          );
+        } else {
+          setCoords(36.8065, 10.1815, 50, 50, 'Position centrée sur Tunis (36.80650, 10.18150).');
+        }
+      });
+    }
+    if (locSearchBtn) {
+      locSearchBtn.addEventListener('click', function () {
+        var q = (locSearchInput && locSearchInput.value || '').trim();
+        if (!q) return;
+        if (locAddress) locAddress.value = q;
+        setCoords(36.8065, 10.1815, 50, 50, 'Adresse renseignée : ' + q);
+      });
+    }
+
     function renderQuestionnaireForCategory() {
       if (!qContainer) return;
       if (!activeQuestionnaire || !Array.isArray(activeQuestionnaire.questions)) return;
-      var tp = toTypeEnum(catSelect ? catSelect.value : '');
-      if (qSubtitle) qSubtitle.textContent = 'Questions pour : ' + typeLabel(tp);
-      var qs = activeQuestionnaire.questions.filter(function (q) {
-        return !q.typesApplicables || !q.typesApplicables.length || q.typesApplicables.indexOf(tp) >= 0;
-      });
-      if (!qs.length) qs = activeQuestionnaire.questions;
+      var tp = catSelect && catSelect.value ? toTypeEnum(catSelect.value) : null;
+      if (qSubtitle) {
+        qSubtitle.textContent = tp ? ('Questions pour : ' + typeLabel(tp)) : 'Questions complémentaires sur le problème signalé.';
+      }
+      var qs = activeQuestionnaire.questions;
       qContainer.innerHTML = qs.map(function (q) {
         var code = q.code || q.id;
-        var reqMark = q.obligatoire ? ' <span class="text-light-error">*</span>' : '';
-        var type = (q.type || 'TEXTE').toUpperCase();
-        var controlHtml = '';
-        if (type === 'BOOLEEN' || type === 'BOOLEAN') {
-          controlHtml = '<div class="flex gap-md">' +
-            '<label class="inline-flex items-center gap-xs"><input type="radio" name="q_' + esc(code) + '" value="OUI"> <span>Oui</span></label>' +
-            '<label class="inline-flex items-center gap-xs"><input type="radio" name="q_' + esc(code) + '" value="NON"> <span>Non</span></label>' +
-            '</div>';
-        } else if ((type === 'CHOIX_UNIQUE' || type === 'SINGLE_CHOICE' || type === 'CHOIX_MULTIPLE') && Array.isArray(q.options)) {
-          controlHtml = '<select data-q-code="' + esc(code) + '" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface px-md text-body-md">' +
-            '<option value="">Sélectionner...</option>' +
-            q.options.map(function (opt) {
-              return '<option value="' + esc(opt) + '">' + esc(opt) + '</option>';
-            }).join('') +
-            '</select>';
-        } else {
-          controlHtml = '<input data-q-code="' + esc(code) + '" type="' + (type === 'NUMERIQUE' ? 'number' : 'text') + '" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface px-md text-body-md" placeholder="Votre réponse...">';
-        }
+        var label = q.label || q.libelle || code;
+        var opts = Array.isArray(q.options) ? q.options : [];
+        var existingVal = qContainer._saved && qContainer._saved[code] ? qContainer._saved[code] : '';
         return '<div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-sm" data-question-item="' + esc(code) + '">' +
-          '<label class="block text-label-md text-primary-navy">' + esc(q.libelle || q.label || code) + reqMark + '</label>' +
-          controlHtml +
+          '<label class="block text-label-md text-primary-navy">' + esc(label) + ' <span class="text-light-error">*</span></label>' +
+          '<select data-q-code="' + esc(code) + '" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface px-md text-body-md">' +
+            '<option value="">Sélectionner une réponse...</option>' +
+            opts.map(function (opt) {
+              var val = typeof opt === 'object' ? opt.value : opt;
+              var txt = typeof opt === 'object' ? opt.label : opt;
+              var sel = existingVal === val ? ' selected' : '';
+              return '<option value="' + esc(val) + '"' + sel + '>' + esc(txt) + '</option>';
+            }).join('') +
+          '</select>' +
         '</div>';
       }).join('');
+      qContainer.querySelectorAll('[data-q-code]').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+          qContainer._saved = qContainer._saved || {};
+          qContainer._saved[sel.getAttribute('data-q-code')] = sel.value;
+        });
+      });
     }
 
+    function loadMetadata() {
+      if (qLoad) qLoad.hidden = false;
+      if (qErr) qErr.hidden = true;
+      Promise.all([
+        window.civitrack.call('zones.list', {}),
+        window.civitrack.call('questionnaire.active', {})
+      ]).then(function (arr) {
+        zones = Array.isArray(arr[0]) ? arr[0] : [];
+        activeQuestionnaire = arr[1];
+        if (zoneEl) {
+          zoneEl.innerHTML = '<option value="">Sélectionner une zone...</option>' + zones.map(function (z) {
+            return '<option value="' + z.id + '">' + esc(z.nom + ' (' + (ZONE_TYPE_LABELS[z.typeZone] || z.typeZone) + ')') + '</option>';
+          }).join('');
+          if (zones.length > 0 && !zoneEl.value) zoneEl.value = String(zones[0].id);
+        }
+        renderQuestionnaireForCategory();
+      }).catch(function () {
+        if (qErr) qErr.hidden = false;
+      }).finally(function () {
+        if (qLoad) qLoad.hidden = true;
+      });
+    }
+    if (qRetryBtn) qRetryBtn.addEventListener('click', loadMetadata);
     if (catSelect) catSelect.addEventListener('change', renderQuestionnaireForCategory);
-    if (nextBtn) nextBtn.addEventListener('click', function () {
-      if (qContainer && qContainer.children.length === 0) renderQuestionnaireForCategory();
-    });
+    loadMetadata();
 
-    if (qLoad) qLoad.hidden = false;
-    Promise.all([
-      window.civitrack.call('zones.list', {}),
-      window.civitrack.call('questionnaire.active', {})
-    ]).then(function (arr) {
-      zones = Array.isArray(arr[0]) ? arr[0] : [];
-      activeQuestionnaire = arr[1];
-      if (zoneEl) {
-        zoneEl.innerHTML = '<option value="">Sélectionner une zone...</option>' + zones.map(function (z) {
-          return '<option value="' + z.id + '">' + esc(z.nom + ' (' + (ZONE_TYPE_LABELS[z.typeZone] || z.typeZone) + ')') + '</option>';
-        }).join('');
-        if (zones.length > 0 && !zoneEl.value) zoneEl.value = String(zones[0].id);
+    function renderPhotosPreview() {
+      if (!photosList) return;
+      if (!selectedPhotos.length) {
+        photosList.innerHTML = '';
+        return;
       }
-      renderQuestionnaireForCategory();
-    }).catch(function () {
-      if (qErr) qErr.hidden = false;
-    }).finally(function () {
-      if (qLoad) qLoad.hidden = true;
-    });
+      photosList.innerHTML = selectedPhotos.map(function (p, idx) {
+        return '<div class="flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-surface">' +
+          '<div class="flex items-center gap-md min-w-0">' +
+            '<img src="' + esc(p.base64Data) + '" alt="' + esc(p.nomFichier) + '" class="w-16 h-16 object-cover rounded-sm border border-border-subtle shrink-0">' +
+            '<div class="min-w-0">' +
+              '<p class="text-label-md text-primary-navy truncate">' + esc(p.nomFichier) + '</p>' +
+              '<p class="text-caption text-light-on-surface-variant">' + Math.max(1, Math.round((p.size || 0) / 1024)) + ' Ko</p>' +
+            '</div>' +
+          '</div>' +
+          '<button type="button" data-remove-photo="' + idx + '" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default text-light-error hover:bg-light-error-container text-label-md shrink-0">Retirer</button>' +
+        '</div>';
+      }).join('');
+      photosList.querySelectorAll('[data-remove-photo]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var idx = Number(this.getAttribute('data-remove-photo'));
+          selectedPhotos.splice(idx, 1);
+          renderPhotosPreview();
+        });
+      });
+    }
+
+    function handlePhotoFiles(files) {
+      if (!files || !files.length) return;
+      if (errPhotos) errPhotos.hidden = true;
+      var remaining = Math.max(0, 3 - selectedPhotos.length);
+      if (remaining === 0) {
+        if (errPhotos) { errPhotos.textContent = 'Maximum 3 photos par signalement.'; errPhotos.hidden = false; }
+        return;
+      }
+      var list = Array.prototype.slice.call(files, 0, remaining);
+      Promise.all(list.map(readImageFileAsBase64))
+        .then(function (items) {
+          items.forEach(function (it) { selectedPhotos.push(it); });
+          renderPhotosPreview();
+        })
+        .catch(function (err) {
+          if (errPhotos) {
+            errPhotos.textContent = (err && err.message) ? err.message : 'Erreur fichier image';
+            errPhotos.hidden = false;
+          }
+        });
+    }
+    if (photoInput) {
+      photoInput.addEventListener('change', function () {
+        handlePhotoFiles(photoInput.files);
+        photoInput.value = '';
+      });
+    }
+    if (photoDropzone) {
+      photoDropzone.addEventListener('dragover', function (ev) { ev.preventDefault(); photoDropzone.classList.add('border-primary-blue'); });
+      photoDropzone.addEventListener('dragleave', function () { photoDropzone.classList.remove('border-primary-blue'); });
+      photoDropzone.addEventListener('drop', function (ev) {
+        ev.preventDefault();
+        photoDropzone.classList.remove('border-primary-blue');
+        if (ev.dataTransfer && ev.dataTransfer.files) handlePhotoFiles(ev.dataTransfer.files);
+      });
+    }
 
     function collectAnswers() {
       var ans = [];
       if (!qContainer) return ans;
-      var items = qContainer.querySelectorAll('[data-question-item]');
-      for (var i = 0; i < items.length; i++) {
-        var code = items[i].getAttribute('data-question-item');
-        var sel = items[i].querySelector('[data-q-code]');
+      qContainer.querySelectorAll('[data-question-item]').forEach(function (item) {
+        var code = item.getAttribute('data-question-item');
+        var sel = item.querySelector('[data-q-code]');
         if (sel && sel.value) {
-          ans.push({ codeQuestion: code, valeurReponse: sel.value });
-        } else {
-          var rad = items[i].querySelector('input[type="radio"]:checked');
-          if (rad) ans.push({ codeQuestion: code, valeurReponse: rad.value });
+          ans.push({ codeQuestion: code, valeurReponse: sel.value, labelQuestion: item.querySelector('label').textContent.replace('*', '').trim(), labelReponse: sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : sel.value });
         }
-      }
+      });
       return ans;
     }
 
-    if (submitBtn) {
-      submitBtn.addEventListener('click', function () {
-        if (isSubmitting) return;
-        var titre = ($('f-titre') && $('f-titre').value || '').trim();
-        var desc = ($('f-desc') && $('f-desc').value || '').trim();
-        var tp = toTypeEnum($('f-category') && $('f-category').value);
-        var lat = parseFloat(($('loc-lat') && $('loc-lat').value) || '36.8065') || 36.8065;
-        var lng = parseFloat(($('loc-lng') && $('loc-lng').value) || '10.1815') || 10.1815;
-        var adresse = ($('loc-address') && $('loc-address').value || '').trim();
-        var idZone = Number(($('loc-zone') && $('loc-zone').value) || (zones[0] ? zones[0].id : 1));
-        if (!titre || !desc) {
-          showToast('Veuillez renseigner un titre et une description à l\'étape 1.', true);
-          return;
+    function validateStep(step) {
+      if (step === 1) {
+        var ok = true;
+        var t = (fTitre && fTitre.value || '').trim();
+        var d = (fDesc && fDesc.value || '').trim();
+        var c = catSelect ? catSelect.value : '';
+        if ($('err-titre')) { $('err-titre').hidden = t.length >= 3; $('err-titre').textContent = 'Veuillez saisir un titre (min. 3 caractères).'; }
+        if ($('err-desc')) { $('err-desc').hidden = d.length >= 5; $('err-desc').textContent = 'Veuillez décrire le problème (min. 5 caractères).'; }
+        if ($('err-category')) { $('err-category').hidden = Boolean(c); $('err-category').textContent = 'Veuillez sélectionner une catégorie.'; }
+        if (t.length < 3 || d.length < 5 || !c) ok = false;
+        return ok;
+      }
+      if (step === 2) {
+        var lat = parseFloat(locLat && locLat.value || '');
+        var lng = parseFloat(locLng && locLng.value || '');
+        if (isNaN(lat) || isNaN(lng)) {
+          setCoords(36.8065, 10.1815, 50, 50, 'Position par défaut appliquée (36.80650, 10.18150).');
         }
-        var isCitizen = ctx && ctx.authenticated && ctx.role === 'CITOYEN';
-        var creeAnonymement = !isCitizen;
-        var codeSuivi = creeAnonymement ? generateTrackingCode() : null;
+        return true;
+      }
+      if (step === 3) {
+        var qs = activeQuestionnaire && Array.isArray(activeQuestionnaire.questions) ? activeQuestionnaire.questions : [];
+        var ans = collectAnswers();
+        if (qs.length > 0 && ans.length < qs.length) {
+          showToast('Veuillez répondre à toutes les questions complémentaires.', true);
+          return false;
+        }
+        return true;
+      }
+      return true;
+    }
 
-        isSubmitting = true;
-        submitBtn.disabled = true;
-        if (loadingView) loadingView.hidden = false;
-        if (successView) successView.hidden = true;
-        if (errorView) errorView.hidden = true;
+    function renderReview() {
+      if (!reviewContent) return;
+      var tp = toTypeEnum(catSelect && catSelect.value);
+      var zObj = zones.find(function (z) { return String(z.id) === String(zoneEl ? zoneEl.value : ''); });
+      var ans = collectAnswers();
+      reviewContent.innerHTML =
+        '<div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-sm">' +
+          '<p class="text-caption text-light-on-surface-variant">Signalement</p>' +
+          '<h3 class="text-card-title text-primary-navy">' + esc((fTitre && fTitre.value || '').trim()) + '</h3>' +
+          '<p class="text-body-md text-light-on-surface">' + esc((fDesc && fDesc.value || '').trim()) + '</p>' +
+          '<p class="text-caption text-primary-navy font-bold">Catégorie : ' + esc(typeLabel(tp)) + '</p>' +
+        '</div>' +
+        '<div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-xs">' +
+          '<p class="text-caption text-light-on-surface-variant">Localisation</p>' +
+          '<p class="text-body-md text-primary-navy">' + esc((locAddress && locAddress.value || '').trim() || 'Tunis') + (zObj ? ' — ' + esc(zObj.nom) : '') + '</p>' +
+          '<p class="font-stat text-caption text-light-on-surface-variant">' + esc(locLat && locLat.value || '36.80650') + ', ' + esc(locLng && locLng.value || '10.18150') + '</p>' +
+        '</div>' +
+        '<div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-xs">' +
+          '<p class="text-caption text-light-on-surface-variant">Questionnaire (' + ans.length + ' réponses)</p>' +
+          ans.map(function (a) {
+            return '<div class="flex justify-between gap-md text-caption"><span class="text-light-on-surface-variant">' + esc(a.labelQuestion) + '</span><span class="text-primary-navy font-bold">' + esc(a.labelReponse) + '</span></div>';
+          }).join('') +
+        '</div>' +
+        '<div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle">' +
+          '<p class="text-caption text-light-on-surface-variant">Pièces jointes : <strong class="text-primary-navy">' + selectedPhotos.length + ' photo(s)</strong></p>' +
+        '</div>';
+    }
 
-        window.civitrack.call('signalements.create', {
-          idOperation: currentOpId,
-          titre: titre,
-          description: desc,
-          typeProbleme: tp,
-          latitude: lat,
-          longitude: lng,
-          adresse: adresse || 'Tunis',
-          idZone: idZone,
-          creeAnonymement: creeAnonymement,
-          codeSuivi: codeSuivi,
-          reponsesQuestionnaire: collectAnswers()
-        }).then(function (created) {
-          if (loadingView) loadingView.hidden = true;
-          if (successView) successView.hidden = false;
-          if (resRef) resRef.textContent = created.reference || '—';
-          if (resDate) resDate.textContent = fmtDateTime(created.dateCreation);
-          if (resAnonBox) resAnonBox.hidden = !creeAnonymement;
-          if (resSecret && codeSuivi) resSecret.textContent = codeSuivi;
-          if (resCitActions) resCitActions.hidden = creeAnonymement;
-          currentOpId = uuidv4(); // fresh operation id for next wizard run
-          showToast('Signalement enregistré avec succès : ' + created.reference);
-        }).catch(function (err) {
-          if (loadingView) loadingView.hidden = true;
-          if (errorView) errorView.hidden = false;
-          if (errOperationId) errOperationId.textContent = currentOpId;
-          showToast((err && err.message) ? err.message : 'Erreur lors de la création', true);
-        }).finally(function () {
-          isSubmitting = false;
-          submitBtn.disabled = false;
-        });
+    function goToStep(step) {
+      currentStep = Math.max(1, Math.min(6, step));
+      for (var i = 1; i <= 6; i++) {
+        var panel = $('step-panel-' + i);
+        if (panel) panel.hidden = i !== currentStep;
+      }
+      if (stepCounter) stepCounter.textContent = 'Étape ' + currentStep + ' sur 6';
+      if (stepper) {
+        stepper.innerHTML = STEPS.map(function (st) {
+          var active = st.num === currentStep;
+          var done = st.num < currentStep;
+          return '<li class="flex items-center gap-xs p-xs rounded-DEFAULT ' + (active ? 'bg-light-primary-container text-primary-navy font-bold' : (done ? 'text-secondary-teal' : 'text-light-on-surface-variant')) + '">' +
+            '<span class="w-6 h-6 rounded-full flex items-center justify-center text-caption font-stat ' + (active ? 'bg-primary-blue text-light-on-primary' : (done ? 'bg-secondary-teal text-light-on-primary' : 'bg-light-surface-variant border border-border-default')) + '">' + st.num + '</span>' +
+            '<span class="text-caption truncate">' + esc(st.label) + '</span>' +
+          '</li>';
+        }).join('');
+      }
+      if (prevBtn) prevBtn.hidden = currentStep <= 1 || currentStep >= 6;
+      if (nextBtn) nextBtn.hidden = currentStep >= 5;
+      if (submitBtn) submitBtn.hidden = currentStep !== 5;
+      if (wizardFooter) wizardFooter.hidden = currentStep === 6;
+      if (currentStep === 3) renderQuestionnaireForCategory();
+      if (currentStep === 5) renderReview();
+    }
+
+    if (nextBtn) nextBtn.addEventListener('click', function () {
+      if (validateStep(currentStep)) goToStep(currentStep + 1);
+    });
+    if (prevBtn) prevBtn.addEventListener('click', function () { goToStep(currentStep - 1); });
+    if (backToReviewBtn) backToReviewBtn.addEventListener('click', function () { goToStep(5); });
+    if (restartWizardBtn) restartWizardBtn.addEventListener('click', function () {
+      if (fTitre) fTitre.value = '';
+      if (fDesc) fDesc.value = '';
+      if (catSelect) catSelect.value = '';
+      if (locAddress) locAddress.value = '';
+      selectedPhotos = [];
+      if (qContainer) qContainer._saved = {};
+      currentOpId = uuidv4();
+      updateCounters();
+      renderPhotosPreview();
+      goToStep(1);
+    });
+
+    function doSubmit() {
+      if (isSubmitting) return;
+      var titre = (fTitre && fTitre.value || '').trim();
+      var desc = (fDesc && fDesc.value || '').trim();
+      var tp = toTypeEnum(catSelect && catSelect.value);
+      var lat = parseFloat((locLat && locLat.value) || '36.8065') || 36.8065;
+      var lng = parseFloat((locLng && locLng.value) || '10.1815') || 10.1815;
+      var adresse = (locAddress && locAddress.value || '').trim();
+      var idZone = Number((zoneEl && zoneEl.value) || (zones[0] ? zones[0].id : 1));
+      if (!titre || !desc) {
+        showToast('Veuillez renseigner un titre et une description à l\'étape 1.', true);
+        goToStep(1);
+        return;
+      }
+      var isCitizen = ctx && ctx.authenticated && ctx.role === 'CITOYEN';
+      var creeAnonymement = !isCitizen;
+      var codeSuivi = creeAnonymement ? generateTrackingCode() : null;
+      var reponses = collectAnswers().map(function (a) {
+        return { codeQuestion: a.codeQuestion, valeurReponse: a.valeurReponse };
+      });
+
+      isSubmitting = true;
+      if (submitBtn) submitBtn.disabled = true;
+      goToStep(6);
+      if (loadingView) loadingView.hidden = false;
+      if (successView) successView.hidden = true;
+      if (errorView) errorView.hidden = true;
+
+      window.civitrack.call('signalements.create', {
+        idOperation: currentOpId,
+        titre: titre,
+        description: desc,
+        typeProbleme: tp,
+        latitude: lat,
+        longitude: lng,
+        adresse: adresse || 'Tunis',
+        idZone: idZone,
+        creeAnonymement: creeAnonymement,
+        codeSuivi: codeSuivi,
+        reponsesQuestionnaire: reponses
+      }).then(function (created) {
+        if (!selectedPhotos.length) return created;
+        return selectedPhotos.reduce(function (chain, ph) {
+          return chain.then(function () {
+            return window.civitrack.call('piecesJointes.upload', {
+              idSignalement: created.id,
+              categoriePieceJointe: 'AVANT_INTERVENTION',
+              nomFichier: ph.nomFichier,
+              contentType: ph.contentType,
+              base64Data: ph.base64Data,
+              description: 'Photo jointe lors du signalement',
+              codeSuivi: codeSuivi
+            });
+          });
+        }, Promise.resolve()).then(function () { return created; });
+      }).then(function (created) {
+        if (loadingView) loadingView.hidden = true;
+        if (successView) successView.hidden = false;
+        if (resRef) resRef.textContent = created.reference || '—';
+        if (resDate) resDate.textContent = fmtDateTime(created.dateCreation);
+        if (resAnonBox) resAnonBox.hidden = !creeAnonymement;
+        if (resSecret && codeSuivi) resSecret.textContent = codeSuivi;
+        if (resCitActions) resCitActions.hidden = creeAnonymement;
+        currentOpId = uuidv4();
+        selectedPhotos = [];
+        showToast('Signalement enregistré avec succès : ' + created.reference);
+      }).catch(function (err) {
+        if (loadingView) loadingView.hidden = true;
+        if (errorView) errorView.hidden = false;
+        if (errOperationId) errOperationId.textContent = currentOpId;
+        showToast((err && err.message) ? err.message : 'Erreur lors de la création', true);
+      }).finally(function () {
+        isSubmitting = false;
+        if (submitBtn) submitBtn.disabled = false;
       });
     }
-    if (retryBtn) retryBtn.addEventListener('click', function () {
-      if (submitBtn) submitBtn.click();
-    });
+
+    if (submitBtn) submitBtn.addEventListener('click', doSubmit);
+    if (retryBtn) retryBtn.addEventListener('click', doSubmit);
+    goToStep(1);
   };
 
   /* --- SHARED: NOTIFICATIONS --- */
-  HANDLERS.civitrack_centre_de_notifications = function () {
+  HANDLERS.civitrack_centre_de_notifications = function (ctx) {
     var container = $('notif-groups-container');
     var emptyEl = $('notif-empty-state');
     var noResEl = $('notif-no-results-state');
@@ -1335,15 +2121,20 @@
     var countLbl = $('notif-count-label');
     var markAllBtn = cloneClean($('mark-all-read-btn'));
     var searchEl = cloneClean($('notif-search-input'));
+    var clearSearchBtn = cloneClean($('notif-clear-search-btn'));
     var statusEl = cloneClean($('notif-status-select'));
     var catEl = cloneClean($('notif-category-select'));
+    var sortEl = cloneClean($('notif-sort-select'));
     var resetBtn = cloneClean($('notif-reset-btn'));
+    var noResResetBtn = cloneClean($('notif-no-results-reset-btn'));
     var items = [];
 
     function render() {
       var q = ((searchEl && searchEl.value) || '').trim().toLowerCase();
       var st = statusEl ? statusEl.value : 'all';
       var cat = catEl ? catEl.value : 'all';
+      var sortDir = sortEl ? sortEl.value : 'desc';
+      if (clearSearchBtn) clearSearchBtn.hidden = !q;
       var unread = items.filter(function (n) { return !n.dateLecture; }).length;
       if (sumTotal) sumTotal.textContent = String(items.length);
       if (sumUnread) sumUnread.textContent = String(unread);
@@ -1355,6 +2146,11 @@
         if (cat && cat !== 'all' && n.type !== cat) return false;
         if (q && ((n.titre || '') + ' ' + (n.contenu || '')).toLowerCase().indexOf(q) < 0) return false;
         return true;
+      });
+      filtered.sort(function (a, b) {
+        var da = parseDate(a.dateCreation), db = parseDate(b.dateCreation);
+        var diff = (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+        return sortDir === 'asc' ? -diff : diff;
       });
       if (countLbl) countLbl.textContent = filtered.length + ' notification(s)';
       if (emptyEl) emptyEl.hidden = items.length > 0;
@@ -1379,22 +2175,19 @@
         '</article>';
       }).join('');
 
-      var readBtns = container.querySelectorAll('[data-notif-read]');
-      for (var i = 0; i < readBtns.length; i++) {
-        readBtns[i].addEventListener('click', function () {
+      container.querySelectorAll('[data-notif-read]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
           var id = Number(this.getAttribute('data-notif-read'));
           window.civitrack.call('notifications.markRead', { idNotification: id })
-            .then(function () { load(); })
+            .then(function () { load(); refreshHeaderNotifications(ctx); })
             .catch(function (err) { showToast(err.message || 'Erreur', true); });
         });
-      }
-      var openBtns = container.querySelectorAll('[data-notif-open]');
-      for (var j = 0; j < openBtns.length; j++) {
-        openBtns[j].addEventListener('click', function () {
-          var idSig = Number(this.getAttribute('data-notif-open'));
-          navToDetail(idSig, window.civitrack.getContext());
+      });
+      container.querySelectorAll('[data-notif-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          navToDetail(Number(this.getAttribute('data-notif-open')), ctx);
         });
-      }
+      });
     }
 
     function load() {
@@ -1408,25 +2201,32 @@
 
     if (markAllBtn) {
       markAllBtn.addEventListener('click', function () {
-        var unread = items.filter(function (n) { return !n.dateLecture; });
-        Promise.all(unread.map(function (n) {
-          return window.civitrack.call('notifications.markRead', { idNotification: n.id });
-        })).then(function () {
-          showToast('Toutes les notifications ont été marquées comme lues.');
-          load();
-        });
+        window.civitrack.call('notifications.markAllRead', {})
+          .then(function () {
+            showToast('Toutes les notifications ont été marquées comme lues.');
+            load();
+            refreshHeaderNotifications(ctx);
+          })
+          .catch(function (err) { showToast(err.message || 'Erreur', true); });
       });
     }
-    [searchEl, statusEl, catEl].forEach(function (el) {
-      if (el) el.addEventListener('change', render);
-    });
-    if (searchEl) searchEl.addEventListener('input', render);
-    if (resetBtn) resetBtn.addEventListener('click', function () {
+    function resetFilters() {
       if (searchEl) searchEl.value = '';
       if (statusEl) statusEl.value = 'all';
       if (catEl) catEl.value = 'all';
+      if (sortEl) sortEl.value = 'desc';
+      render();
+    }
+    [searchEl, statusEl, catEl, sortEl].forEach(function (el) {
+      if (el) el.addEventListener('change', render);
+    });
+    if (searchEl) searchEl.addEventListener('input', render);
+    if (clearSearchBtn) clearSearchBtn.addEventListener('click', function () {
+      if (searchEl) searchEl.value = '';
       render();
     });
+    if (resetBtn) resetBtn.addEventListener('click', resetFilters);
+    if (noResResetBtn) noResResetBtn.addEventListener('click', resetFilters);
     load();
   };
 
@@ -1435,22 +2235,88 @@
     var personalForm = cloneClean($('personal-info-form'));
     var pwdForm = cloneClean($('password-form'));
     var savePrefsBtn = cloneClean($('save-prefs-btn'));
+    var resetPrefsBtn = cloneClean($('reset-prefs-btn'));
+    var editPersonalBtn = cloneClean($('edit-personal-btn'));
+    var summaryEditBtn = cloneClean($('summary-edit-btn'));
+    var cancelPersonalBtn = cloneClean($('cancel-personal-btn'));
+    var sessionLogoutBtn = cloneClean($('session-logout-btn'));
+    var menuLogoutBtn = cloneClean($('menu-logout-btn'));
+    var logoutModalClose = cloneClean($('logout-modal-close'));
+    var logoutCancelBtn = cloneClean($('logout-cancel-btn'));
     var logoutConfirmBtn = cloneClean($('logout-confirm-btn'));
+    var logoutBackdrop = $('logout-modal-backdrop');
+    var loadedUser = null;
+
+    var tabPairs = [
+      { tab: cloneClean($('tab-personal')), panel: $('panel-personal') },
+      { tab: cloneClean($('tab-notifications')), panel: $('panel-notifications') },
+      { tab: cloneClean($('tab-security')), panel: $('panel-security') }
+    ].filter(function (p) { return p.tab && p.panel; });
+
+    function activateTab(activeTab) {
+      tabPairs.forEach(function (p) {
+        var on = p.tab === activeTab;
+        p.tab.setAttribute('aria-selected', String(on));
+        p.tab.classList.toggle('border-primary-blue', on);
+        p.tab.classList.toggle('text-primary-navy', on);
+        p.tab.classList.toggle('border-transparent', !on);
+        p.tab.classList.toggle('text-light-on-surface-variant', !on);
+        p.panel.hidden = !on;
+      });
+    }
+    tabPairs.forEach(function (p) {
+      p.tab.addEventListener('click', function () { activateTab(p.tab); });
+    });
+
+    function setPersonalEditMode(editing) {
+      ['input-first-name', 'input-last-name', 'input-phone', 'input-address'].forEach(function (id) {
+        var el = $(id);
+        if (el) el.disabled = !editing;
+      });
+      if ($('personal-form-actions')) $('personal-form-actions').hidden = !editing;
+      if (editPersonalBtn) editPersonalBtn.hidden = editing;
+    }
+
+    function renderNotifPrefs(u) {
+      var listEl = $('notif-prefs-list');
+      if (!listEl) return;
+      var items = [
+        { id: 'pref-inapp', label: 'Notifications dans l\'application', desc: 'Alertes en temps réel dans votre centre de notifications.', checked: u.notificationsInApp !== false },
+        { id: 'pref-email', label: 'Notifications par e-mail', desc: 'Mises à jour de statut envoyées sur votre adresse e-mail.', checked: Boolean(u.notificationsEmail) },
+        { id: 'pref-sms', label: 'Notifications SMS', desc: 'Alertes critiques par SMS lorsque disponible.', checked: Boolean(u.notificationsSMS) }
+      ];
+      var html = items.map(function (it) {
+        return '<label class="flex items-start justify-between gap-md p-md cursor-pointer hover:bg-light-surface-variant/60">' +
+          '<div class="space-y-xs"><span class="block text-label-lg text-primary-navy">' + esc(it.label) + '</span><span class="block text-caption text-light-on-surface-variant">' + esc(it.desc) + '</span></div>' +
+          '<input id="' + it.id + '" type="checkbox" class="mt-1 w-5 h-5 accent-primary-blue"' + (it.checked ? ' checked' : '') + '>' +
+        '</label>';
+      }).join('');
+      if (u.role === 'CITOYEN') {
+        html += '<div class="p-md flex flex-wrap items-center justify-between gap-md bg-light-surface-variant/40">' +
+          '<div><span class="block text-label-lg text-primary-navy">Rayon de notification géographique</span><span class="block text-caption text-light-on-surface-variant">Distance autour de vos signalements (km).</span></div>' +
+          '<input id="pref-rayon" type="number" min="1" max="50" value="' + Number(u.rayonNotification || 2) + '" class="w-24 min-h-[40px] px-sm rounded-DEFAULT border border-border-default bg-surface font-stat text-body-md">' +
+        '</div>';
+      }
+      listEl.innerHTML = html;
+    }
 
     function populateProfile(u) {
+      loadedUser = u;
       var full = ((u.prenom || '') + ' ' + (u.nom || '')).trim() || 'Utilisateur';
       var initials = ((u.prenom || 'U').charAt(0) + (u.nom || '').charAt(0)).toUpperCase();
       if ($('summary-avatar')) $('summary-avatar').textContent = initials;
       if ($('summary-full-name')) $('summary-full-name').textContent = full;
       if ($('summary-email')) $('summary-email').textContent = u.email || '';
-      if ($('summary-role-badge-text')) $('summary-role-badge-text').textContent = u.role || (ctx && ctx.role) || 'CITOYEN';
-      if ($('header-role-badge-text')) $('header-role-badge-text').textContent = 'Espace ' + (u.role || (ctx && ctx.role) || 'CITOYEN');
+      if ($('summary-role-badge-text')) $('summary-role-badge-text').textContent = roleLabelFr(u.role || (ctx && ctx.role));
+      if ($('header-role-badge-text')) $('header-role-badge-text').textContent = 'Espace ' + roleLabelFr(u.role || (ctx && ctx.role));
+      if ($('summary-space-label')) $('summary-space-label').textContent = 'Espace ' + roleLabelFr(u.role || (ctx && ctx.role));
       if ($('summary-member-since')) $('summary-member-since').textContent = 'Membre depuis ' + fmtDate(u.dateCreation);
       if ($('input-first-name')) $('input-first-name').value = u.prenom || '';
       if ($('input-last-name')) $('input-last-name').value = u.nom || '';
       if ($('input-email')) $('input-email').value = u.email || '';
       if ($('input-phone')) $('input-phone').value = u.telephone || '';
       if ($('input-address')) $('input-address').value = u.adresse || '';
+      renderNotifPrefs(u);
 
       var roleGrid = $('role-info-grid');
       if (roleGrid) {
@@ -1470,11 +2336,22 @@
           '</div>';
         }).join('');
       }
+      setPersonalEditMode(false);
     }
 
     window.civitrack.call('auth.me', {})
       .then(populateProfile)
       .catch(function (err) { showToast(err.message || 'Erreur chargement profil', true); });
+
+    if (editPersonalBtn) editPersonalBtn.addEventListener('click', function () { setPersonalEditMode(true); });
+    if (summaryEditBtn) summaryEditBtn.addEventListener('click', function () {
+      if (tabPairs[0]) activateTab(tabPairs[0].tab);
+      setPersonalEditMode(true);
+    });
+    if (cancelPersonalBtn) cancelPersonalBtn.addEventListener('click', function () {
+      if (loadedUser) populateProfile(loadedUser);
+      setPersonalEditMode(false);
+    });
 
     if (personalForm) {
       personalForm.addEventListener('submit', function (ev) {
@@ -1496,15 +2373,25 @@
     if (savePrefsBtn) {
       savePrefsBtn.addEventListener('click', function () {
         var checks = document.querySelectorAll('#notif-prefs-list input[type="checkbox"]');
-        window.civitrack.call('auth.updateProfile', {
+        var rayonEl = $('pref-rayon');
+        var payload = {
           notificationsInApp: checks[0] ? checks[0].checked : true,
           notificationsEmail: checks[1] ? checks[1].checked : false,
           notificationsSMS: checks[2] ? checks[2].checked : false
-        }).then(function () {
+        };
+        if (rayonEl) payload.rayonNotification = Math.max(1, Math.min(50, Number(rayonEl.value) || 2));
+        window.civitrack.call('auth.updateProfile', payload).then(function (u) {
+          populateProfile(u);
           showToast('Préférences de notification enregistrées.');
         }).catch(function (err) {
           showToast(err.message || 'Erreur mise à jour préférences', true);
         });
+      });
+    }
+    if (resetPrefsBtn) {
+      resetPrefsBtn.addEventListener('click', function () {
+        if (loadedUser) renderNotifPrefs(loadedUser);
+        showToast('Préférences restaurées.');
       });
     }
 
@@ -1537,8 +2424,18 @@
       });
     }
 
+    function openLogout() { openDlg('logout-modal'); }
+    function closeLogout() { closeDlg('logout-modal'); }
+    if (sessionLogoutBtn) sessionLogoutBtn.addEventListener('click', openLogout);
+    if (menuLogoutBtn) menuLogoutBtn.addEventListener('click', openLogout);
+    if (logoutModalClose) logoutModalClose.addEventListener('click', closeLogout);
+    if (logoutCancelBtn) logoutCancelBtn.addEventListener('click', closeLogout);
+    if (logoutBackdrop) logoutBackdrop.addEventListener('click', function (ev) {
+      if (ev.target === logoutBackdrop) closeLogout();
+    });
     if (logoutConfirmBtn) {
       logoutConfirmBtn.addEventListener('click', function () {
+        closeLogout();
         window.civitrack.call('auth.logout', {});
       });
     }
@@ -2110,7 +3007,56 @@
     var contestForm = cloneClean($('contest-form'));
     var btnConfirm = cloneClean($('btn-open-confirm'));
     var btnContest = cloneClean($('btn-open-contest'));
+    var confirmSubmitBtn = cloneClean($('confirm-dialog-submit'));
+    var confirmCloseBtn = cloneClean($('confirm-dialog-close'));
+    var confirmCancelBtn = cloneClean($('confirm-dialog-cancel'));
+    var contestCloseBtn = cloneClean($('contest-dialog-close'));
+    var contestCancelBtn = cloneClean($('contest-dialog-cancel'));
+    var modalBackdrop = $('modal-backdrop');
+
+    var btnAddPhotos = cloneClean($('btn-open-add-photos'));
+    var photoPanel = $('photo-update-panel');
+    var photoInput = cloneClean($('photo-update-input'));
+    var photoPreviews = $('photo-update-previews');
+    var photoCancelBtn = cloneClean($('photo-update-cancel-btn'));
+    var photoPrepareBtn = cloneClean($('photo-update-prepare-btn'));
+    var photoConfirmStep = $('photo-update-confirm-step');
+    var photoBackBtn = cloneClean($('photo-update-back-btn'));
+    var photoSubmitBtn = cloneClean($('photo-update-submit-btn'));
+    var pendingUploads = [];
     var currentSignalement = null;
+    var qLookup = {};
+
+    window.civitrack.call('questionnaire.active', {}).then(function (def) {
+      if (def && Array.isArray(def.questions)) {
+        def.questions.forEach(function (q) {
+          var optMap = {};
+          (q.options || []).forEach(function (o) { optMap[o.value] = o.label; });
+          qLookup[q.code] = { label: q.label, options: optMap };
+        });
+      }
+    }).catch(function () {});
+
+    function renderPendingUploads() {
+      if (!photoPreviews) return;
+      photoPreviews.hidden = !pendingUploads.length;
+      if (photoPrepareBtn) photoPrepareBtn.disabled = !pendingUploads.length;
+      photoPreviews.innerHTML = pendingUploads.map(function (p, idx) {
+        return '<div class="p-sm rounded-DEFAULT border border-border-subtle bg-surface flex items-center justify-between gap-sm">' +
+          '<div class="flex items-center gap-sm min-w-0">' +
+            '<img src="' + esc(p.base64Data) + '" alt="' + esc(p.nomFichier) + '" class="w-14 h-14 object-cover rounded-sm shrink-0">' +
+            '<span class="text-caption text-primary-navy truncate">' + esc(p.nomFichier) + '</span>' +
+          '</div>' +
+          '<button type="button" data-rm-pending="' + idx + '" class="text-caption text-light-error px-xs">Retirer</button>' +
+        '</div>';
+      }).join('');
+      photoPreviews.querySelectorAll('[data-rm-pending]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          pendingUploads.splice(Number(this.getAttribute('data-rm-pending')), 1);
+          renderPendingUploads();
+        });
+      });
+    }
 
     function load(id) {
       window.civitrack.call('signalements.detail', { idSignalement: Number(id) })
@@ -2120,6 +3066,7 @@
           if (!s) return;
           var meta = statusMeta(s.statut);
           if ($('hdr-reference')) $('hdr-reference').textContent = s.reference;
+          if ($('confirm-dialog-ref')) $('confirm-dialog-ref').textContent = '#' + s.reference;
           if ($('hdr-status-label')) $('hdr-status-label').textContent = meta.label;
           if ($('hdr-status-badge')) $('hdr-status-badge').className = 'inline-flex items-center gap-xs px-md py-xs rounded-full ' + meta.cls;
           if ($('hdr-title')) $('hdr-title').textContent = s.titre;
@@ -2135,11 +3082,38 @@
           if (qList) {
             if (qEmpty) qEmpty.hidden = reps.length > 0;
             qList.innerHTML = reps.map(function (r) {
+              var qInfo = qLookup[r.codeQuestion];
+              var qLbl = qInfo ? qInfo.label : r.codeQuestion;
+              var valLbl = (qInfo && qInfo.options && qInfo.options[r.valeurReponse]) ? qInfo.options[r.valeurReponse] : r.valeurReponse;
               return '<div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle flex justify-between gap-md">' +
-                '<span class="text-label-md text-primary-navy">' + esc(r.codeQuestion) + '</span>' +
-                '<span class="text-body-md text-light-on-surface">' + esc(r.valeurReponse) + '</span>' +
+                '<span class="text-label-md text-primary-navy">' + esc(qLbl) + '</span>' +
+                '<span class="text-body-md text-light-on-surface text-right">' + esc(valLbl) + '</span>' +
               '</div>';
             }).join('');
+          }
+
+          var pieces = Array.isArray(d.piecesJointes) ? d.piecesJointes : [];
+          var attList = $('attachments-list');
+          var attEmpty = $('attachments-empty');
+          var attCount = $('attachments-count');
+          if (attCount) attCount.textContent = String(pieces.length);
+          if (attEmpty) attEmpty.hidden = pieces.length > 0;
+          if (attList) {
+            attList.innerHTML = pieces.map(function (pj) {
+              return '<figure class="rounded-DEFAULT border border-border-subtle bg-light-surface-variant overflow-hidden">' +
+                '<div class="aspect-video bg-main-background flex items-center justify-center"><img data-cit-pj="' + pj.id + '" alt="' + esc(pj.description || pj.nomFichier) + '" class="w-full h-full object-cover" hidden></div>' +
+                '<figcaption class="p-sm flex items-center justify-between gap-xs text-caption">' +
+                  '<span class="text-primary-navy truncate">' + esc(pj.description || pj.nomFichier) + '</span>' +
+                  '<span class="font-stat text-light-outline shrink-0">' + esc(fmtDate(pj.dateAjout)) + '</span>' +
+                '</figcaption>' +
+              '</figure>';
+            }).join('');
+            fetchAttachmentDataUrls(pieces).then(function (urlMap) {
+              pieces.forEach(function (pj) {
+                var img = attList.querySelector('[data-cit-pj="' + pj.id + '"]');
+                if (img && urlMap[pj.id]) { img.src = urlMap[pj.id]; img.hidden = false; }
+              });
+            });
           }
 
           var cList = $('comments-list');
@@ -2160,13 +3134,87 @@
 
           var canContest = s.statut === 'RESOLU';
           if (btnContest) btnContest.hidden = !canContest;
-          if (btnConfirm) btnConfirm.hidden = !canContest;
+          if (btnConfirm) {
+            btnConfirm.hidden = !canContest;
+            btnConfirm.disabled = Boolean(d.hasConfirmed);
+          }
           var conts = Array.isArray(d.contestations) ? d.contestations : [];
           if ($('citizen-contestation-pending-notice')) {
             $('citizen-contestation-pending-notice').hidden = !conts.some(function (c) { return c.statutContestation === 'EN_ATTENTE'; });
           }
         })
         .catch(function (err) { showToast(err.message || 'Erreur chargement dossier', true); });
+    }
+
+    if (btnAddPhotos && photoPanel) {
+      btnAddPhotos.addEventListener('click', function () {
+        photoPanel.hidden = !photoPanel.hidden;
+        if (photoConfirmStep) photoConfirmStep.hidden = true;
+      });
+    }
+    if (photoCancelBtn && photoPanel) {
+      photoCancelBtn.addEventListener('click', function () {
+        pendingUploads = [];
+        renderPendingUploads();
+        photoPanel.hidden = true;
+      });
+    }
+    if (photoInput) {
+      photoInput.addEventListener('change', function () {
+        if ($('photo-update-error')) $('photo-update-error').hidden = true;
+        var files = Array.prototype.slice.call(photoInput.files || [], 0, 3);
+        Promise.all(files.map(readImageFileAsBase64))
+          .then(function (items) {
+            pendingUploads = pendingUploads.concat(items).slice(0, 3);
+            renderPendingUploads();
+          })
+          .catch(function (err) {
+            if ($('photo-update-error-text')) $('photo-update-error-text').textContent = (err && err.message) || 'Erreur image';
+            if ($('photo-update-error')) $('photo-update-error').hidden = false;
+          });
+        photoInput.value = '';
+      });
+    }
+    if (photoPrepareBtn && photoConfirmStep) {
+      photoPrepareBtn.addEventListener('click', function () {
+        if (!pendingUploads.length) return;
+        if ($('photo-update-confirm-summary')) {
+          $('photo-update-confirm-summary').textContent = pendingUploads.length + ' photo(s) prête(s) à être ajoutée(s) au signalement.';
+        }
+        photoConfirmStep.hidden = false;
+      });
+    }
+    if (photoBackBtn && photoConfirmStep) {
+      photoBackBtn.addEventListener('click', function () { photoConfirmStep.hidden = true; });
+    }
+    if (photoSubmitBtn) {
+      photoSubmitBtn.addEventListener('click', function () {
+        if (!currentSignalement || !pendingUploads.length) return;
+        photoSubmitBtn.disabled = true;
+        pendingUploads.reduce(function (chain, ph) {
+          return chain.then(function () {
+            return window.civitrack.call('piecesJointes.upload', {
+              idSignalement: currentSignalement.id,
+              categoriePieceJointe: 'AVANT_INTERVENTION',
+              nomFichier: ph.nomFichier,
+              contentType: ph.contentType,
+              base64Data: ph.base64Data,
+              description: 'Photo ajoutée par le citoyen'
+            });
+          });
+        }, Promise.resolve()).then(function () {
+          pendingUploads = [];
+          renderPendingUploads();
+          if (photoConfirmStep) photoConfirmStep.hidden = true;
+          if (photoPanel) photoPanel.hidden = true;
+          showToast('Photos enregistrées sur le dossier.');
+          load(currentSignalement.id);
+        }).catch(function (err) {
+          showToast((err && err.message) || 'Erreur envoi photos', true);
+        }).finally(function () {
+          photoSubmitBtn.disabled = false;
+        });
+      });
     }
 
     if (commentForm) {
@@ -2186,19 +3234,42 @@
     }
 
     if (btnContest) {
-      btnContest.addEventListener('click', function () {
-        openDlg('dialog-contest-resolution');
-      });
+      btnContest.addEventListener('click', function () { openDlg('dialog-contest-resolution'); });
     }
     if (btnConfirm) {
       btnConfirm.addEventListener('click', function () {
+        if ($('dialog-confirm-resolution')) openDlg('dialog-confirm-resolution');
+        else if (currentSignalement) {
+          window.civitrack.call('signalements.confirmer', { idSignalement: currentSignalement.id, commentaire: 'Problème toujours constaté' })
+            .then(function () { showToast('Confirmation enregistrée.'); load(currentSignalement.id); })
+            .catch(function (err) { showToast(err.message || 'Erreur confirmation', true); });
+        }
+      });
+    }
+    if (confirmSubmitBtn) {
+      confirmSubmitBtn.addEventListener('click', function () {
         if (!currentSignalement) return;
-        window.civitrack.call('signalements.confirmer', { idSignalement: currentSignalement.id, commentaire: 'Résolution confirmée' })
+        window.civitrack.call('signalements.confirmer', { idSignalement: currentSignalement.id, commentaire: 'Problème toujours présent confirmé par le citoyen' })
           .then(function () {
-            showToast('Résolution confirmée.');
+            closeDlg('dialog-confirm-resolution');
+            showToast('Confirmation enregistrée.');
             load(currentSignalement.id);
           })
           .catch(function (err) { showToast(err.message || 'Erreur confirmation', true); });
+      });
+    }
+    [confirmCloseBtn, confirmCancelBtn].forEach(function (b) {
+      if (b) b.addEventListener('click', function () { closeDlg('dialog-confirm-resolution'); });
+    });
+    [contestCloseBtn, contestCancelBtn].forEach(function (b) {
+      if (b) b.addEventListener('click', function () { closeDlg('dialog-contest-resolution'); });
+    });
+    if (modalBackdrop) {
+      modalBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === modalBackdrop) {
+          closeDlg('dialog-confirm-resolution');
+          closeDlg('dialog-contest-resolution');
+        }
       });
     }
     if (contestForm) {
@@ -2206,11 +3277,12 @@
         ev.preventDefault();
         if (!currentSignalement) return;
         var reasonEl = contestForm.querySelector('#contest-reason');
-        var detailEl = contestForm.querySelector('textarea');
+        var detailEl = contestForm.querySelector('#contest-explanation') || contestForm.querySelector('textarea');
         var motif = ((reasonEl ? reasonEl.value : '') + ' — ' + (detailEl ? detailEl.value.trim() : '')).trim();
         window.civitrack.call('contestations.create', { idSignalement: currentSignalement.id, motif: motif })
           .then(function () {
             closeDlg('dialog-contest-resolution');
+            contestForm.reset();
             showToast('Contestation soumise à l\'administration.');
             load(currentSignalement.id);
           })
@@ -2233,12 +3305,19 @@
     var searchEl = cloneClean($('filter-search'));
     var statusEl = cloneClean($('filter-status'));
     var catEl = cloneClean($('filter-category'));
+    var periodEl = cloneClean($('filter-period'));
     var clearBtn = cloneClean($('clear-filters-btn'));
     var tbody = $('queue-table-body');
     var mobileEl = $('queue-mobile-cards');
     var emptyEl = $('queue-empty-state');
     var countLbl = $('queue-count-label');
+    var intListEl = $('agent-interventions-list');
+    var statusBarsEl = $('agent-status-bars');
+    var statusSubEl = $('agent-status-subtitle');
+    var timelineEl = $('agent-activity-timeline');
     var reports = [];
+    var ints = [];
+    var serviceName = '';
 
     if (catEl) {
       catEl.innerHTML = '<option value="">Toutes catégories</option>' + Object.keys(TYPE_LABELS).map(function (k) {
@@ -2247,19 +3326,29 @@
     }
     if (statusEl) {
       statusEl.innerHTML = '<option value="">Tous statuts</option>' +
-        ['AFFECTE_AU_SERVICE_COMPETENT', 'INTERVENTION_PROGRAMMEE', 'EN_COURS_INTERVENTION', 'RESOLU'].map(function (k) {
+        ['AFFECTE_AU_SERVICE_COMPETENT', 'INTERVENTION_PROGRAMMEE', 'EN_COURS_INTERVENTION', 'RESOLU', 'REJETE'].map(function (k) {
           return '<option value="' + k + '">' + esc(statusMeta(k).shortLabel) + '</option>';
         }).join('');
+    }
+
+    function matchesPeriod(dateStr, pVal) {
+      if (!pVal || !dateStr) return true;
+      var t = new Date(dateStr).getTime();
+      if (isNaN(t)) return true;
+      var days = pVal === 'today' ? 1 : pVal === '7d' ? 7 : pVal === '30d' ? 30 : 365;
+      return t >= Date.now() - days * 86400000;
     }
 
     function render() {
       var q = ((searchEl && searchEl.value) || '').trim().toLowerCase();
       var st = statusEl ? statusEl.value : '';
       var cat = catEl ? catEl.value : '';
+      var per = periodEl ? periodEl.value : '';
       var list = reports.filter(function (r) {
-        if (q && ((r.reference || '') + ' ' + (r.titre || '') + ' ' + (r.adresse || '')).toLowerCase().indexOf(q) < 0) return false;
+        if (q && ((r.reference || '') + ' ' + (r.titre || '') + ' ' + (r.adresse || '') + ' ' + typeLabel(r.typeProbleme)).toLowerCase().indexOf(q) < 0) return false;
         if (st && r.statut !== st) return false;
         if (cat && r.typeProbleme !== cat) return false;
+        if (per && !matchesPeriod(r.dateCreation, per)) return false;
         return true;
       });
       if (countLbl) countLbl.textContent = list.length + ' dossier(s)';
@@ -2289,27 +3378,97 @@
       });
     }
 
+    function renderSidePanels() {
+      var repMap = {};
+      reports.forEach(function (r) { repMap[r.id] = r; });
+
+      if (intListEl) {
+        intListEl.innerHTML = ints.length ? ints.slice(0, 4).map(function (i) {
+          var rep = repMap[i.idSignalement];
+          var iMeta = intStatusMeta(i.statut);
+          return '<article class="p-lg rounded-md border border-border-subtle bg-surface space-y-md">' +
+            '<div class="flex flex-wrap items-center justify-between gap-sm">' +
+              '<span class="font-stat text-label-md text-primary-navy bg-light-surface-variant px-sm py-xs rounded-sm border border-border-subtle tabular-nums">' + esc((rep && rep.reference) || ('INT-' + i.id)) + '</span>' +
+              '<span class="font-stat text-caption text-light-on-surface-variant tabular-nums">' + esc(fmtDateTime(i.datePlanifiee)) + '</span>' +
+            '</div>' +
+            '<div class="space-y-xs">' +
+              '<h4 class="text-card-title text-primary-navy">' + esc((rep && rep.titre) || ('Intervention #' + i.id)) + '</h4>' +
+              '<div class="flex flex-wrap items-center gap-sm pt-xs">' + renderBadge(iMeta, true) + (rep ? renderBadge(statusMeta(rep.statut), true) : '') + '</div>' +
+            '</div>' +
+            '<div class="flex justify-end pt-xs">' +
+              '<button type="button" data-agt-int="' + i.id + '" data-agt-int-sig="' + (i.idSignalement || '') + '" class="min-h-[40px] inline-flex items-center gap-xs px-md rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover text-label-md">Consulter l\'intervention</button>' +
+            '</div>' +
+          '</article>';
+        }).join('') : '<p class="text-body-md text-light-on-surface-variant py-md">Aucune intervention enregistrée pour votre service.</p>';
+
+        intListEl.querySelectorAll('[data-agt-int]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            window.civitrack.navigate('/agent/interventions/detail', {
+              idIntervention: Number(this.getAttribute('data-agt-int')),
+              idSignalement: Number(this.getAttribute('data-agt-int-sig')) || undefined
+            });
+          });
+        });
+      }
+
+      if (statusSubEl) statusSubEl.textContent = (serviceName ? 'Service ' + serviceName + ' — ' : '') + reports.length + ' dossier(s)';
+      if (statusBarsEl) {
+        var keys = ['AFFECTE_AU_SERVICE_COMPETENT', 'INTERVENTION_PROGRAMMEE', 'EN_COURS_INTERVENTION', 'RESOLU', 'REJETE'];
+        statusBarsEl.innerHTML = keys.map(function (k) {
+          var cnt = reports.filter(function (r) { return r.statut === k; }).length;
+          var pct = reports.length ? Math.round((cnt / reports.length) * 100) : 0;
+          var meta = statusMeta(k);
+          return '<div class="space-y-xs">' +
+            '<div class="flex items-center justify-between gap-sm"><span class="text-label-md text-primary-navy">' + esc(meta.shortLabel) + '</span><span class="font-stat text-label-md text-primary-navy tabular-nums">' + cnt + '</span></div>' +
+            '<div class="h-3 w-full rounded-full bg-light-surface-variant border border-border-subtle overflow-hidden"><div class="h-full rounded-full bg-primary-blue" style="width:' + pct + '%"></div></div>' +
+          '</div>';
+        }).join('');
+      }
+
+      if (timelineEl) {
+        timelineEl.innerHTML = reports.length ? reports.slice(0, 5).map(function (r) {
+          return '<li class="relative space-y-xs">' +
+            '<span class="absolute -left-[25px] top-1 w-3.5 h-3.5 rounded-full bg-primary-blue border-2 border-surface"></span>' +
+            '<div class="flex flex-wrap items-center justify-between gap-xs">' +
+              '<span class="font-stat text-label-md text-primary-navy tabular-nums">' + esc(r.reference) + '</span>' +
+              '<span class="font-stat text-caption text-light-on-surface-variant tabular-nums">' + esc(fmtDateTime(r.dateCreation)) + '</span>' +
+            '</div>' +
+            '<p class="text-body-md text-light-on-surface">' + esc(r.titre) + '</p>' +
+            '<span class="inline-block text-caption text-primary-blue">Statut : ' + esc(statusMeta(r.statut).shortLabel) + '</span>' +
+          '</li>';
+        }).join('') : '<li class="text-caption text-light-on-surface-variant">Aucune activité récente enregistrée.</li>';
+      }
+    }
+
     Promise.all([
       window.civitrack.call('agent.stats', {}),
-      window.civitrack.call('signalements.service', {})
+      window.civitrack.call('signalements.service', {}),
+      window.civitrack.call('interventions.service', {}),
+      window.civitrack.call('auth.me', {}).catch(function () { return null; })
     ]).then(function (arr) {
       var stats = arr[0] || {};
       reports = Array.isArray(arr[1]) ? arr[1] : [];
+      ints = Array.isArray(arr[2]) ? arr[2] : [];
+      serviceName = (arr[3] && arr[3].serviceNom) || stats.serviceNom || '';
+      if (serviceName && $('agent-service-badge')) $('agent-service-badge').textContent = 'Service : ' + serviceName;
+      if (serviceName && $('agent-scope-badge')) $('agent-scope-badge').textContent = 'Périmètre exclusif : ' + serviceName;
+
       var cards = document.querySelectorAll('section[aria-labelledby="kpi-overview-heading"] article[data-component-id="card-statistic"]');
       var vals = [
         stats.totalSignalements != null ? stats.totalSignalements : reports.length,
-        stats.interventionsPlanifiees || 0,
-        stats.interventionsEnCours || 0,
-        stats.interventionsTerminees || 0
+        reports.filter(function (r) { return r.statut === 'AFFECTE_AU_SERVICE_COMPETENT'; }).length,
+        stats.interventionsEnCours != null ? stats.interventionsEnCours : ints.filter(function (i) { return i.statut === 'EN_COURS'; }).length,
+        stats.interventionsTerminees != null ? stats.interventionsTerminees : ints.filter(function (i) { return i.statut === 'TERMINEE'; }).length
       ];
       for (var i = 0; i < cards.length && i < 4; i++) {
         var st = cards[i].querySelector('[data-design-text-token="stat-lg"]');
         if (st) st.textContent = String(vals[i]);
       }
       render();
+      renderSidePanels();
     }).catch(function (err) { showToast(err.message || 'Erreur chargement tableau de bord agent', true); });
 
-    [searchEl, statusEl, catEl].forEach(function (el) {
+    [searchEl, statusEl, catEl, periodEl].forEach(function (el) {
       if (el) el.addEventListener('change', render);
     });
     if (searchEl) searchEl.addEventListener('input', render);
@@ -2317,6 +3476,7 @@
       if (searchEl) searchEl.value = '';
       if (statusEl) statusEl.value = '';
       if (catEl) catEl.value = '';
+      if (periodEl) periodEl.value = '';
       render();
     });
   };
@@ -2388,6 +3548,9 @@
     ]).then(function (arr) {
       reports = Array.isArray(arr[0]) ? arr[0] : [];
       var stats = arr[1] || {};
+      if ($('agent-service-badge') && stats.service && stats.service.nom) {
+        $('agent-service-badge').textContent = 'Service : ' + stats.service.nom;
+      }
       var cards = document.querySelectorAll('section[aria-labelledby="kpi-service-reports-heading"] article[data-component-id="card-statistic"]');
       var vals = [
         reports.length,
@@ -2552,7 +3715,7 @@
     var serviceReports = [];
     var currentDetail = null;
     var agentStats = null;
-    var sessionPhotos = { before: [], after: [] };
+    var photoDataCache = {};
 
     function renderPhotos() {
       var beforeGrid = $('before-photos-grid');
@@ -2560,23 +3723,27 @@
       var afterEmpty = $('after-photos-empty');
       var beforeCount = $('before-photos-count');
       var afterCount = $('after-photos-count');
-      var bList = sessionPhotos.before;
-      var aList = sessionPhotos.after;
+      var allPieces = currentDetail && Array.isArray(currentDetail.piecesJointes) ? currentDetail.piecesJointes : [];
+      var bList = allPieces.filter(function (p) { return p.categoriePieceJointe !== 'APRES_INTERVENTION'; });
+      var aList = allPieces.filter(function (p) { return p.categoriePieceJointe === 'APRES_INTERVENTION'; });
       if (beforeCount) beforeCount.textContent = bList.length + (bList.length > 1 ? ' photos' : ' photo');
       if (afterCount) afterCount.textContent = aList.length + (aList.length > 1 ? ' photos' : ' photo');
 
       function cardHtml(p, label, cls) {
+        var cap = p.description || p.nomFichier || 'Photo';
+        var src = photoDataCache[p.id] || '';
         return '<figure class="rounded-DEFAULT border border-border-subtle bg-light-surface-variant overflow-hidden flex flex-col">' +
-          '<div class="w-full aspect-video bg-main-background flex flex-col items-center justify-center gap-xs text-light-on-surface-variant p-md">' +
-            '<span class="material-symbols-outlined text-3xl text-primary-blue" aria-hidden="true">photo_camera</span>' +
-            '<span class="text-caption">' + esc(p.caption) + '</span>' +
-          '</div>' +
+          '<button type="button" data-open-lightbox="' + p.id + '" class="w-full aspect-video bg-main-background flex items-center justify-center overflow-hidden">' +
+            (src
+              ? '<img src="' + esc(src) + '" alt="' + esc(cap) + '" class="w-full h-full object-cover">'
+              : '<span class="material-symbols-outlined text-3xl text-primary-blue" aria-hidden="true">photo_camera</span>') +
+          '</button>' +
           '<figcaption class="p-md space-y-xs">' +
             '<div class="flex items-center justify-between gap-xs">' +
               '<span class="px-sm py-xs rounded-full text-label-md ' + cls + '">' + esc(label) + '</span>' +
-              '<span class="font-stat text-caption text-light-on-surface-variant tabular-nums">' + esc(p.time) + '</span>' +
+              '<span class="font-stat text-caption text-light-on-surface-variant tabular-nums">' + esc(fmtDateTime(p.dateAjout)) + '</span>' +
             '</div>' +
-            '<p class="text-body-md text-primary-navy">' + esc(p.caption) + '</p>' +
+            '<p class="text-body-md text-primary-navy">' + esc(cap) + '</p>' +
           '</figcaption>' +
         '</figure>';
       }
@@ -2596,6 +3763,27 @@
           afterGrid.hidden = false;
           afterGrid.innerHTML = aList.map(function (p) { return cardHtml(p, 'Après intervention', 'bg-light-tertiary-container text-teal-dark'); }).join('');
         }
+      }
+      document.querySelectorAll('[data-open-lightbox]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var pjId = Number(this.getAttribute('data-open-lightbox'));
+          var pj = allPieces.find(function (x) { return x.id === pjId; });
+          if (!pj) return;
+          if ($('lightbox-img')) $('lightbox-img').src = photoDataCache[pjId] || '';
+          if ($('lightbox-type-badge')) $('lightbox-type-badge').textContent = pj.categoriePieceJointe === 'APRES_INTERVENTION' ? 'Après intervention' : 'Avant intervention';
+          if ($('lightbox-title')) $('lightbox-title').textContent = pj.nomFichier || 'Photo';
+          if ($('lightbox-caption')) $('lightbox-caption').textContent = pj.description || '';
+          openDlg('dialog-photo-preview');
+        });
+      });
+
+      var missing = allPieces.filter(function (p) { return !photoDataCache[p.id]; });
+      if (missing.length) {
+        fetchAttachmentDataUrls(missing).then(function (map) {
+          var updated = false;
+          Object.keys(map).forEach(function (k) { photoDataCache[k] = map[k]; updated = true; });
+          if (updated) renderPhotos();
+        });
       }
     }
 
@@ -2647,7 +3835,7 @@
         entries = hist.map(function (h) {
           return {
             title: (h.ancienStatut || '—') + ' → ' + (h.nouveauStatut || '—'),
-            dt: fmtDateTime(h.dateChangement),
+            dt: fmtDateTime(h.dateModification),
             actor: h.nomUtilisateur || 'Suivi municipal',
             note: h.commentaire || 'Transition enregistrée'
           };
@@ -2841,20 +4029,50 @@
       });
     }
     if (openPhotoBtn) {
-      openPhotoBtn.addEventListener('click', function () { openDlg('dialog-add-photo'); });
+      openPhotoBtn.addEventListener('click', function () {
+        if (!currentInt) {
+          showToast('Programmez ou ouvrez d\'abord une intervention avant de joindre une photo.', true);
+          return;
+        }
+        openDlg('dialog-add-photo');
+      });
     }
     if (formPhoto) {
       formPhoto.addEventListener('submit', function (ev) {
         ev.preventDefault();
+        if (!currentInt) {
+          showToast('Aucune intervention active sélectionnée.', true);
+          return;
+        }
+        var fileEl = $('new-photo-file');
+        var file = fileEl && fileEl.files && fileEl.files[0];
+        if (!file) {
+          showToast('Veuillez sélectionner un fichier image.', true);
+          return;
+        }
         var tp = $('new-photo-type') ? $('new-photo-type').value : 'after';
         var cap = ($('new-photo-caption') && $('new-photo-caption').value || '').trim();
-        if (!cap) return;
-        var item = { caption: cap, time: fmtDateTime(new Date().toISOString()) };
-        if (tp === 'before') sessionPhotos.before.push(item);
-        else sessionPhotos.after.push(item);
-        closeDlg('dialog-add-photo');
-        renderPhotos();
-        showToast('Aperçu photo ajouté à cette session.');
+        readImageFileAsBase64(file)
+          .then(function (img) {
+            return window.civitrack.call('piecesJointes.upload', {
+              idSignalement: currentInt.idSignalement,
+              idIntervention: currentInt.id,
+              categoriePieceJointe: tp === 'before' ? 'AVANT_INTERVENTION' : 'APRES_INTERVENTION',
+              nomFichier: img.nomFichier,
+              contentType: img.contentType,
+              base64Data: img.base64Data,
+              description: cap || img.nomFichier
+            });
+          })
+          .then(function () {
+            formPhoto.reset();
+            closeDlg('dialog-add-photo');
+            showToast('Photo enregistrée sur le dossier.');
+            load();
+          })
+          .catch(function (err) {
+            showToast((err && err.message) || 'Erreur lors de l\'envoi de la photo', true);
+          });
       });
     }
 
@@ -2869,9 +4087,9 @@
         window.civitrack.call('interventions.programmer', {
           idSignalement: sigId,
           dateProgrammation: toIsoDateTime($('prog-date') ? $('prog-date').value : '', $('prog-time') ? $('prog-time').value : ''),
-          dureeEstimee: 60,
-          nomEquipe: 'Équipe d\'intervention',
-          observation: ''
+          dureeEstimee: Number(($('prog-duree') && $('prog-duree').value) || 60),
+          nomEquipe: ($('prog-equipe') && $('prog-equipe').value.trim()) || 'Équipe d\'intervention',
+          observation: ($('prog-observation') && $('prog-observation').value.trim()) || ''
         }).then(function (created) {
           currentIntId = created.id;
           currentSigId = created.idSignalement;
@@ -2979,26 +4197,80 @@
 
   /* --- AGENT: SERVICE STATS --- */
   HANDLERS.civitrack_statistiques_du_service_agent = function () {
-    Promise.all([
-      window.civitrack.call('agent.stats', {}),
-      window.civitrack.call('signalements.service', {}),
-      window.civitrack.call('interventions.service', {})
-    ]).then(function (arr) {
-      var stats = arr[0] || {};
-      var reports = Array.isArray(arr[1]) ? arr[1] : [];
-      var ints = Array.isArray(arr[2]) ? arr[2] : [];
-      if ($('stats-content-wrap')) $('stats-content-wrap').hidden = false;
-      if ($('stats-empty-state')) $('stats-empty-state').hidden = true;
+    var periodEl = cloneClean($('stats-period'));
+    var catEl = cloneClean($('stats-category'));
+    var resetBtn = cloneClean($('stats-reset-btn'));
+    var emptyResetBtn = cloneClean($('empty-reset-btn'));
+    var allReports = [];
+    var allInts = [];
+    var serviceName = '';
+
+    if (catEl) {
+      catEl.innerHTML = '<option value="all">Toutes les catégories</option>' + Object.keys(TYPE_LABELS).map(function (k) {
+        return '<option value="' + k + '">' + esc(TYPE_LABELS[k]) + '</option>';
+      }).join('');
+    }
+
+    function periodCutoff(code) {
+      var days = code === '3m' ? 90 : code === '6m' ? 180 : code === '12m' ? 365 : 30;
+      return Date.now() - days * 86400000;
+    }
+
+    function isDelayed(i) {
+      return i && i.datePlanifiee && i.dateDebutReel && new Date(i.dateDebutReel).getTime() > new Date(i.datePlanifiee).getTime();
+    }
+
+    function render() {
+      var periodVal = periodEl ? periodEl.value : '12m';
+      var catVal = catEl ? catEl.value : 'all';
+      var cutoff = periodCutoff(periodVal);
+      var reportMap = {};
+      allReports.forEach(function (r) { reportMap[r.id] = r; });
+
+      var reports = allReports.filter(function (r) {
+        var t = r.dateCreation ? new Date(r.dateCreation).getTime() : Date.now();
+        if (!isNaN(t) && t < cutoff) return false;
+        if (catVal && catVal !== 'all' && r.typeProbleme !== catVal) return false;
+        return true;
+      });
+      var ints = allInts.filter(function (i) {
+        var dStr = i.datePlanifiee || i.dateDebutReel || i.dateFinReelle;
+        var t = dStr ? new Date(dStr).getTime() : Date.now();
+        if (!isNaN(t) && t < cutoff) return false;
+        if (catVal && catVal !== 'all') {
+          var rep = reportMap[i.idSignalement];
+          if (!rep || rep.typeProbleme !== catVal) return false;
+        }
+        return true;
+      });
+
+      var isEmpty = reports.length === 0 && ints.length === 0;
+      if ($('stats-content-wrap')) $('stats-content-wrap').hidden = isEmpty;
+      if ($('stats-empty-state')) $('stats-empty-state').hidden = !isEmpty;
+
+      var resolvedCount = reports.filter(function (r) { return r.statut === 'RESOLU'; }).length;
+      var completedCount = ints.filter(function (i) { return i.statut === 'TERMINEE'; }).length;
+      var delayedList = ints.filter(isDelayed);
+
       if ($('kpi-total-reports')) $('kpi-total-reports').textContent = String(reports.length);
-      if ($('kpi-resolved-reports')) $('kpi-resolved-reports').textContent = String(reports.filter(function (r) { return r.statut === 'RESOLU'; }).length);
+      if ($('kpi-resolved-reports')) $('kpi-resolved-reports').textContent = String(resolvedCount);
+      if ($('kpi-status-context')) $('kpi-status-context').textContent = 'Résolus (RESOLU) sur ' + reports.length;
       if ($('kpi-total-interventions')) $('kpi-total-interventions').textContent = String(ints.length);
-      if ($('kpi-completed-interventions')) $('kpi-completed-interventions').textContent = String(stats.interventionsTerminees || 0);
-      if ($('kpi-delayed-interventions')) $('kpi-delayed-interventions').textContent = String(ints.filter(function (i) { return i.statut === 'REPORTEE'; }).length);
-      if ($('chart-reports-total')) $('chart-reports-total').textContent = reports.length + ' signalements';
-      if ($('chart-interventions-total')) $('chart-interventions-total').textContent = ints.length + ' interventions';
+      if ($('kpi-completed-interventions')) $('kpi-completed-interventions').textContent = String(completedCount);
+      if ($('kpi-delayed-interventions')) $('kpi-delayed-interventions').textContent = String(delayedList.length);
+      if ($('detail-completed-count')) $('detail-completed-count').textContent = String(completedCount);
+      if ($('detail-delayed-count')) $('detail-delayed-count').textContent = String(delayedList.length);
+      if ($('chart-reports-total')) $('chart-reports-total').textContent = 'Total : ' + reports.length;
+      if ($('chart-interventions-total')) $('chart-interventions-total').textContent = 'Total : ' + ints.length;
+
+      if ($('stats-scope-summary')) {
+        var pLbl = periodEl && periodEl.selectedOptions && periodEl.selectedOptions[0] ? periodEl.selectedOptions[0].textContent : periodVal;
+        var cLbl = catVal === 'all' ? 'Toutes les catégories' : typeLabel(catVal);
+        $('stats-scope-summary').textContent = 'Périmètre : ' + (serviceName || 'Votre service') + ' • ' + pLbl + ' • ' + cLbl;
+      }
 
       if ($('chart-reports-bars')) {
-        var rKeys = ['AFFECTE_AU_SERVICE_COMPETENT', 'INTERVENTION_PROGRAMMEE', 'EN_COURS_INTERVENTION', 'RESOLU'];
+        var rKeys = ['AFFECTE_AU_SERVICE_COMPETENT', 'INTERVENTION_PROGRAMMEE', 'EN_COURS_INTERVENTION', 'RESOLU', 'REJETE'];
         $('chart-reports-bars').innerHTML = rKeys.map(function (k) {
           var cnt = reports.filter(function (r) { return r.statut === k; }).length;
           var pct = reports.length ? Math.round((cnt / reports.length) * 100) : 0;
@@ -3013,27 +4285,188 @@
           return '<div class="space-y-xs"><div class="flex justify-between text-caption"><span>' + esc(intStatusMeta(k).label) + '</span><span class="font-stat">' + cnt + ' (' + pct + '%)</span></div><div class="h-2 rounded-full bg-light-surface-variant overflow-hidden"><div class="h-full bg-secondary-teal" style="width:' + pct + '%"></div></div></div>';
         }).join('');
       }
+
+      var trendsGrid = $('chart-trends-grid');
+      if (trendsGrid) {
+        var buckets = {};
+        reports.forEach(function (r) {
+          var key = (r.dateCreation || '').slice(0, 7) || 'N/A';
+          if (!buckets[key]) buckets[key] = { rep: 0, intv: 0 };
+          buckets[key].rep += 1;
+        });
+        ints.forEach(function (i) {
+          var key = ((i.datePlanifiee || i.dateDebutReel || '')).slice(0, 7) || 'N/A';
+          if (!buckets[key]) buckets[key] = { rep: 0, intv: 0 };
+          buckets[key].intv += 1;
+        });
+        var keys = Object.keys(buckets).sort().slice(-6);
+        if (!keys.length) {
+          trendsGrid.className = 'py-md text-caption text-light-on-surface-variant';
+          trendsGrid.innerHTML = 'Aucune donnée mensuelle sur cette période.';
+        } else {
+          var maxVal = Math.max.apply(null, keys.map(function (k) { return Math.max(buckets[k].rep, buckets[k].intv, 1); }));
+          trendsGrid.className = 'grid grid-cols-' + Math.min(keys.length, 6) + ' gap-md items-end min-h-[200px] pt-lg pb-sm border-b border-border-subtle';
+          trendsGrid.innerHTML = keys.map(function (k) {
+            var b = buckets[k];
+            var hRep = Math.max(8, Math.round((b.rep / maxVal) * 140));
+            var hInt = Math.max(8, Math.round((b.intv / maxVal) * 140));
+            return '<div role="listitem" class="flex flex-col items-center gap-xs">' +
+              '<div class="flex items-end gap-xs h-36">' +
+                '<div class="w-5 rounded-t-sm bg-primary-blue" style="height:' + hRep + 'px" title="Signalements : ' + b.rep + '"></div>' +
+                '<div class="w-5 rounded-t-sm bg-secondary-teal" style="height:' + hInt + 'px" title="Interventions : ' + b.intv + '"></div>' +
+              '</div>' +
+              '<span class="font-stat text-caption text-primary-navy">' + esc(k) + '</span>' +
+              '<span class="font-stat text-caption text-light-outline">' + b.rep + ' / ' + b.intv + '</span>' +
+            '</div>';
+          }).join('');
+        }
+        if ($('chart-trends-summary')) {
+          $('chart-trends-summary').textContent = reports.length + ' signalement(s) et ' + ints.length + ' intervention(s) recensés sur la période.';
+        }
+      }
+
+      var rows = ints.slice(0, 12);
+      if ($('delays-table-body')) {
+        $('delays-table-body').innerHTML = rows.length ? rows.map(function (i) {
+          var rep = reportMap[i.idSignalement];
+          var delayed = isDelayed(i);
+          return '<tr class="hover:bg-light-surface-variant/60">' +
+            '<td class="px-lg py-md font-stat text-label-md text-primary-navy">INT-' + i.id + '</td>' +
+            '<td class="px-lg py-md text-body-md">' + esc(rep ? typeLabel(rep.typeProbleme) : '—') + '</td>' +
+            '<td class="px-lg py-md font-stat text-caption">' + esc(fmtDateTime(i.datePlanifiee)) + '</td>' +
+            '<td class="px-lg py-md font-stat text-caption">' + esc(i.dateDebutReel ? fmtDateTime(i.dateDebutReel) : '—') + '</td>' +
+            '<td class="px-lg py-md">' + renderBadge(intStatusMeta(i.statut), true) + '</td>' +
+            '<td class="px-lg py-md text-caption ' + (delayed ? 'text-status-in-progress font-medium' : 'text-status-resolved') + '">' + (delayed ? 'Démarrage après horaire planifié' : 'Conforme au planning') + '</td>' +
+          '</tr>';
+        }).join('') : '<tr><td colspan="6" class="px-lg py-lg text-center text-caption text-light-on-surface-variant">Aucune intervention enregistrée sur cette période.</td></tr>';
+      }
+      if ($('delays-mobile-cards')) {
+        $('delays-mobile-cards').innerHTML = rows.length ? rows.map(function (i) {
+          var rep = reportMap[i.idSignalement];
+          var delayed = isDelayed(i);
+          return '<div class="p-lg space-y-xs"><div class="flex justify-between items-center"><span class="font-stat text-label-md text-primary-navy">INT-' + i.id + '</span>' + renderBadge(intStatusMeta(i.statut), true) + '</div><p class="text-caption text-light-on-surface-variant">' + esc(rep ? typeLabel(rep.typeProbleme) : 'Intervention') + ' • Planifié : ' + esc(fmtDateTime(i.datePlanifiee)) + '</p><p class="text-caption ' + (delayed ? 'text-status-in-progress' : 'text-status-resolved') + '">' + (delayed ? 'Démarrage retardé' : 'Conforme') + '</p></div>';
+        }).join('') : '<p class="p-lg text-center text-caption text-light-on-surface-variant">Aucune intervention sur cette période.</p>';
+      }
+    }
+
+    if (periodEl) { periodEl.value = '12m'; periodEl.addEventListener('change', render); }
+    if (catEl) catEl.addEventListener('change', render);
+    function resetFilters() {
+      if (periodEl) periodEl.value = '12m';
+      if (catEl) catEl.value = 'all';
+      render();
+    }
+    if (resetBtn) resetBtn.addEventListener('click', resetFilters);
+    if (emptyResetBtn) emptyResetBtn.addEventListener('click', resetFilters);
+
+    Promise.all([
+      window.civitrack.call('agent.stats', {}),
+      window.civitrack.call('signalements.service', {}),
+      window.civitrack.call('interventions.service', {}),
+      window.civitrack.call('auth.me', {}).catch(function () { return null; })
+    ]).then(function (arr) {
+      allReports = Array.isArray(arr[1]) ? arr[1] : [];
+      allInts = Array.isArray(arr[2]) ? arr[2] : [];
+      serviceName = (arr[3] && arr[3].serviceNom) || (arr[0] && arr[0].serviceNom) || '';
+      if (serviceName && $('agent-service-badge')) $('agent-service-badge').textContent = 'Service : ' + serviceName;
+      render();
     }).catch(function (err) { showToast(err.message || 'Erreur chargement statistiques service', true); });
   };
 
   /* --- ADMIN: DASHBOARD D1 --- */
   HANDLERS.civitrack_tableau_de_bord_administrateur_d1 = function () {
-    Promise.all([
-      window.civitrack.call('admin.stats', {}),
-      window.civitrack.call('signalements.admin', {}),
-      window.civitrack.call('contestations.admin', {})
-    ]).then(function (arr) {
-      var stats = arr[0] || {};
-      var reports = Array.isArray(arr[1]) ? arr[1] : [];
-      var contests = Array.isArray(arr[2]) ? arr[2] : [];
-      if ($('dashboard-content-wrap')) $('dashboard-content-wrap').hidden = false;
-      if ($('dashboard-empty-state')) $('dashboard-empty-state').hidden = true;
-      if ($('kpi-total-reports')) $('kpi-total-reports').textContent = String(stats.total != null ? stats.total : reports.length);
-      if ($('kpi-pending-validation')) $('kpi-pending-validation').textContent = String(stats.enAttenteValidation || 0);
-      if ($('kpi-active-interventions')) $('kpi-active-interventions').textContent = String(stats.enCoursTraitement || 0);
-      if ($('kpi-resolved-reports')) $('kpi-resolved-reports').textContent = String(stats.resolus || 0);
-      if ($('kpi-contestations')) $('kpi-contestations').textContent = String(contests.filter(function (c) { return c.statutContestation === 'EN_ATTENTE'; }).length);
-      if ($('status-distribution-total')) $('status-distribution-total').textContent = reports.length + ' signalements';
+    var periodEl = cloneClean($('filter-period'));
+    var catEl = cloneClean($('filter-category'));
+    var zoneEl = cloneClean($('filter-zone'));
+    var srvEl = cloneClean($('filter-service'));
+    var resetBtn = cloneClean($('reset-filters-btn'));
+    var emptyResetBtn = cloneClean($('empty-reset-btn'));
+    var allReports = [];
+    var allContests = [];
+
+    if (catEl) {
+      catEl.innerHTML = '<option value="all">Toutes les catégories</option>' + Object.keys(TYPE_LABELS).map(function (k) {
+        return '<option value="' + k + '">' + esc(TYPE_LABELS[k]) + '</option>';
+      }).join('');
+    }
+
+    function periodCutoff(code) {
+      var days = code === '7d' ? 7 : code === '30d' ? 30 : code === '3m' ? 90 : 365;
+      return Date.now() - days * 86400000;
+    }
+
+    function render() {
+      var pVal = periodEl ? periodEl.value : '12m';
+      var cVal = catEl ? catEl.value : 'all';
+      var zVal = zoneEl ? zoneEl.value : 'all';
+      var sVal = srvEl ? srvEl.value : 'all';
+      var cutoff = periodCutoff(pVal);
+
+      var reports = allReports.filter(function (r) {
+        var t = r.dateCreation ? new Date(r.dateCreation).getTime() : Date.now();
+        if (!isNaN(t) && t < cutoff) return false;
+        if (cVal && cVal !== 'all' && r.typeProbleme !== cVal) return false;
+        if (zVal && zVal !== 'all' && String(r.idZone || '') !== String(zVal) && r.zoneNom !== zVal) return false;
+        if (sVal && sVal !== 'all' && String(r.idService || '') !== String(sVal) && r.serviceNom !== sVal) return false;
+        return true;
+      });
+      var repIds = {};
+      reports.forEach(function (r) { repIds[r.id] = true; });
+      var openContests = allContests.filter(function (c) {
+        return c.statutContestation === 'EN_ATTENTE' && (reports.length === allReports.length || repIds[c.idSignalement]);
+      });
+
+      var empty = reports.length === 0;
+      if ($('dashboard-content-wrap')) $('dashboard-content-wrap').hidden = empty;
+      if ($('dashboard-empty-state')) $('dashboard-empty-state').hidden = !empty;
+
+      if ($('kpi-total-reports')) $('kpi-total-reports').textContent = String(reports.length);
+      if ($('kpi-pending-validation')) $('kpi-pending-validation').textContent = String(reports.filter(function (r) { return r.statut === 'EN_ATTENTE_VALIDATION'; }).length);
+      if ($('kpi-active-interventions')) $('kpi-active-interventions').textContent = String(reports.filter(function (r) { return r.statut === 'INTERVENTION_PROGRAMMEE' || r.statut === 'EN_COURS_INTERVENTION'; }).length);
+      if ($('kpi-resolved-reports')) $('kpi-resolved-reports').textContent = String(reports.filter(function (r) { return r.statut === 'RESOLU'; }).length);
+      if ($('kpi-contestations')) $('kpi-contestations').textContent = String(openContests.length);
+      if ($('status-distribution-total')) $('status-distribution-total').textContent = 'Total : ' + reports.length;
+
+      if ($('filter-summary-label')) {
+        var pLbl = periodEl && periodEl.selectedOptions && periodEl.selectedOptions[0] ? periodEl.selectedOptions[0].textContent : pVal;
+        var cLbl = cVal === 'all' ? 'Toutes catégories' : typeLabel(cVal);
+        var zLbl = (zoneEl && zoneEl.selectedOptions && zoneEl.selectedOptions[0] ? zoneEl.selectedOptions[0].textContent : 'Toutes zones');
+        var sLbl = (srvEl && srvEl.selectedOptions && srvEl.selectedOptions[0] ? srvEl.selectedOptions[0].textContent : 'Tous services');
+        $('filter-summary-label').textContent = pLbl + ' • ' + cLbl + ' • ' + zLbl + ' • ' + sLbl;
+      }
+
+      if ($('overview-chart-grid')) {
+        var buckets = {};
+        reports.forEach(function (r) {
+          var key = (r.dateCreation || '').slice(0, 7) || 'N/A';
+          if (!buckets[key]) buckets[key] = { sub: 0, res: 0 };
+          buckets[key].sub += 1;
+          if (r.statut === 'RESOLU') buckets[key].res += 1;
+        });
+        var keys = Object.keys(buckets).sort().slice(-6);
+        if (!keys.length) {
+          $('overview-chart-grid').innerHTML = '<p class="text-caption text-light-on-surface-variant">Aucune donnée sur cette période.</p>';
+        } else {
+          var maxVal = Math.max.apply(null, keys.map(function (k) { return Math.max(buckets[k].sub, buckets[k].res, 1); }));
+          $('overview-chart-grid').className = 'grid grid-cols-' + Math.min(keys.length, 6) + ' gap-md items-end min-h-[200px] pt-lg pb-sm border-b border-border-subtle';
+          $('overview-chart-grid').innerHTML = keys.map(function (k) {
+            var b = buckets[k];
+            var hSub = Math.max(8, Math.round((b.sub / maxVal) * 140));
+            var hRes = Math.max(8, Math.round((b.res / maxVal) * 140));
+            return '<div role="listitem" class="flex flex-col items-center gap-xs">' +
+              '<div class="flex items-end gap-xs h-36">' +
+                '<div class="w-5 rounded-t-sm bg-primary-blue" style="height:' + hSub + 'px" title="Soumis : ' + b.sub + '"></div>' +
+                '<div class="w-5 rounded-t-sm bg-secondary-teal" style="height:' + hRes + 'px" title="Résolus : ' + b.res + '"></div>' +
+              '</div>' +
+              '<span class="font-stat text-caption text-primary-navy">' + esc(k) + '</span>' +
+              '<span class="font-stat text-caption text-light-outline">' + b.sub + ' / ' + b.res + '</span>' +
+            '</div>';
+          }).join('');
+        }
+        if ($('overview-chart-summary')) {
+          $('overview-chart-summary').textContent = reports.length + ' signalement(s) soumis dont ' + reports.filter(function (r) { return r.statut === 'RESOLU'; }).length + ' résolu(s).';
+        }
+      }
 
       if ($('status-distribution-bars')) {
         $('status-distribution-bars').innerHTML = Object.keys(STATUS_MAP).map(function (k) {
@@ -3045,17 +4478,55 @@
 
       if ($('recent-activity-list')) {
         $('recent-activity-list').innerHTML = reports.slice(0, 6).map(function (r) {
-          return '<div class="py-sm flex items-center justify-between gap-md border-b border-border-subtle last:border-0">' +
+          return '<li class="pb-md flex items-center justify-between gap-md border-b border-border-subtle last:border-0">' +
             '<div class="min-w-0"><p class="text-label-md text-primary-navy truncate">' + esc(r.reference + ' — ' + r.titre) + '</p><p class="text-caption text-light-on-surface-variant">' + esc(typeLabel(r.typeProbleme)) + ' • ' + esc(fmtDateTime(r.dateCreation)) + '</p></div>' +
             renderBadge(statusMeta(r.statut), true) +
-          '</div>';
+          '</li>';
         }).join('');
       }
+    }
+
+    [periodEl, catEl, zoneEl, srvEl].forEach(function (el) {
+      if (el) el.addEventListener('change', render);
+    });
+    if (periodEl) periodEl.value = '12m';
+    function resetFilters() {
+      if (periodEl) periodEl.value = '12m';
+      if (catEl) catEl.value = 'all';
+      if (zoneEl) zoneEl.value = 'all';
+      if (srvEl) srvEl.value = 'all';
+      render();
+    }
+    if (resetBtn) resetBtn.addEventListener('click', resetFilters);
+    if (emptyResetBtn) emptyResetBtn.addEventListener('click', resetFilters);
+
+    Promise.all([
+      window.civitrack.call('admin.stats', {}),
+      window.civitrack.call('signalements.admin', {}),
+      window.civitrack.call('contestations.admin', {}),
+      window.civitrack.call('zones.list', {}).catch(function () { return []; }),
+      window.civitrack.call('services.list', {}).catch(function () { return []; })
+    ]).then(function (arr) {
+      allReports = Array.isArray(arr[1]) ? arr[1] : [];
+      allContests = Array.isArray(arr[2]) ? arr[2] : [];
+      var zones = Array.isArray(arr[3]) ? arr[3] : [];
+      var services = Array.isArray(arr[4]) ? arr[4] : [];
+      if (zoneEl && zones.length) {
+        zoneEl.innerHTML = '<option value="all">Toutes les zones</option>' + zones.map(function (z) {
+          return '<option value="' + z.id + '">' + esc(z.nom) + '</option>';
+        }).join('');
+      }
+      if (srvEl && services.length) {
+        srvEl.innerHTML = '<option value="all">Tous les services</option>' + services.map(function (s) {
+          return '<option value="' + s.id + '">' + esc(s.nom) + '</option>';
+        }).join('');
+      }
+      render();
     }).catch(function (err) { showToast(err.message || 'Erreur chargement tableau de bord admin', true); });
   };
 
   /* --- ADMIN: ALL REPORTS & VALIDATION D2 --- */
-  HANDLERS.civitrack_tous_les_signalements_d2 = function () {
+  HANDLERS.civitrack_tous_les_signalements_d2 = function (ctx) {
     var searchEl = cloneClean($('all-search'));
     var sortEl = cloneClean($('all-sort'));
     var statusEl = cloneClean($('f-status'));
@@ -3138,6 +4609,9 @@
     if (tabVal) tabVal.addEventListener('click', function () { switchTab('validation'); });
     if (viewTableBtn) viewTableBtn.addEventListener('click', function () { setViewMode('table'); });
     if (viewMapBtn) viewMapBtn.addEventListener('click', function () { setViewMode('map'); });
+    if (ctx && ctx.navigationParams && ctx.navigationParams.tab === 'validation') {
+      switchTab('validation');
+    }
 
     if (catEl) {
       catEl.innerHTML = '<option value="">Toutes catégories</option>' + Object.keys(TYPE_LABELS).map(function (k) {
@@ -4349,13 +5823,100 @@
     var areaFilter = cloneClean($('filter-area'));
     var zoneForm = cloneClean($('zone-form'));
     var areaSelect = $('zone-area-select');
+    var openCreateBtn = cloneClean($('open-create-zone-btn'));
+    var emptyCreateBtn = cloneClean($('empty-create-zone-btn'));
+    var dlgCloseBtn = cloneClean($('zone-dialog-close-btn'));
+    var dlgCancelBtn = cloneClean($('zone-dialog-cancel-btn'));
+    var resetBtn = cloneClean($('reset-filters-btn'));
+    var emptyResetBtn = cloneClean($('empty-reset-filters-btn'));
+    var selEditBtn = cloneClean($('selected-zone-edit-btn'));
+    var zoomInBtn = cloneClean($('map-zoom-in'));
+    var zoomOutBtn = cloneClean($('map-zoom-out'));
+    var zoomResetBtn = cloneClean($('map-zoom-reset'));
+    var viewportGroup = $('map-viewport-group');
+    var polygonsLayer = $('map-polygons-layer');
+
     var zones = [];
+    var services = [];
+    var selectedZoneId = null;
+    var mapZoom = 1;
 
     var typeOpts = Object.keys(ZONE_TYPE_LABELS).map(function (k) {
       return '<option value="' + k + '">' + esc(ZONE_TYPE_LABELS[k]) + '</option>';
     }).join('');
     if (areaSelect) areaSelect.innerHTML = typeOpts;
     if (areaFilter) areaFilter.innerHTML = '<option value="">Tous les types</option>' + typeOpts;
+
+    function applyZoom(delta, reset) {
+      mapZoom = reset ? 1 : Math.max(0.75, Math.min(1.6, mapZoom + delta));
+      if (viewportGroup) viewportGroup.style.transform = 'scale(' + mapZoom.toFixed(2) + ')';
+    }
+    if (zoomInBtn) zoomInBtn.addEventListener('click', function () { applyZoom(0.15, false); });
+    if (zoomOutBtn) zoomOutBtn.addEventListener('click', function () { applyZoom(-0.15, false); });
+    if (zoomResetBtn) zoomResetBtn.addEventListener('click', function () { applyZoom(0, true); });
+
+    function renderSelectedBanner(z) {
+      if (!z) return;
+      if ($('selected-zone-name')) $('selected-zone-name').textContent = z.nom || 'Zone';
+      if ($('selected-zone-area')) $('selected-zone-area').textContent = (ZONE_TYPE_LABELS[z.typeZone] || z.typeZone) + (z.codePostal ? ' • ' + z.codePostal : '');
+      var srvWrap = $('selected-zone-services');
+      if (srvWrap) {
+        var linked = services.filter(function (s) {
+          return Array.isArray(s.zoneIds) && s.zoneIds.map(Number).indexOf(Number(z.id)) >= 0;
+        });
+        srvWrap.innerHTML = linked.length
+          ? linked.map(function (s) {
+              return '<span class="px-sm py-0.5 rounded-full bg-surface border border-border-default text-caption text-primary-navy">' + esc(s.nom) + '</span>';
+            }).join('')
+          : '<span class="text-caption text-light-on-surface-variant">Aucun service affecté</span>';
+      }
+    }
+
+    function renderMapPolygons(filtered) {
+      if (!polygonsLayer) return;
+      var svgNS = 'http://www.w3.org/2000/svg';
+      polygonsLayer.innerHTML = '';
+      var cols = Math.max(2, Math.ceil(Math.sqrt(Math.max(1, filtered.length))));
+      var cellW = 680 / cols;
+      var cellH = 400 / Math.max(1, Math.ceil(filtered.length / cols));
+      filtered.forEach(function (z, idx) {
+        var col = idx % cols;
+        var row = Math.floor(idx / cols);
+        var x = 60 + col * cellW + 10;
+        var y = 55 + row * cellH + 10;
+        var w = Math.max(70, cellW - 24);
+        var h = Math.max(60, cellH - 24);
+        var isSel = z.id === selectedZoneId;
+
+        var g = document.createElementNS(svgNS, 'g');
+        g.style.cursor = 'pointer';
+        var rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('x', x); rect.setAttribute('y', y);
+        rect.setAttribute('width', w); rect.setAttribute('height', h);
+        rect.setAttribute('rx', '10');
+        rect.setAttribute('fill', isSel ? 'rgba(40,120,200,0.22)' : 'rgba(32,166,154,0.14)');
+        rect.setAttribute('stroke', isSel ? '#2878C8' : '#64748B');
+        rect.setAttribute('stroke-width', isSel ? '3' : '1.5');
+        g.appendChild(rect);
+
+        var label = document.createElementNS(svgNS, 'text');
+        label.setAttribute('x', x + w / 2);
+        label.setAttribute('y', y + h / 2);
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('font-family', 'Lato, sans-serif');
+        label.setAttribute('font-size', '12');
+        label.setAttribute('font-weight', isSel ? '700' : '600');
+        label.setAttribute('fill', '#142D4E');
+        label.textContent = z.nom;
+        g.appendChild(label);
+
+        g.addEventListener('click', function () {
+          selectedZoneId = z.id;
+          render();
+        });
+        polygonsLayer.appendChild(g);
+      });
+    }
 
     function render() {
       var q = ((nameFilter && nameFilter.value) || '').trim().toLowerCase();
@@ -4365,37 +5926,82 @@
         if (tp && z.typeZone !== tp) return false;
         return true;
       });
+      if (!selectedZoneId || !filtered.some(function (z) { return z.id === selectedZoneId; })) {
+        selectedZoneId = filtered.length ? filtered[0].id : (zones.length ? zones[0].id : null);
+      }
       if ($('summary-zone-count')) $('summary-zone-count').textContent = String(zones.length);
       if ($('list-count-badge')) $('list-count-badge').textContent = String(filtered.length);
       if ($('empty-state-no-zones')) $('empty-state-no-zones').hidden = zones.length > 0;
       if ($('empty-state-filtered')) $('empty-state-filtered').hidden = !(zones.length > 0 && filtered.length === 0);
 
+      var selZone = zones.find(function (z) { return z.id === selectedZoneId; }) || null;
+      renderSelectedBanner(selZone);
+      renderMapPolygons(filtered);
+
       if (listEl) {
         listEl.innerHTML = filtered.map(function (z) {
-          return '<div class="p-md rounded-DEFAULT border border-border-subtle bg-surface flex items-center justify-between gap-md">' +
+          var isSel = z.id === selectedZoneId;
+          return '<button type="button" data-select-zone="' + z.id + '" class="w-full text-left p-md rounded-DEFAULT border flex items-center justify-between gap-md transition-colors ' +
+            (isSel ? 'border-primary-blue bg-light-primary-container/50' : 'border-border-subtle bg-surface hover:bg-light-surface-variant') + '">' +
             '<div><p class="text-label-lg text-primary-navy">' + esc(z.nom) + '</p><p class="text-caption text-light-on-surface-variant">' + esc(ZONE_TYPE_LABELS[z.typeZone] || z.typeZone) + (z.codePostal ? ' • ' + esc(z.codePostal) : '') + '</p></div>' +
             '<span class="font-stat text-caption text-light-on-surface-variant">#' + z.id + '</span>' +
-          '</div>';
+          '</button>';
         }).join('');
+        listEl.querySelectorAll('[data-select-zone]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            selectedZoneId = Number(this.getAttribute('data-select-zone'));
+            render();
+          });
+        });
       }
     }
 
     function load() {
-      window.civitrack.call('zones.list', {})
-        .then(function (data) {
-          zones = Array.isArray(data) ? data : [];
-          render();
-        })
-        .catch(function (err) { showToast(err.message || 'Erreur chargement zones', true); });
+      Promise.all([
+        window.civitrack.call('zones.list', {}),
+        window.civitrack.call('services.list', {}).catch(function () { return []; })
+      ]).then(function (arr) {
+        zones = Array.isArray(arr[0]) ? arr[0] : [];
+        services = Array.isArray(arr[1]) ? arr[1] : [];
+        render();
+      }).catch(function (err) { showToast(err.message || 'Erreur chargement zones', true); });
     }
+
+    [openCreateBtn, emptyCreateBtn].forEach(function (b) {
+      if (b) b.addEventListener('click', function () {
+        if ($('zone-name-error')) $('zone-name-error').hidden = true;
+        openDlg('zone-form-dialog');
+      });
+    });
+    [dlgCloseBtn, dlgCancelBtn].forEach(function (b) {
+      if (b) b.addEventListener('click', function () { closeDlg('zone-form-dialog'); });
+    });
+    if (selEditBtn) {
+      selEditBtn.addEventListener('click', function () {
+        window.civitrack.navigate('/admin/services');
+      });
+    }
+    function resetFilters() {
+      if (nameFilter) nameFilter.value = '';
+      if (areaFilter) areaFilter.value = '';
+      render();
+    }
+    if (resetBtn) resetBtn.addEventListener('click', resetFilters);
+    if (emptyResetBtn) emptyResetBtn.addEventListener('click', resetFilters);
 
     if (zoneForm) {
       zoneForm.addEventListener('submit', function (ev) {
         ev.preventDefault();
+        var nom = ($('zone-name-input') && $('zone-name-input').value || '').trim();
+        if (!nom) {
+          if ($('zone-name-error')) $('zone-name-error').hidden = false;
+          return;
+        }
         window.civitrack.call('admin.zones.create', {
-          nom: ($('zone-name-input') && $('zone-name-input').value || '').trim(),
+          nom: nom,
           typeZone: areaSelect ? areaSelect.value : 'QUARTIER'
-        }).then(function () {
+        }).then(function (created) {
+          if (created && created.id) selectedZoneId = created.id;
           closeDlg('zone-form-dialog');
           zoneForm.reset();
           showToast('Zone géographique créée.');
@@ -4859,20 +6465,42 @@
         var zName = (zoneEl && zoneEl.value && zonesById[zoneEl.value]) ? zonesById[zoneEl.value].nom : 'Toutes les zones';
         var sName = (srvEl && srvEl.value && servicesById[srvEl.value]) ? servicesById[srvEl.value].nom : 'Tous les services';
         var cName = (catEl && catEl.value) ? typeLabel(catEl.value) : 'Toutes catégories';
-        var summary = [
-          'CIVITRACK — RAPPORT STATISTIQUES GLOBALES',
-          '------------------------------------------------------------',
-          'Période :        ' + pName,
-          'Catégorie :      ' + cName,
-          'Zone :           ' + zName,
-          'Service :        ' + sName,
-          '------------------------------------------------------------',
-          'Signalements :            ' + (($('kpi-reports-val') && $('kpi-reports-val').textContent) || '0'),
-          'Délai moyen résolution :  ' + (($('kpi-resolution-val') && $('kpi-resolution-val').textContent) || '—'),
-          'Activité interventions :  ' + (($('kpi-interventions-val') && $('kpi-interventions-val').textContent) || '0'),
-          'Taux de résolution :      ' + (($('kpi-services-val') && $('kpi-services-val').textContent) || '0%')
-        ].join('\n');
-        if ($('export-preview-text')) $('export-preview-text').textContent = summary;
+        var filtered = getFiltered();
+        var csvLines = [
+          'Indicateur;Valeur',
+          'Periode;"' + pName.replace(/"/g, '""') + '"',
+          'Categorie;"' + cName.replace(/"/g, '""') + '"',
+          'Zone;"' + zName.replace(/"/g, '""') + '"',
+          'Service;"' + sName.replace(/"/g, '""') + '"',
+          'Total signalements;' + (($('kpi-reports-val') && $('kpi-reports-val').textContent) || '0'),
+          'Delai moyen resolution;' + (($('kpi-resolution-val') && $('kpi-resolution-val').textContent) || '—'),
+          'Activite interventions;' + (($('kpi-interventions-val') && $('kpi-interventions-val').textContent) || '0'),
+          'Taux de resolution;' + (($('kpi-services-val') && $('kpi-services-val').textContent) || '0%'),
+          '',
+          'Reference;Titre;Categorie;Statut;Priorite;DateCreation'
+        ].concat(filtered.map(function (r) {
+          return [
+            r.reference || '',
+            '"' + String(r.titre || '').replace(/"/g, '""') + '"',
+            '"' + typeLabel(r.typeProbleme).replace(/"/g, '""') + '"',
+            r.statut || '',
+            r.priorite || r.prioriteSuggeree || '',
+            r.dateCreation || ''
+          ].join(';');
+        }));
+        var csvText = csvLines.join('\n');
+        if ($('export-preview-text')) $('export-preview-text').textContent = csvText;
+        try {
+          var blob = new Blob(['\uFEFF' + csvText], { type: 'text/csv;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'civitrack-statistiques.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        } catch (_) {}
         openDlg('export-dialog');
       });
     }
@@ -4884,14 +6512,14 @@
      3. BOOTSTRAP
   ====================================================================== */
   function init() {
-    hidePrototypeNoise();
     bindUniversalDialogClose();
     if (!window.civitrack || typeof window.civitrack.onReady !== 'function') return;
     window.civitrack.onReady(function (ctx) {
-      hidePrototypeNoise();
+      var sessionCtx = ctx || {};
+      initShell(sessionCtx);
       var handler = HANDLERS[pageKey];
       if (typeof handler === 'function') {
-        handler(ctx || {});
+        handler(sessionCtx);
       }
     });
   }

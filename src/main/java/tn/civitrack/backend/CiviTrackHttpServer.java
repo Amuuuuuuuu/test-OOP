@@ -9,7 +9,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -25,25 +27,33 @@ import tn.civitrack.dao.InterventionDAO;
 import tn.civitrack.dao.JdbcSignalementDAO;
 import tn.civitrack.dao.JdbcUtilisateurDAO;
 import tn.civitrack.dao.NotificationDAO;
+import tn.civitrack.dao.PieceJointeDAO;
 import tn.civitrack.dao.ServiceDAO;
 import tn.civitrack.dao.TransactionManager;
 import tn.civitrack.dao.ZoneGeographiqueDAO;
 import tn.civitrack.model.Agent;
 import tn.civitrack.model.Contestation;
+import tn.civitrack.model.HistoriqueStatut;
+import tn.civitrack.model.PieceJointe;
 import tn.civitrack.model.ReponseQuestionnaire;
 import tn.civitrack.model.Service;
 import tn.civitrack.model.Signalement;
 import tn.civitrack.model.Utilisateur;
 import tn.civitrack.model.ZoneGeographique;
+import tn.civitrack.model.enums.CategoriePieceJointe;
 import tn.civitrack.model.enums.Priorite;
 import tn.civitrack.model.enums.StatutIntervention;
 import tn.civitrack.model.enums.StatutSignalement;
+import tn.civitrack.model.enums.TypeFichier;
+import tn.civitrack.model.enums.TypeNotification;
 import tn.civitrack.model.enums.TypeProbleme;
 import tn.civitrack.model.enums.TypeZone;
 import tn.civitrack.service.AffectationService;
 import tn.civitrack.service.AuthService;
 import tn.civitrack.service.InterventionService;
+import tn.civitrack.service.PieceJointeStorage;
 import tn.civitrack.service.QuestionnaireService;
+import tn.civitrack.service.SecurityUtil;
 import tn.civitrack.service.SignalementService;
 import tn.civitrack.service.StatistiquesService;
 
@@ -61,6 +71,7 @@ public class CiviTrackHttpServer {
     private final ServiceDAO serviceDAO = new ServiceDAO();
     private final ZoneGeographiqueDAO zoneDAO = new ZoneGeographiqueDAO();
     private final NotificationDAO notificationDAO = new NotificationDAO();
+    private final PieceJointeDAO pieceJointeDAO = new PieceJointeDAO();
     private final InterventionDAO interventionDAO = new InterventionDAO();
     private final ContestationDAO contestationDAO = new ContestationDAO();
     private final AffectationDAO affectationDAO = new AffectationDAO();
@@ -72,10 +83,10 @@ public class CiviTrackHttpServer {
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         this.authService = new AuthService(utilisateurDAO, tx);
         this.questionnaireService = new QuestionnaireService();
-        this.signalementService = new SignalementService(signalementDAO, questionnaireService, tx);
-        this.affectationService = new AffectationService(signalementDAO, serviceDAO, affectationDAO, tx);
-        this.interventionService = new InterventionService(signalementDAO, affectationDAO, interventionDAO, tx);
-        this.statistiquesService = new StatistiquesService(signalementDAO, tx);
+        this.signalementService = new SignalementService(signalementDAO, questionnaireService, tx, notificationDAO, utilisateurDAO);
+        this.affectationService = new AffectationService(signalementDAO, serviceDAO, affectationDAO, tx, notificationDAO, utilisateurDAO);
+        this.interventionService = new InterventionService(signalementDAO, affectationDAO, interventionDAO, tx, notificationDAO, utilisateurDAO);
+        this.statistiquesService = new StatistiquesService(signalementDAO, serviceDAO, interventionDAO, tx);
 
         this.server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
         this.server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
@@ -206,6 +217,7 @@ public class CiviTrackHttpServer {
                 List<Contestation> contestations = (isOwner || isAdmin)
                     ? contestationDAO.listerToutes(conn).stream().filter(c -> c.getIdSignalement() == idSig).toList()
                     : List.of();
+                var piecesJointes = pieceJointeDAO.listerParSignalement(idSig, conn);
                 Map<String, Object> out = new java.util.LinkedHashMap<>();
                 out.put("signalement", s);
                 out.put("historique", historique);
@@ -218,6 +230,7 @@ public class CiviTrackHttpServer {
                 out.put("affectation", affOpt.orElse(null));
                 out.put("service", service);
                 out.put("contestations", contestations);
+                out.put("piecesJointes", piecesJointes);
                 return out;
             });
             sendJson(ex, 200, detail);
@@ -253,7 +266,11 @@ public class CiviTrackHttpServer {
         server.createContext("/api/signalements/historique", ex -> handle(ex, () -> {
             requireMethod(ex, "GET");
             long idSig = queryLong(ex, "idSignalement");
-            sendJson(ex, 200, tx.inTransaction(conn -> signalementDAO.listerHistorique(idSig, conn)));
+            Optional<Utilisateur> caller = resolveUser(ex);
+            sendJson(ex, 200, tx.inTransaction(conn -> {
+                verifierAccesLectureSignalement(idSig, caller, conn);
+                return signalementDAO.listerHistorique(idSig, conn);
+            }));
         }));
 
         server.createContext("/api/signalements/confirmer", ex -> handle(ex, () -> {
@@ -263,6 +280,14 @@ public class CiviTrackHttpServer {
             long idSig = Long.parseLong(String.valueOf(body.get("idSignalement")));
             String commentaire = str(body, "commentaire");
             tx.inTransaction(conn -> {
+                Signalement s = signalementDAO.trouverParId(idSig, conn)
+                    .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
+                if (!s.getStatut().isVisibleCartePublique() || s.getStatut() == StatutSignalement.RESOLU) {
+                    throw new IllegalStateException("Ce signalement ne peut plus être confirmé dans son statut actuel");
+                }
+                if (signalementDAO.citoyenAConfirme(idSig, citoyen.getId(), conn)) {
+                    throw new IllegalStateException("Vous avez déjà confirmé ce signalement");
+                }
                 signalementDAO.ajouterConfirmation(idSig, citoyen.getId(), commentaire, conn);
                 return null;
             });
@@ -277,6 +302,7 @@ public class CiviTrackHttpServer {
             String contenu = str(body, "contenu");
             if (contenu == null || contenu.isBlank()) throw new IllegalArgumentException("Contenu obligatoire");
             tx.inTransaction(conn -> {
+                verifierAccesLectureSignalement(idSig, Optional.of(u), conn);
                 signalementDAO.ajouterCommentaire(idSig, u.getId(), contenu.trim(), conn);
                 return null;
             });
@@ -317,9 +343,12 @@ public class CiviTrackHttpServer {
 
         server.createContext("/api/interventions/signalement", ex -> handle(ex, () -> {
             requireMethod(ex, "GET");
-            requireAuth(ex);
+            Utilisateur caller = requireAuth(ex);
             long idSig = queryLong(ex, "idSignalement");
-            sendJson(ex, 200, tx.inTransaction(conn -> interventionDAO.listerParSignalement(idSig, conn)));
+            sendJson(ex, 200, tx.inTransaction(conn -> {
+                verifierAccesLectureSignalement(idSig, Optional.of(caller), conn);
+                return interventionDAO.listerParSignalement(idSig, conn);
+            }));
         }));
 
         server.createContext("/api/interventions/action", ex -> handle(ex, () -> {
@@ -378,6 +407,20 @@ public class CiviTrackHttpServer {
                     throw new IllegalStateException("Une contestation n'est possible que sur un signalement RESOLU");
                 }
                 contestationDAO.creer(c, conn);
+                utilisateurDAO.trouverAdminCentralId(conn).ifPresent(adminId -> {
+                    try {
+                        notificationDAO.creerAppNotification(
+                            adminId,
+                            s.getId(),
+                            null,
+                            "Nouvelle contestation : " + s.getReference(),
+                            "Le citoyen conteste la résolution de " + s.getReference() + " : " + c.getMotif(),
+                            TypeNotification.CONTESTATION,
+                            conn
+                        );
+                    } catch (SQLException ignored) {
+                    }
+                });
                 return null;
             });
             sendJson(ex, 201, c);
@@ -386,7 +429,7 @@ public class CiviTrackHttpServer {
         server.createContext("/api/admin/stats", ex -> handle(ex, () -> {
             requireMethod(ex, "GET");
             requireRole(ex, "ADMINISTRATEUR");
-            sendJson(ex, 200, statistiquesService.calculerGlobales());
+            sendJson(ex, 200, statistiquesService.calculerGlobalesDetaillees());
         }));
 
         server.createContext("/api/admin/signalements", ex -> handle(ex, () -> {
@@ -496,6 +539,40 @@ public class CiviTrackHttpServer {
                 if (accepter) c.accepter(decision, admin.getId());
                 else c.rejeter(decision, admin.getId());
                 contestationDAO.enregistrerDecision(c, conn);
+
+                Signalement s = signalementDAO.trouverParId(c.getIdSignalement(), conn)
+                    .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
+                if (accepter && s.getStatut() == StatutSignalement.RESOLU) {
+                    var activeAff = affectationDAO.trouverActiveParSignalement(s.getId(), conn);
+                    if (activeAff.isPresent()) {
+                        affectationDAO.cloturer(activeAff.get().getId(), Timestamp.valueOf(LocalDateTime.now()), conn);
+                    }
+                    StatutSignalement ancien = s.getStatut();
+                    s.changerStatut(StatutSignalement.VALIDE);
+                    s.setDateDecision(null);
+                    signalementDAO.mettreAJourStatutEtPriorite(s, conn);
+
+                    HistoriqueStatut h = new HistoriqueStatut();
+                    h.setIdSignalement(s.getId());
+                    h.setIdUtilisateur(admin.getId());
+                    h.setAncienStatut(ancien);
+                    h.setNouveauStatut(StatutSignalement.VALIDE);
+                    h.setCommentaire("Réouverture suite à contestation acceptée : " + c.getDecisionAdmin());
+                    signalementDAO.enregistrerHistorique(h, conn);
+                }
+
+                notificationDAO.creerAppNotification(
+                    c.getIdCitoyen(),
+                    s.getId(),
+                    null,
+                    accepter ? "Contestation acceptée" : "Contestation rejetée",
+                    (accepter
+                        ? "Votre contestation sur " + s.getReference() + " a été acceptée et le dossier est réouvert : "
+                        : "Votre contestation sur " + s.getReference() + " n'a pas été retenue : ")
+                        + c.getDecisionAdmin(),
+                    TypeNotification.CONTESTATION,
+                    conn
+                );
                 return c;
             });
             sendJson(ex, 200, updated);
@@ -660,6 +737,13 @@ public class CiviTrackHttpServer {
             sendJson(ex, 200, tx.inTransaction(serviceDAO::listerTous));
         }));
 
+        server.createContext("/api/notifications/lire-tous", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Utilisateur u = requireAuth(ex);
+            int updated = tx.inTransaction(conn -> notificationDAO.marquerToutesLues(u.getId(), conn));
+            sendJson(ex, 200, Map.of("status", "all_read", "updated", updated));
+        }));
+
         server.createContext("/api/notifications/lire", ex -> handle(ex, () -> {
             requireMethod(ex, "POST");
             Utilisateur u = requireAuth(ex);
@@ -676,6 +760,100 @@ public class CiviTrackHttpServer {
             requireMethod(ex, "GET");
             Utilisateur u = requireAuth(ex);
             sendJson(ex, 200, tx.inTransaction(conn -> notificationDAO.listerPourUtilisateur(u.getId(), conn)));
+        }));
+
+        server.createContext("/api/pieces-jointes/upload", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Optional<Utilisateur> caller = resolveUser(ex);
+            Map<?, ?> body = readJson(ex, Map.class);
+            long idSig = Long.parseLong(String.valueOf(body.get("idSignalement")));
+            Long idInt = body.get("idIntervention") != null && !String.valueOf(body.get("idIntervention")).isBlank()
+                ? Long.parseLong(String.valueOf(body.get("idIntervention")))
+                : null;
+            String rawCat = str(body, "categoriePieceJointe");
+            CategoriePieceJointe cat = (rawCat != null && !rawCat.isBlank())
+                ? CategoriePieceJointe.valueOf(rawCat)
+                : (idInt != null ? CategoriePieceJointe.APRES_INTERVENTION : CategoriePieceJointe.AVANT_INTERVENTION);
+            String nomFichier = str(body, "nomFichier");
+            String contentType = str(body, "contentType");
+            String base64Data = str(body, "base64Data");
+            String description = str(body, "description");
+            String codeSuivi = str(body, "codeSuivi");
+
+            PieceJointe created = tx.inTransaction(conn -> {
+                Signalement s = signalementDAO.trouverParId(idSig, conn)
+                    .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
+
+                if (idInt != null || cat == CategoriePieceJointe.APRES_INTERVENTION) {
+                    Utilisateur u = caller.orElseThrow(() -> new SecurityException("Authentification agent requise"));
+                    if (!(u instanceof Agent agt)) {
+                        throw new SecurityException("Seul un agent assigné peut joindre une photo d'intervention");
+                    }
+                    var aff = affectationDAO.trouverActiveParSignalement(idSig, conn)
+                        .orElseThrow(() -> new SecurityException("Aucune affectation active"));
+                    if (agt.getIdService() == null || aff.getIdService() != agt.getIdService()) {
+                        throw new SecurityException("Ce signalement n'est pas affecté à votre service");
+                    }
+                    if (idInt == null || interventionDAO.listerParSignalement(idSig, conn).stream().noneMatch(i -> i.getId() == idInt)) {
+                        throw new IllegalArgumentException("Intervention invalide pour ce signalement");
+                    }
+                } else {
+                    boolean isAdmin = caller.map(u -> "ADMINISTRATEUR".equals(u.getRole())).orElse(false);
+                    boolean isOwner = caller.map(u -> Long.valueOf(u.getId()).equals(s.getIdCitoyenLie())).orElse(false);
+                    boolean isAnonCreator = s.isCreeAnonymement()
+                        && codeSuivi != null && !codeSuivi.isBlank()
+                        && SecurityUtil.verifyTrackingCodeConstantTime(codeSuivi, s.getCodeSuiviHash());
+                    if (!isAdmin && !isOwner && !isAnonCreator) {
+                        throw new SecurityException("Ajout de pièce jointe non autorisé sur ce signalement");
+                    }
+                }
+
+                PieceJointeStorage.StoredFile stored = PieceJointeStorage.storeBase64Image(idSig, nomFichier, contentType, base64Data);
+                PieceJointe pj = new PieceJointe();
+                pj.setIdSignalement(idSig);
+                pj.setIdIntervention(idInt);
+                pj.setIdAuteur(caller.map(Utilisateur::getId).orElse(null));
+                pj.setNomFichier(stored.cleanName());
+                pj.setCheminFichier(stored.relativePath());
+                pj.setTypeFichier(TypeFichier.IMAGE);
+                pj.setDescription(description != null && !description.isBlank() ? description.trim() : null);
+                pj.setCategoriePieceJointe(cat);
+                pieceJointeDAO.creer(pj, conn);
+                return pj;
+            });
+            sendJson(ex, 201, created);
+        }));
+
+        server.createContext("/api/pieces-jointes/list", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            long idSig = queryLong(ex, "idSignalement");
+            Optional<Utilisateur> caller = resolveUser(ex);
+            sendJson(ex, 200, tx.inTransaction(conn -> {
+                verifierAccesLectureSignalement(idSig, caller, conn);
+                return pieceJointeDAO.listerParSignalement(idSig, conn);
+            }));
+        }));
+
+        server.createContext("/api/pieces-jointes/content", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            long idPj = queryLong(ex, "idPieceJointe");
+            Optional<Utilisateur> caller = resolveUser(ex);
+            Map<String, Object> payload = tx.inTransaction(conn -> {
+                PieceJointe pj = pieceJointeDAO.trouverParId(idPj, conn)
+                    .orElseThrow(() -> new IllegalArgumentException("Pièce jointe introuvable"));
+                verifierAccesLectureSignalement(pj.getIdSignalement(), caller, conn);
+                try {
+                    String dataUrl = PieceJointeStorage.readAsDataUrl(pj.getCheminFichier());
+                    return Map.of(
+                        "id", pj.getId(),
+                        "nomFichier", pj.getNomFichier(),
+                        "dataUrl", dataUrl
+                    );
+                } catch (IOException ioe) {
+                    throw new IllegalStateException(ioe.getMessage(), ioe);
+                }
+            });
+            sendJson(ex, 200, payload);
         }));
     }
 
@@ -743,6 +921,27 @@ public class CiviTrackHttpServer {
             throw new SecurityException("Rôle insuffisant : " + role + " requis");
         }
         return u;
+    }
+
+    private Signalement verifierAccesLectureSignalement(long idSig, Optional<Utilisateur> caller, Connection conn) throws SQLException {
+        Signalement s = signalementDAO.trouverParId(idSig, conn)
+            .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
+        boolean isPublic = s.getStatut().isVisibleCartePublique();
+        boolean isAdmin = caller.map(u -> "ADMINISTRATEUR".equals(u.getRole())).orElse(false);
+        boolean isOwner = caller.map(u -> Long.valueOf(u.getId()).equals(s.getIdCitoyenLie())).orElse(false);
+        if (isPublic || isAdmin || isOwner) {
+            return s;
+        }
+        var affOpt = affectationDAO.trouverActiveParSignalement(idSig, conn);
+        boolean isAssignedAgent = caller
+            .filter(u -> u instanceof Agent)
+            .map(u -> affOpt.isPresent() && ((Agent) u).getIdService() != null
+                && affOpt.get().getIdService() == ((Agent) u).getIdService())
+            .orElse(false);
+        if (!isAssignedAgent) {
+            throw new SecurityException("Accès refusé à ce signalement");
+        }
+        return s;
     }
 
     private void requireMethod(HttpExchange ex, String method) {

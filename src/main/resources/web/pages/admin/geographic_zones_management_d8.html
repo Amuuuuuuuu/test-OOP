@@ -240,7 +240,7 @@
               <div class="flex flex-wrap items-center gap-sm pt-xs">
                 <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-teal-soft border border-secondary-teal/30 text-teal-dark">
                   <span class="material-symbols-outlined text-base" aria-hidden="true">polyline</span>
-                  <span id="summary-zone-count" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">5 Demo Zones</span>
+                  <span id="summary-zone-count" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">0 Zones</span>
                 </span>
                 <span data-design-text-token="caption" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-surface border border-border-subtle text-caption text-light-on-surface-variant">
                   <span class="material-symbols-outlined text-sm text-light-outline" aria-hidden="true">science</span>
@@ -312,14 +312,14 @@
               <header class="px-lg py-md border-b border-border-subtle bg-light-surface-variant flex items-center justify-between gap-md">
                 <div class="min-w-0">
                   <h3 data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">Zones List</h3>
-                  <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Fictional demonstration records</p>
+                  <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Registered geographic zones</p>
                 </div>
-                <span id="list-count-badge" data-design-text-token="label-md" class="px-sm py-xs rounded-full bg-light-primary-container text-primary-navy font-stat text-label-md tabular-nums shrink-0">5 zones</span>
+                <span id="list-count-badge" data-design-text-token="label-md" class="px-sm py-xs rounded-full bg-light-primary-container text-primary-navy font-stat text-label-md tabular-nums shrink-0">0 zones</span>
               </header>
 
               <!-- Zones Items Container -->
               <ul id="zones-list" role="listbox" aria-label="Geographic zones" class="divide-y divide-border-subtle">
-                <!-- Populated by inline script -->
+                <!-- Populated by JS -->
               </ul>
 
               <!-- Empty State: No Zones Registered -->
@@ -329,7 +329,7 @@
                 </div>
                 <div class="space-y-xs">
                   <p data-design-text-token="card-title" class="text-card-title text-primary-navy">No geographic zones registered.</p>
-                  <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">Create a fictional demonstration zone to define its boundaries on the map.</p>
+                  <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">Create a geographic zone to define municipal coverage.</p>
                 </div>
                 <button id="empty-create-zone-btn" type="button" class="min-h-[40px] px-lg rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover inline-flex items-center justify-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">add_location_alt</span>
@@ -344,7 +344,7 @@
                 </div>
                 <div class="space-y-xs">
                   <p data-design-text-token="card-title" class="text-card-title text-primary-navy">No zones found for the selected filters.</p>
-                  <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">Adjust your search or reset active filters to view all demo zones.</p>
+                  <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">Adjust your search or reset active filters to view all zones.</p>
                 </div>
                 <button id="empty-reset-filters-btn" type="button" class="min-h-[40px] px-lg rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant inline-flex items-center justify-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                   <span class="material-symbols-outlined text-lg text-light-outline" aria-hidden="true">restart_alt</span>
@@ -358,7 +358,7 @@
               <header class="px-lg py-md border-b border-border-subtle bg-light-surface-variant flex flex-wrap items-center justify-between gap-md">
                 <div class="min-w-0">
                   <h3 data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">Interactive Map</h3>
-                  <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Illustrative demo polygons only — not actual municipal boundaries</p>
+                  <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Schematic zone boundaries mapped from registered zones</p>
                 </div>
 
                 <!-- Map Zoom & Reset Controls -->
@@ -381,8 +381,8 @@
                 <div class="space-y-xs min-w-0">
                   <div class="flex flex-wrap items-center gap-sm">
                     <span data-design-text-token="label-md" class="px-sm py-xs rounded-full bg-primary-blue text-light-on-primary text-label-md">Selected Zone</span>
-                    <h4 id="selected-zone-name" data-design-text-token="card-title" class="text-card-title text-primary-navy">Zone Centre-Ville</h4>
-                    <span id="selected-zone-area" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Central District</span>
+                    <h4 id="selected-zone-name" data-design-text-token="card-title" class="text-card-title text-primary-navy">—</h4>
+                    <span id="selected-zone-area" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">—</span>
                   </div>
                   <div id="selected-zone-services-wrap" class="flex flex-wrap items-center gap-xs">
                     <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Related Services:</span>
@@ -395,11 +395,11 @@
                 </button>
               </div>
 
-              <!-- Stylized Civic SVG Map Canvas (Frontend-only, no external map provider) -->
+              <!-- Stylized Civic SVG Map Canvas -->
               <div class="relative bg-main-background overflow-hidden">
-                <svg id="interactive-zones-map" viewBox="0 0 800 520" role="img" aria-label="Fictional demonstration map showing municipal geographic zone boundaries" class="w-full h-auto block select-none">
+                <svg id="interactive-zones-map" viewBox="0 0 800 520" role="img" aria-label="Interactive map showing municipal geographic zone boundaries" class="w-full h-auto block select-none">
                   <defs>
-                    <pattern id="demo-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+                    <pattern id="zones-grid" width="40" height="40" patternUnits="userSpaceOnUse">
                       <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#E2E8F0" stroke-width="1"></path>
                     </pattern>
                   </defs>
@@ -407,9 +407,9 @@
                   <g id="map-viewport-group" style="transform-origin: center center; transition: transform 120ms ease-out;">
                     <!-- Base Ground & Grid -->
                     <rect x="0" y="0" width="800" height="520" fill="#F4F7FA"></rect>
-                    <rect x="0" y="0" width="800" height="520" fill="url(#demo-grid)"></rect>
+                    <rect x="0" y="0" width="800" height="520" fill="url(#zones-grid)"></rect>
 
-                    <!-- Stylized Illustrative Civic Features (River & Arterials - Fictional) -->
+                    <!-- Stylized Civic Features -->
                     <path d="M -20 340 C 180 310, 320 385, 520 330 C 640 295, 730 335, 820 310" fill="none" stroke="#BAE6FD" stroke-width="26" stroke-linecap="round"></path>
                     <path d="M -20 340 C 180 310, 320 385, 520 330 C 640 295, 730 335, 820 310" fill="none" stroke="#7DD3FC" stroke-width="2" stroke-dasharray="6 6"></path>
                     <line x1="400" y1="0" x2="400" y2="520" stroke="#CBD5E1" stroke-width="4"></line>
@@ -421,10 +421,10 @@
                   </g>
                 </svg>
 
-                <!-- Map Corner Fictional Watermark Badge -->
+                <!-- Map Corner Badge -->
                 <div class="absolute bottom-md left-md pointer-events-none bg-surface/95 border border-border-subtle rounded-DEFAULT px-sm py-xs shadow-sm flex items-center gap-xs">
                   <span class="material-symbols-outlined text-sm text-primary-blue" aria-hidden="true">info</span>
-                  <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Fictional Demo Geometry</span>
+                  <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">CiviTrack Zones</span>
                 </div>
               </div>
 
@@ -437,7 +437,7 @@
                   </div>
                   <div class="flex items-center gap-xs">
                     <span class="w-4 h-4 rounded-sm bg-secondary-teal/15 border border-border-strong inline-block" aria-hidden="true"></span>
-                    <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Other Demo Zones</span>
+                    <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Other Zones</span>
                   </div>
                 </div>
                 <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Click a polygon or press Tab + Enter to select</span>
@@ -500,55 +500,6 @@
           </div>
         </div>
 
-        <!-- Map-based Boundary Drawing Interface -->
-        <div class="space-y-sm">
-          <div class="flex flex-wrap items-center justify-between gap-sm">
-            <div>
-              <span data-design-text-token="label-md" class="block text-label-md text-primary-navy">
-                Geographic Boundaries (Fictional Demo Map) <span class="text-light-error" aria-hidden="true">*</span>
-              </span>
-              <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                Click on the map to add boundary points (minimum 3 points), or use the accessible controls below.
-              </p>
-            </div>
-            <span id="dialog-vertex-count" data-design-text-token="label-md" class="px-sm py-xs rounded-full bg-light-surface-variant border border-border-subtle text-primary-navy font-stat text-label-md tabular-nums">0 points</span>
-          </div>
-
-          <div class="rounded-DEFAULT border border-border-default bg-main-background overflow-hidden">
-            <svg id="dialog-draw-map" viewBox="0 0 800 520" role="application" aria-label="Interactive boundary drawing canvas" class="w-full h-56 sm:h-64 block cursor-crosshair select-none">
-              <rect x="0" y="0" width="800" height="520" fill="#F4F7FA"></rect>
-              <rect x="0" y="0" width="800" height="520" fill="url(#demo-grid)"></rect>
-              <path d="M -20 340 C 180 310, 320 385, 520 330 C 640 295, 730 335, 820 310" fill="none" stroke="#BAE6FD" stroke-width="22" stroke-linecap="round"></path>
-              <line x1="400" y1="0" x2="400" y2="520" stroke="#CBD5E1" stroke-width="3"></line>
-              <line x1="0" y1="240" x2="800" y2="240" stroke="#CBD5E1" stroke-width="3"></line>
-              <!-- Background reference zones (dimmed) -->
-              <g id="dialog-other-zones-layer"></g>
-              <!-- Active editable polygon -->
-              <g id="dialog-active-polygon-layer"></g>
-            </svg>
-          </div>
-
-          <!-- Accessible Keyboard Controls for Boundary Definition -->
-          <div class="flex flex-wrap items-center gap-sm">
-            <button id="draw-sample-btn" type="button" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant inline-flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              <span class="material-symbols-outlined text-base text-secondary-teal" aria-hidden="true">pentagon</span>
-              <span data-design-text-token="label-md" class="text-label-md">Use Sample Polygon</span>
-            </button>
-            <button id="draw-undo-btn" type="button" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant inline-flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              <span class="material-symbols-outlined text-base text-light-outline" aria-hidden="true">undo</span>
-              <span data-design-text-token="label-md" class="text-label-md">Undo Last Point</span>
-            </button>
-            <button id="draw-clear-btn" type="button" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-light-error hover:bg-light-error-container inline-flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              <span class="material-symbols-outlined text-base" aria-hidden="true">delete_outline</span>
-              <span data-design-text-token="label-md" class="text-label-md">Clear Boundary</span>
-            </button>
-          </div>
-
-          <p id="zone-boundary-error" hidden role="alert" data-design-text-token="caption" class="text-caption text-light-error flex items-center gap-xs">
-            <span class="material-symbols-outlined text-sm" aria-hidden="true">error</span>
-            <span>Please define at least 3 boundary points on the map or use a sample polygon.</span>
-          </p>
-        </div>
       </div>
 
       <footer class="px-lg py-md border-t border-border-subtle bg-light-surface-variant flex items-center justify-end gap-sm sticky bottom-0 z-10">

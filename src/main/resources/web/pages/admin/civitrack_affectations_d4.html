@@ -240,11 +240,11 @@
               <div class="flex flex-wrap items-center gap-sm pt-xs">
                 <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-tertiary-container border border-secondary-teal/30 text-light-on-tertiary-container">
                   <span class="material-symbols-outlined text-base text-teal-dark" aria-hidden="true">assignment_turned_in</span>
-                  <span id="summary-active-badge" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">7 Active Assignments</span>
+                  <span id="summary-active-badge" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">0 Active Assignments</span>
                 </span>
                 <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-surface-variant border border-border-default text-light-on-surface-variant">
                   <span class="material-symbols-outlined text-base text-light-outline" aria-hidden="true">archive</span>
-                  <span id="summary-closed-badge" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">3 Closed Assignments</span>
+                  <span id="summary-closed-badge" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">0 Closed Assignments</span>
                 </span>
                 <span data-design-text-token="caption" class="inline-flex items-center px-sm py-xs rounded-full bg-surface border border-border-subtle text-caption text-light-on-surface-variant">
                   Fictional Demo Data (API Unavailable)
@@ -270,7 +270,7 @@
                 <label for="assign-search" class="sr-only">Search by report reference or title</label>
                 <div class="relative">
                   <span class="material-symbols-outlined text-lg text-light-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
-                  <input id="assign-search" type="search" placeholder="Search by report reference (e.g. CT-2026-0428) or title..." class="w-full min-h-[44px] pl-10 pr-md rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+                  <input id="assign-search" type="search" placeholder="Search by report reference (e.g. SIG-2026-0001) or title..." class="w-full min-h-[44px] pl-10 pr-md rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
                 </div>
               </div>
 
@@ -342,7 +342,7 @@
             <div class="flex flex-wrap items-center justify-between gap-sm pt-xs">
               <div class="flex flex-wrap items-center gap-xs">
                 <span id="active-filters-summary" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                  Showing 10 of 10 demo assignments • No active filters
+                  Showing 0 assignments • No active filters
                 </span>
                 <div id="active-filter-chips" class="flex flex-wrap items-center gap-xs"></div>
               </div>
@@ -400,7 +400,7 @@
             <!-- Pagination Footer -->
             <footer class="p-md sm:px-xl border-t border-border-subtle bg-light-surface-variant flex flex-wrap items-center justify-between gap-md">
               <span id="pagination-summary" data-design-text-token="caption" class="font-stat text-caption text-light-on-surface-variant tabular-nums">
-                1–6 of 10 assignments
+                0 of 0
               </span>
               <nav data-component-id="pagination-default" data-component-type="pagination" data-component-variant="default" aria-label="Assignments pagination" class="flex items-center gap-xs">
                 <button id="prev-page-btn" type="button" aria-label="Previous page" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-primary-container disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
@@ -408,7 +408,7 @@
                   <span data-design-text-token="label-md" class="text-label-md">Prev</span>
                 </button>
                 <span id="page-indicator" data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy px-sm tabular-nums">
-                  Page 1 / 2
+                  Page 1 / 1
                 </span>
                 <button id="next-page-btn" type="button" aria-label="Next page" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-primary-container disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span data-design-text-token="label-md" class="text-label-md">Next</span>
@@ -477,10 +477,7 @@
           </select>
         </div>
 
-        <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-          Prototype preview: confirming updates only the local demonstration view and does not save to a backend.
-        </p>
-      </div>
+        </div>
 
       <footer class="px-xl py-md bg-light-surface-variant flex flex-wrap items-center justify-end gap-sm">
         <button type="button" data-close-dialog="dialog-assign" class="min-h-[44px] px-lg rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
@@ -572,7 +569,7 @@
       <div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-xs">
         <p id="history-report-title" data-design-text-token="card-title" class="text-card-title text-primary-navy"></p>
         <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-          Chronological assignment records for this Signalement (Demo Data).
+          Chronological assignment records for this Signalement.
         </p>
       </div>
 
@@ -589,7 +586,7 @@
   </aside>
 
   <!-- =====================================================================
-       FRONTEND PROTOTYPE INTERACTIONS (NO API CALLS, NO STORAGE)
+       LIVE BACKEND CONNECTOR
   ====================================================================== -->
   <script>
     (function () {

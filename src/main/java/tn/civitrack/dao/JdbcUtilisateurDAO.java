@@ -283,4 +283,29 @@ public class JdbcUtilisateurDAO implements UtilisateurDAO {
             ps.executeUpdate();
         }
     }
+
+    public Optional<Long> trouverAdminCentralId(Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT id_employe FROM administrateur LIMIT 1");
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? Optional.of(rs.getLong(1)) : Optional.empty();
+        }
+    }
+
+    public List<Long> listerAgentIdsParService(long idService, Connection conn) throws SQLException {
+        String sql = """
+            SELECT u.id_utilisateur
+            FROM utilisateur u
+            JOIN employe e ON e.id_utilisateur = u.id_utilisateur
+            JOIN agent a ON a.id_employe = e.id_utilisateur
+            WHERE e.id_service = ? AND u.actif = TRUE
+            """;
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, idService);
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Long> ids = new ArrayList<>();
+                while (rs.next()) ids.add(rs.getLong(1));
+                return ids;
+            }
+        }
+    }
 }

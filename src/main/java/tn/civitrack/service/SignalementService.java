@@ -5,6 +5,8 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.UUID;
 import tn.civitrack.dao.AffectationDAO;
+import tn.civitrack.dao.JdbcUtilisateurDAO;
+import tn.civitrack.dao.NotificationDAO;
 import tn.civitrack.dao.ServiceDAO;
 import tn.civitrack.dao.SignalementDAO;
 import tn.civitrack.dao.TransactionManager;
@@ -14,16 +16,31 @@ import tn.civitrack.model.Signalement;
 import tn.civitrack.model.Utilisateur;
 import tn.civitrack.model.enums.Priorite;
 import tn.civitrack.model.enums.StatutSignalement;
+import tn.civitrack.model.enums.TypeNotification;
 
 public class SignalementService {
     private final SignalementDAO signalementDAO;
     private final QuestionnaireService questionnaireService;
     private final TransactionManager tx;
+    private final NotificationDAO notificationDAO;
+    private final JdbcUtilisateurDAO utilisateurDAO;
 
     public SignalementService(SignalementDAO signalementDAO, QuestionnaireService questionnaireService, TransactionManager tx) {
+        this(signalementDAO, questionnaireService, tx, null, null);
+    }
+
+    public SignalementService(
+        SignalementDAO signalementDAO,
+        QuestionnaireService questionnaireService,
+        TransactionManager tx,
+        NotificationDAO notificationDAO,
+        JdbcUtilisateurDAO utilisateurDAO
+    ) {
         this.signalementDAO = signalementDAO;
         this.questionnaireService = questionnaireService;
         this.tx = tx;
+        this.notificationDAO = notificationDAO;
+        this.utilisateurDAO = utilisateurDAO;
     }
 
     public Signalement creerSignalement(
@@ -93,6 +110,23 @@ public class SignalementService {
             h.setCommentaire(anon ? "Création anonyme" : "Création citoyen");
             signalementDAO.enregistrerHistorique(h, conn);
 
+            if (notificationDAO != null && utilisateurDAO != null) {
+                utilisateurDAO.trouverAdminCentralId(conn).ifPresent(adminId -> {
+                    try {
+                        notificationDAO.creerAppNotification(
+                            adminId,
+                            s.getId(),
+                            null,
+                            "Nouveau signalement : " + s.getReference(),
+                            s.getTitre() + " (" + s.getTypeProbleme().name() + ") — en attente de validation.",
+                            TypeNotification.CHANGEMENT_STATUT,
+                            conn
+                        );
+                    } catch (SQLException ignored) {
+                    }
+                });
+            }
+
             return s;
         });
     }
@@ -146,6 +180,17 @@ public class SignalementService {
             h.setNouveauStatut(StatutSignalement.VALIDE);
             h.setCommentaire(commentaire);
             signalementDAO.enregistrerHistorique(h, conn);
+            if (notificationDAO != null && s.getIdCitoyenLie() != null) {
+                notificationDAO.creerAppNotification(
+                    s.getIdCitoyenLie(),
+                    s.getId(),
+                    null,
+                    "Signalement validé",
+                    "Votre signalement " + s.getReference() + " a été validé (priorité " + s.getPriorite().name() + ").",
+                    TypeNotification.VALIDATION,
+                    conn
+                );
+            }
             return s;
         });
     }
@@ -175,6 +220,17 @@ public class SignalementService {
             h.setNouveauStatut(StatutSignalement.RESOLU);
             h.setCommentaire(commentaire != null ? commentaire : "Résolution confirmée par l'administrateur");
             signalementDAO.enregistrerHistorique(h, conn);
+            if (notificationDAO != null && s.getIdCitoyenLie() != null) {
+                notificationDAO.creerAppNotification(
+                    s.getIdCitoyenLie(),
+                    s.getId(),
+                    null,
+                    "Signalement résolu",
+                    "Votre signalement " + s.getReference() + " a été déclaré résolu par l'administration.",
+                    TypeNotification.RESOLUTION,
+                    conn
+                );
+            }
             return s;
         });
     }
@@ -200,6 +256,17 @@ public class SignalementService {
             h.setNouveauStatut(StatutSignalement.REJETE);
             h.setCommentaire(motif.trim());
             signalementDAO.enregistrerHistorique(h, conn);
+            if (notificationDAO != null && s.getIdCitoyenLie() != null) {
+                notificationDAO.creerAppNotification(
+                    s.getIdCitoyenLie(),
+                    s.getId(),
+                    null,
+                    "Signalement rejeté",
+                    "Votre signalement " + s.getReference() + " a été rejeté : " + motif.trim(),
+                    TypeNotification.REJET,
+                    conn
+                );
+            }
             return s;
         });
     }
@@ -233,6 +300,17 @@ public class SignalementService {
                 ? commentaire.trim()
                 : "Doublon du signalement #" + idOriginal);
             signalementDAO.enregistrerHistorique(h, conn);
+            if (notificationDAO != null && s.getIdCitoyenLie() != null) {
+                notificationDAO.creerAppNotification(
+                    s.getIdCitoyenLie(),
+                    s.getId(),
+                    null,
+                    "Signalement classé doublon",
+                    "Votre signalement " + s.getReference() + " a été rattaché comme doublon du dossier #" + idOriginal + ".",
+                    TypeNotification.CHANGEMENT_STATUT,
+                    conn
+                );
+            }
             return s;
         });
     }

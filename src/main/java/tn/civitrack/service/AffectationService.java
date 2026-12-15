@@ -4,6 +4,8 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import tn.civitrack.dao.AffectationDAO;
+import tn.civitrack.dao.JdbcUtilisateurDAO;
+import tn.civitrack.dao.NotificationDAO;
 import tn.civitrack.dao.ServiceDAO;
 import tn.civitrack.dao.SignalementDAO;
 import tn.civitrack.dao.TransactionManager;
@@ -13,18 +15,34 @@ import tn.civitrack.model.Service;
 import tn.civitrack.model.Signalement;
 import tn.civitrack.model.Utilisateur;
 import tn.civitrack.model.enums.StatutSignalement;
+import tn.civitrack.model.enums.TypeNotification;
 
 public class AffectationService {
     private final SignalementDAO signalementDAO;
     private final ServiceDAO serviceDAO;
     private final AffectationDAO affectationDAO;
     private final TransactionManager tx;
+    private final NotificationDAO notificationDAO;
+    private final JdbcUtilisateurDAO utilisateurDAO;
 
     public AffectationService(SignalementDAO signalementDAO, ServiceDAO serviceDAO, AffectationDAO affectationDAO, TransactionManager tx) {
+        this(signalementDAO, serviceDAO, affectationDAO, tx, null, null);
+    }
+
+    public AffectationService(
+        SignalementDAO signalementDAO,
+        ServiceDAO serviceDAO,
+        AffectationDAO affectationDAO,
+        TransactionManager tx,
+        NotificationDAO notificationDAO,
+        JdbcUtilisateurDAO utilisateurDAO
+    ) {
         this.signalementDAO = signalementDAO;
         this.serviceDAO = serviceDAO;
         this.affectationDAO = affectationDAO;
         this.tx = tx;
+        this.notificationDAO = notificationDAO;
+        this.utilisateurDAO = utilisateurDAO;
     }
 
     public Affectation affecterAuService(long idSignalement, long idService, String commentaire, Utilisateur admin) throws SQLException {
@@ -71,6 +89,33 @@ public class AffectationService {
             h.setNouveauStatut(StatutSignalement.AFFECTE_AU_SERVICE_COMPETENT);
             h.setCommentaire(commentaire != null ? commentaire : "Affecté à " + srv.getNom());
             signalementDAO.enregistrerHistorique(h, conn);
+
+            if (notificationDAO != null) {
+                if (sig.getIdCitoyenLie() != null) {
+                    notificationDAO.creerAppNotification(
+                        sig.getIdCitoyenLie(),
+                        sig.getId(),
+                        null,
+                        "Signalement affecté",
+                        "Votre signalement " + sig.getReference() + " a été affecté au service " + srv.getNom() + ".",
+                        TypeNotification.AFFECTATION,
+                        conn
+                    );
+                }
+                if (utilisateurDAO != null) {
+                    for (Long agentId : utilisateurDAO.listerAgentIdsParService(srv.getId(), conn)) {
+                        notificationDAO.creerAppNotification(
+                            agentId,
+                            sig.getId(),
+                            null,
+                            "Nouveau dossier affecté : " + sig.getReference(),
+                            sig.getTitre() + " — " + (sig.getAdresse() != null ? sig.getAdresse() : ""),
+                            TypeNotification.AFFECTATION,
+                            conn
+                        );
+                    }
+                }
+            }
             return aff;
         });
     }

@@ -240,11 +240,11 @@
               <div class="flex flex-wrap items-center gap-sm pt-xs">
                 <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-resolved-bg border border-status-resolved-border text-status-resolved">
                   <span class="material-symbols-outlined text-base" aria-hidden="true">check_circle</span>
-                  <span id="summary-active-count" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">4 Active</span>
+                  <span id="summary-active-count" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">0 Active</span>
                 </span>
                 <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-surface-variant border border-border-default text-light-on-surface-variant">
                   <span class="material-symbols-outlined text-base text-light-outline" aria-hidden="true">pause_circle</span>
-                  <span id="summary-inactive-count" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">1 Inactive</span>
+                  <span id="summary-inactive-count" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">0 Inactive</span>
                 </span>
                 <span data-design-text-token="caption" class="inline-flex items-center px-sm py-xs rounded-full bg-surface border border-border-subtle text-caption text-light-on-surface-variant">
                   Fictional Demo Data (API Unavailable)
@@ -338,7 +338,7 @@
             <div class="bg-surface rounded-md border border-border-subtle p-lg shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
               <div class="space-y-xs">
                 <label for="details-service-select" data-design-text-token="label-md" class="text-label-md text-primary-navy block">Selected Municipal Service</label>
-                <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Inspect or edit service details (Demo Data).</p>
+                <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Inspect or edit municipal service details.</p>
               </div>
               <select id="details-service-select" class="w-full sm:w-72 min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-primary-navy focus:outline-none focus:ring-2 focus:ring-focus-ring">
               </select>
@@ -414,7 +414,7 @@
             <div class="bg-surface rounded-md border border-border-subtle p-lg shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
               <div class="space-y-xs">
                 <label for="comp-service-select" data-design-text-token="label-md" class="text-label-md text-primary-navy block">Selected Municipal Service</label>
-                <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Fictional demo competency associations.</p>
+                <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Problem type competencies assigned to this service.</p>
               </div>
               <select id="comp-service-select" class="w-full sm:w-72 min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-primary-navy focus:outline-none focus:ring-2 focus:ring-focus-ring">
               </select>
@@ -424,7 +424,7 @@
               <div class="flex flex-wrap items-center justify-between gap-md pb-md border-b border-border-subtle">
                 <div class="space-y-xs">
                   <h3 id="comp-heading" data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy"></h3>
-                  <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">Problem types associated with this service (Demo Data).</p>
+                  <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">Problem types associated with this service.</p>
                 </div>
                 <button id="manage-comp-btn" type="button" class="min-h-[44px] px-md rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover inline-flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span class="material-symbols-outlined text-base" aria-hidden="true">tune</span>
@@ -446,7 +446,7 @@
             <div class="bg-surface rounded-md border border-border-subtle p-lg shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
               <div class="space-y-xs">
                 <label for="cov-service-select" data-design-text-token="label-md" class="text-label-md text-primary-navy block">Selected Municipal Service</label>
-                <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Fictional demo geographic zone associations.</p>
+                <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Geographic zones covered by this service.</p>
               </div>
               <select id="cov-service-select" class="w-full sm:w-72 min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-primary-navy focus:outline-none focus:ring-2 focus:ring-focus-ring">
               </select>
@@ -459,7 +459,7 @@
                     <h3 id="cov-heading" data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy"></h3>
                     <span id="cov-status-badge"></span>
                   </div>
-                  <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">Geographic areas currently associated with this service (Demo Data).</p>
+                  <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">Geographic areas currently associated with this service.</p>
                 </div>
                 <button id="manage-cov-btn" type="button" class="min-h-[44px] px-md rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover inline-flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span class="material-symbols-outlined text-base" aria-hidden="true">edit_location_alt</span>
@@ -511,9 +511,6 @@
           </select>
         </div>
 
-        <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-          Prototype preview: creating a service updates only the local demonstration view and does not save to a real system.
-        </p>
       </div>
 
       <footer class="px-xl py-md bg-light-surface-variant flex flex-wrap items-center justify-end gap-sm">
@@ -543,9 +540,6 @@
 
       <div class="p-xl space-y-md">
         <p id="toggle-status-message" data-design-text-token="body-md" class="text-body-md text-light-on-surface"></p>
-        <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-          Prototype preview: no real backend operation is performed.
-        </p>
       </div>
 
       <footer class="px-xl py-md bg-light-surface-variant flex flex-wrap items-center justify-end gap-sm">
@@ -577,7 +571,7 @@
         <p id="manage-comp-service-label" data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant"></p>
         <div id="manage-comp-checkboxes" class="space-y-xs"></div>
         <div class="pt-sm border-t border-border-subtle space-y-xs">
-          <label for="custom-comp-input" data-design-text-token="label-md" class="block text-label-md text-primary-navy">Add another problem type (Demo)</label>
+          <label for="custom-comp-input" data-design-text-token="label-md" class="block text-label-md text-primary-navy">Add another problem type</label>
           <div class="flex items-center gap-xs">
             <input id="custom-comp-input" type="text" placeholder="e.g. Signalisation routière" class="flex-1 min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-focus-ring">
             <button id="add-custom-comp-btn" type="button" class="min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
@@ -629,7 +623,7 @@
   </dialog>
 
   <!-- =====================================================================
-       FRONTEND PROTOTYPE INTERACTIONS (NO API CALLS, NO STORAGE)
+       LIVE BACKEND CONNECTOR
   ====================================================================== -->
   <script>
     (function () {

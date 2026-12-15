@@ -15,7 +15,7 @@ import tn.civitrack.model.enums.TypeNotification;
 
 public class NotificationDAO {
     public long creer(Notification n, Connection conn) throws SQLException {
-        String sql = "INSERT INTO notification (id_utilisateur, id_signalement, id_intervention, titre, contenu, type_notification, canal, statut_envoi) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO notification (id_utilisateur, id_signalement, id_intervention, titre, contenu, type_notification, canal, statut_envoi, date_envoi) VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
         try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setLong(1, n.getIdUtilisateur());
             if (n.getIdSignalement() == null) ps.setNull(2, Types.BIGINT);
@@ -36,6 +36,22 @@ public class NotificationDAO {
             }
         }
         throw new SQLException("Echec création notification");
+    }
+
+    public void creerAppNotification(
+        long idUtilisateur, Long idSignalement, Long idIntervention,
+        String titre, String contenu, TypeNotification type, Connection conn
+    ) throws SQLException {
+        Notification n = new Notification();
+        n.setIdUtilisateur(idUtilisateur);
+        n.setIdSignalement(idSignalement);
+        n.setIdIntervention(idIntervention);
+        n.setTitre(titre);
+        n.setContenu(contenu);
+        n.setType(type);
+        n.setCanal(CanalNotification.APPLICATION);
+        n.setStatutEnvoi(StatutEnvoi.ENVOYEE);
+        creer(n, conn);
     }
 
     public List<Notification> listerPourUtilisateur(long idUtilisateur, Connection conn) throws SQLException {
@@ -73,6 +89,13 @@ public class NotificationDAO {
             ps.setLong(1, idNotification);
             ps.setLong(2, idUtilisateur);
             ps.executeUpdate();
+        }
+    }
+
+    public int marquerToutesLues(long idUtilisateur, Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE notification SET date_lecture = CURRENT_TIMESTAMP WHERE id_utilisateur = ? AND date_lecture IS NULL")) {
+            ps.setLong(1, idUtilisateur);
+            return ps.executeUpdate();
         }
     }
 }

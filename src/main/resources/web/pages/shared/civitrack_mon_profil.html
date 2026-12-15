@@ -162,7 +162,7 @@
           </div>
 
           <!-- ===============================================================
-               1. PAGE HEADER & PROTOTYPE ROLE SWITCHER
+               1. PAGE HEADER
           ================================================================ -->
           <section aria-label="En-tête du profil" class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-lg">
             <div class="space-y-xs">
@@ -172,28 +172,12 @@
                 </h2>
                 <span id="header-role-badge" data-component-id="badge-role" data-component-type="badge" data-component-variant="info" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-primary-container border border-primary-blue/30 text-primary-navy">
                   <span class="material-symbols-outlined text-sm text-primary-blue" aria-hidden="true">badge</span>
-                  <span id="header-role-badge-text" data-design-text-token="label-md" class="text-label-md">Citoyen</span>
+                  <span id="header-role-badge-text" data-design-text-token="label-md" class="text-label-md">Utilisateur</span>
                 </span>
               </div>
               <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant text-pretty">
                 Consultez et gérez vos informations personnelles et les paramètres de votre compte.
               </p>
-            </div>
-
-            <!-- Prototype-Only Role Switcher -->
-            <div class="flex flex-wrap items-center gap-xs bg-surface border border-border-subtle rounded-DEFAULT px-md py-sm shadow-xs">
-              <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant mr-xs">Aperçu rôle (prototype) :</span>
-              <div role="group" aria-label="Changer le rôle de démonstration" class="flex flex-wrap items-center gap-xs">
-                <button type="button" data-role-switch="citizen" aria-pressed="true" class="min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                  Citoyen
-                </button>
-                <button type="button" data-role-switch="agent" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                  Agent
-                </button>
-                <button type="button" data-role-switch="admin" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                  Admin
-                </button>
-              </div>
             </div>
           </section>
 
@@ -230,19 +214,19 @@
 
                   <div class="flex flex-col items-center text-center space-y-md">
                     <div id="summary-avatar" class="w-20 h-20 rounded-full bg-primary-navy text-light-on-secondary font-display text-page-title flex items-center justify-center shadow-sm" aria-hidden="true">
-                      CL
+                      --
                     </div>
                     <div class="space-y-xs min-w-0 w-full">
                       <h3 id="summary-full-name" data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy break-words">
-                        Claire Laurent
+                        Chargement…
                       </h3>
                       <p id="summary-email" data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant break-all">
-                        claire.laurent@civitrack-demo.fr
+                        —
                       </p>
                     </div>
                     <div class="flex flex-wrap items-center justify-center gap-sm">
                       <span id="summary-role-badge" class="inline-flex items-center px-sm py-xs rounded-full bg-light-primary-container border border-primary-blue/30 text-primary-navy">
-                        <span id="summary-role-badge-text" data-design-text-token="label-md" class="text-label-md">Citoyen</span>
+                        <span id="summary-role-badge-text" data-design-text-token="label-md" class="text-label-md">Utilisateur</span>
                       </span>
                       <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-success-container border border-status-resolved-border text-light-on-success-container">
                         <span class="w-2 h-2 rounded-full bg-secondary-teal" aria-hidden="true"></span>
@@ -254,11 +238,11 @@
                   <dl class="pt-lg border-t border-border-subtle space-y-md">
                     <div class="flex items-center justify-between gap-md">
                       <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Membre depuis</dt>
-                      <dd id="summary-member-since" data-design-text-token="label-md" class="text-label-md text-primary-navy text-right">14 mars 2024</dd>
+                      <dd id="summary-member-since" data-design-text-token="label-md" class="text-label-md text-primary-navy text-right">—</dd>
                     </div>
                     <div class="flex items-center justify-between gap-md">
                       <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Espace actif</dt>
-                      <dd id="summary-space-label" data-design-text-token="label-md" class="text-label-md text-primary-navy text-right">Espace Citoyen</dd>
+                      <dd id="summary-space-label" data-design-text-token="label-md" class="text-label-md text-primary-navy text-right">—</dd>
                     </div>
                   </dl>
 
@@ -410,7 +394,7 @@
 
                 <footer class="flex flex-wrap items-center justify-between gap-md pt-md border-t border-border-subtle">
                   <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                    Les préférences sont enregistrées localement par rôle dans ce prototype et ne sont pas persistées via une API.
+                    Les préférences sont enregistrées sur votre compte utilisateur.
                   </p>
                   <div class="flex flex-wrap items-center gap-sm">
                     <button id="reset-prefs-btn" type="button" class="min-h-[44px] inline-flex items-center justify-center gap-xs px-lg py-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
@@ -511,7 +495,7 @@
 
                     <div class="flex flex-wrap items-center justify-between gap-md pt-md border-t border-border-subtle">
                       <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                        Démonstration uniquement : aucun mot de passe n&#39;est enregistré.
+                        Votre mot de passe doit contenir au moins 8 caractères, dont une majuscule, une minuscule et un chiffre.
                       </p>
                       <button type="submit" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                         <span class="material-symbols-outlined text-lg" aria-hidden="true">lock_reset</span>
@@ -545,7 +529,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-xs">
                       <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Dernière connexion</dt>
                       <dd id="session-last-login" data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums">
-                        14 déc. 2026 • 08:42
+                        Session active
                       </dd>
                     </div>
                   </dl>

@@ -229,50 +229,6 @@
 
           </div>
 
-          <!-- Separated Design-Preview Controls (Not part of real application navigation) -->
-          <section aria-label="Outils d&#39;aperçu du prototype" data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface-variant rounded-md border border-dashed border-border-strong p-xl sm:p-2xl space-y-lg">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-lg">
-              <div class="space-y-xs">
-                <span data-design-text-token="label-md" class="inline-block text-label-md text-primary-hover">Aperçu du design (hors navigation applicative)</span>
-                <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Prévisualisation des variantes par rôle</h3>
-                <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
-                  Mécanisme d&#39;aperçu visuel permettant d&#39;inspecter les trois menus de navigation dans ce même shell.
-                </p>
-              </div>
-
-              <!-- Role Preview Switcher Buttons -->
-              <div role="group" aria-label="Prévisualisation des rôles" class="flex flex-wrap items-center gap-sm">
-                <button type="button" data-role-switch="citizen" aria-pressed="true" class="min-h-[40px] px-lg rounded-DEFAULT bg-primary-blue text-light-on-primary text-label-md font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 transition-colors duration-state-change">
-                  Citoyen
-                </button>
-                <button type="button" data-role-switch="agent" aria-pressed="false" class="min-h-[40px] px-lg rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 transition-colors duration-state-change">
-                  Agent
-                </button>
-                <button type="button" data-role-switch="admin" aria-pressed="false" class="min-h-[40px] px-lg rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 transition-colors duration-state-change">
-                  Administrateur
-                </button>
-              </div>
-            </div>
-
-            <!-- Quick Shell State Controls -->
-            <div class="pt-lg border-t border-border-default flex flex-wrap items-center gap-md">
-              <button id="state-toggle-sidebar" type="button" class="min-h-[40px] inline-flex items-center gap-sm px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-border-subtle/50 text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                <span class="material-symbols-outlined text-lg text-primary-blue" aria-hidden="true">view_sidebar</span>
-                <span id="state-sidebar-label" data-design-text-token="label-md">Barre latérale : Étendue</span>
-              </button>
-
-              <button id="state-toggle-profile" type="button" class="min-h-[40px] inline-flex items-center gap-sm px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-border-subtle/50 text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                <span class="material-symbols-outlined text-lg text-primary-blue" aria-hidden="true">account_circle</span>
-                <span id="state-profile-label" data-design-text-token="label-md">Menu profil : Fermé</span>
-              </button>
-
-              <button id="state-toggle-notif" type="button" class="min-h-[40px] inline-flex items-center gap-sm px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-border-subtle/50 text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                <span class="material-symbols-outlined text-lg text-primary-blue" aria-hidden="true">notifications</span>
-                <span id="state-notif-label" data-design-text-token="label-md">Notifications : Fermé</span>
-              </button>
-            </div>
-          </section>
-
         </div>
       </main>
 

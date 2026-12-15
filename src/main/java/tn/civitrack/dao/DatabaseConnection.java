@@ -103,6 +103,29 @@ public final class DatabaseConnection {
             Connection mysqlConn = getMySqlConnection();
             activeMode = DatabaseMode.MYSQL;
             System.out.println("[CiviTrack DB] Connected to MySQL database.");
+            if (DevelopmentSeeder.isDevelopmentSeedingEnabled()) {
+                boolean prevAuto = mysqlConn.getAutoCommit();
+                try {
+                    mysqlConn.setAutoCommit(false);
+                    DevelopmentSeeder.seedIfMissing(mysqlConn);
+                    mysqlConn.commit();
+                    System.out.println("[CiviTrack Seed] Development dataset verified/seeded on MySQL.");
+                } catch (SQLException | RuntimeException seedEx) {
+                    try {
+                        if (!mysqlConn.getAutoCommit()) {
+                            mysqlConn.rollback();
+                        }
+                    } catch (SQLException rollbackEx) {
+                        seedEx.addSuppressed(rollbackEx);
+                    }
+                    throw seedEx;
+                } finally {
+                    try {
+                        mysqlConn.setAutoCommit(prevAuto);
+                    } catch (SQLException ignored) {
+                    }
+                }
+            }
             return mysqlConn;
         } catch (SQLException mysqlEx) {
             if (!isMySqlServerUnavailable(mysqlEx)) {

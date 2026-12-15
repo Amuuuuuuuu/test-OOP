@@ -153,8 +153,11 @@ public class AuthService {
             throw new IllegalStateException("Impossible de désactiver votre propre compte administrateur");
         }
         tx.inTransaction(conn -> {
-            utilisateurDAO.trouverParId(idUtilisateur, conn)
+            Utilisateur target = utilisateurDAO.trouverParId(idUtilisateur, conn)
                 .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable"));
+            if (!(target instanceof Agent)) {
+                throw new IllegalArgumentException("Seul un compte agent peut être activé ou désactivé ici");
+            }
             utilisateurDAO.definirActif(idUtilisateur, actif, conn);
             return null;
         });

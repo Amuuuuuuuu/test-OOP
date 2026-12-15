@@ -20,11 +20,14 @@ import tn.civitrack.model.enums.TypeProbleme;
 
 public class JdbcSignalementDAO implements SignalementDAO {
     private static final String SELECT_BASE = """
-        SELECT id_signalement, id_operation, reference, id_citoyen_lie, id_zone,
-               id_signalement_original, code_suivi_hash, titre, description,
-               date_creation, date_modification, date_decision, type_probleme,
-               priorite_suggeree, priorite, statut, latitude, longitude, adresse, cree_anonymement
-        FROM signalement
+        SELECT s.id_signalement, s.id_operation, s.reference, s.id_citoyen_lie, s.id_zone,
+               s.id_signalement_original, s.code_suivi_hash, s.titre, s.description,
+               s.date_creation, s.date_modification, s.date_decision, s.type_probleme,
+               s.priorite_suggeree, s.priorite, s.statut, s.latitude, s.longitude, s.adresse, s.cree_anonymement,
+               a.id_service AS service_id, srv.nom AS service_nom
+        FROM signalement s
+        LEFT JOIN affectation a ON a.id_signalement = s.id_signalement AND a.date_fin IS NULL
+        LEFT JOIN service srv ON srv.id_service = a.id_service
         """;
 
     private Signalement mapRow(ResultSet rs) throws SQLException {
@@ -53,12 +56,15 @@ public class JdbcSignalementDAO implements SignalementDAO {
         s.setLatitude(rs.getDouble("latitude"));
         s.setLongitude(rs.getDouble("longitude"));
         s.setAdresse(rs.getString("adresse"));
+        long idSrv = rs.getLong("service_id");
+        s.setIdService(rs.wasNull() ? null : idSrv);
+        s.setServiceNom(rs.getString("service_nom"));
         return s;
     }
 
     @Override
     public Optional<Signalement> trouverParId(long id, Connection conn) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(SELECT_BASE + " WHERE id_signalement = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement(SELECT_BASE + " WHERE s.id_signalement = ?")) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(mapRow(rs)) : Optional.empty();
@@ -68,7 +74,7 @@ public class JdbcSignalementDAO implements SignalementDAO {
 
     @Override
     public Optional<Signalement> trouverParIdOperation(UUID idOperation, Connection conn) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(SELECT_BASE + " WHERE id_operation = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement(SELECT_BASE + " WHERE s.id_operation = ?")) {
             ps.setString(1, idOperation.toString());
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(mapRow(rs)) : Optional.empty();
@@ -78,7 +84,7 @@ public class JdbcSignalementDAO implements SignalementDAO {
 
     @Override
     public Optional<Signalement> trouverParReference(String reference, Connection conn) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(SELECT_BASE + " WHERE reference = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement(SELECT_BASE + " WHERE s.reference = ?")) {
             ps.setString(1, reference);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(mapRow(rs)) : Optional.empty();
@@ -88,7 +94,7 @@ public class JdbcSignalementDAO implements SignalementDAO {
 
     @Override
     public List<Signalement> listerPublics(Connection conn) throws SQLException {
-        String sql = SELECT_BASE + " WHERE statut NOT IN ('EN_ATTENTE_VALIDATION','REJETE','DOUBLON') ORDER BY date_creation DESC";
+        String sql = SELECT_BASE + " WHERE s.statut NOT IN ('EN_ATTENTE_VALIDATION','REJETE','DOUBLON') ORDER BY s.date_creation DESC";
         try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
             List<Signalement> list = new ArrayList<>();
             while (rs.next()) list.add(mapRow(rs));
@@ -98,7 +104,7 @@ public class JdbcSignalementDAO implements SignalementDAO {
 
     @Override
     public List<Signalement> listerParCitoyen(long idCitoyen, Connection conn) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(SELECT_BASE + " WHERE id_citoyen_lie = ? ORDER BY date_creation DESC")) {
+        try (PreparedStatement ps = conn.prepareStatement(SELECT_BASE + " WHERE s.id_citoyen_lie = ? ORDER BY s.date_creation DESC")) {
             ps.setLong(1, idCitoyen);
             try (ResultSet rs = ps.executeQuery()) {
                 List<Signalement> list = new ArrayList<>();
@@ -110,16 +116,7 @@ public class JdbcSignalementDAO implements SignalementDAO {
 
     @Override
     public List<Signalement> listerParService(long idService, Connection conn) throws SQLException {
-        String sql = """
-            SELECT s.id_signalement, s.id_operation, s.reference, s.id_citoyen_lie, s.id_zone,
-                   s.id_signalement_original, s.code_suivi_hash, s.titre, s.description,
-                   s.date_creation, s.date_modification, s.date_decision, s.type_probleme,
-                   s.priorite_suggeree, s.priorite, s.statut, s.latitude, s.longitude, s.adresse, s.cree_anonymement
-            FROM signalement s
-            JOIN affectation a ON a.id_signalement = s.id_signalement AND a.date_fin IS NULL
-            WHERE a.id_service = ?
-            ORDER BY s.date_creation DESC
-            """;
+        String sql = SELECT_BASE + " WHERE a.id_service = ? ORDER BY s.date_creation DESC";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setLong(1, idService);
             try (ResultSet rs = ps.executeQuery()) {
@@ -132,7 +129,7 @@ public class JdbcSignalementDAO implements SignalementDAO {
 
     @Override
     public List<Signalement> listerTous(Connection conn) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement(SELECT_BASE + " ORDER BY date_creation DESC");
+        try (PreparedStatement ps = conn.prepareStatement(SELECT_BASE + " ORDER BY s.date_creation DESC");
              ResultSet rs = ps.executeQuery()) {
             List<Signalement> list = new ArrayList<>();
             while (rs.next()) list.add(mapRow(rs));

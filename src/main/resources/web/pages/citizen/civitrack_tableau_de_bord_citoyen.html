@@ -188,7 +188,7 @@
           <section aria-label="Accueil citoyen" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-lg">
             <div class="space-y-xs">
               <h2 data-design-text-token="page-title" class="font-display text-page-title text-primary-navy text-balance">
-                Bonjour, Claire
+                Bonjour
               </h2>
               <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant text-pretty">
                 Voici un aperçu de vos signalements et de leur évolution.
@@ -202,7 +202,7 @@
           </section>
 
           <!-- ===============================================================
-               B. REPORTS OVERVIEW (Citizen's Own Reports — Neutral Unavailable State)
+               B. REPORTS OVERVIEW
           ================================================================ -->
           <section aria-labelledby="overview-heading" class="space-y-md">
             <div class="flex flex-wrap items-center justify-between gap-sm">
@@ -222,8 +222,8 @@
                   </span>
                 </header>
                 <div class="space-y-xs">
-                  <span data-design-text-token="stat-lg" aria-label="Valeur indisponible" class="font-stat text-stat-lg text-primary-navy tabular-nums block">—</span>
-                  <span data-design-text-token="caption" class="text-caption text-light-outline block">Donnée non disponible</span>
+                  <span data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
+                  <span data-design-text-token="caption" class="text-caption text-light-outline block">Chargement…</span>
                 </div>
               </article>
 
@@ -236,8 +236,8 @@
                   </span>
                 </header>
                 <div class="space-y-xs">
-                  <span data-design-text-token="stat-lg" aria-label="Valeur indisponible" class="font-stat text-stat-lg text-primary-navy tabular-nums block">—</span>
-                  <span data-design-text-token="caption" class="text-caption text-light-outline block">Donnée non disponible</span>
+                  <span data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
+                  <span data-design-text-token="caption" class="text-caption text-light-outline block">Chargement…</span>
                 </div>
               </article>
 
@@ -250,8 +250,8 @@
                   </span>
                 </header>
                 <div class="space-y-xs">
-                  <span data-design-text-token="stat-lg" aria-label="Valeur indisponible" class="font-stat text-stat-lg text-primary-navy tabular-nums block">—</span>
-                  <span data-design-text-token="caption" class="text-caption text-light-outline block">Donnée non disponible</span>
+                  <span data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
+                  <span data-design-text-token="caption" class="text-caption text-light-outline block">Chargement…</span>
                 </div>
               </article>
 
@@ -264,8 +264,8 @@
                   </span>
                 </header>
                 <div class="space-y-xs">
-                  <span data-design-text-token="stat-lg" aria-label="Valeur indisponible" class="font-stat text-stat-lg text-primary-navy tabular-nums block">—</span>
-                  <span data-design-text-token="caption" class="text-caption text-light-outline block">Donnée non disponible</span>
+                  <span data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
+                  <span data-design-text-token="caption" class="text-caption text-light-outline block">Chargement…</span>
                 </div>
               </article>
             </div>
@@ -355,7 +355,7 @@
             <!-- RIGHT COLUMN: D. RECENT ACTIVITY + E. QUICK ACTIONS -->
             <div class="lg:col-span-5 xl:col-span-4 space-y-2xl">
 
-              <!-- D. RECENT ACTIVITY (Neutral Empty State — No Fake Activity Events) -->
+              <!-- D. RECENT ACTIVITY -->
               <section aria-labelledby="recent-activity-heading" data-component-id="card-activity" data-component-type="card" data-component-variant="elevated" class="bg-surface rounded-md border border-border-subtle p-xl sm:p-2xl shadow-sm space-y-lg">
                 <header class="pb-md border-b border-border-subtle">
                   <h3 id="recent-activity-heading" data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
@@ -365,9 +365,9 @@
 
                 <div class="py-xl px-md text-center space-y-sm bg-light-surface-variant rounded-DEFAULT border border-dashed border-border-default">
                   <span class="material-symbols-outlined text-3xl text-light-outline" aria-hidden="true">history</span>
-                  <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Aucune activité disponible</p>
+                  <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Aucune activité récente</p>
                   <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant text-pretty">
-                    L&#39;historique des mises à jour de vos signalements apparaîtra ici dès que le suivi sera connecté.
+                    Vos prochains signalements et changements de statut apparaîtront ici.
                   </p>
                 </div>
               </section>
@@ -421,305 +421,6 @@
 
     </div>
   </div>
-
-  <script>
-    (function () {
-      var isCollapsed = false;
-      var isMobileDrawerOpen = false;
-      var userDesktopCollapsedOverride = null;
-      var lastBreakpoint = null;
-
-      var sidebar = document.getElementById('app-sidebar');
-      var sidebarBrandRow = document.getElementById('sidebar-brand-row');
-      var mainColumn = document.getElementById('app-main-column');
-      var collapseBtn = document.getElementById('sidebar-collapse-btn');
-      var collapseIcon = document.getElementById('sidebar-collapse-icon');
-      var mobileMenuBtn = document.getElementById('mobile-menu-btn');
-      var mobileCloseBtn = document.getElementById('mobile-close-btn');
-      var mobileScrim = document.getElementById('mobile-scrim');
-      var navLinks = document.querySelectorAll('[data-nav-link]');
-
-      var profileWrap = document.getElementById('profile-wrap');
-      var profileBtn = document.getElementById('profile-menu-btn');
-      var profileDropdown = document.getElementById('profile-dropdown');
-      var profileMenuItems = profileDropdown.querySelectorAll('[role="menuitem"]');
-
-      var notifWrap = document.getElementById('notif-wrap');
-      var notifBtn = document.getElementById('notif-bell-btn');
-      var notifDropdown = document.getElementById('notif-dropdown');
-
-      function getBreakpoint() {
-        var w = window.innerWidth;
-        if (w < 768) return 'mobile';
-        if (w < 1024) return 'tablet';
-        return 'desktop';
-      }
-
-      function getDrawerFocusableElements() {
-        var candidates = sidebar.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
-        var list = [];
-        for (var i = 0; i < candidates.length; i++) {
-          var el = candidates[i];
-          if (!el.hidden && el.offsetParent !== null && el.getClientRects().length > 0) {
-            list.push(el);
-          }
-        }
-        return list;
-      }
-
-      function setCollapsed(collapsed) {
-        isCollapsed = collapsed;
-        var labels = sidebar.querySelectorAll('[data-sidebar-label]');
-
-        if (isCollapsed) {
-          sidebar.classList.remove('w-64', 'p-lg');
-          sidebar.classList.add('w-[72px]', 'py-lg', 'px-sm');
-          sidebarBrandRow.classList.remove('justify-between', 'gap-sm', 'px-xs');
-          sidebarBrandRow.classList.add('flex-col', 'items-center', 'gap-md');
-          sidebar.setAttribute('data-component-id', 'sidebar-collapsed');
-          sidebar.setAttribute('data-component-variant', 'collapsed');
-          collapseBtn.setAttribute('aria-label', 'Déplier la barre latérale');
-          collapseBtn.setAttribute('aria-expanded', 'false');
-          collapseIcon.textContent = 'chevron_right';
-          labels.forEach(function (el) { el.hidden = true; });
-          navLinks.forEach(function (link) {
-            link.classList.remove('gap-md', 'min-h-[40px]', 'px-md', 'py-sm');
-            link.classList.add('justify-center', 'w-10', 'h-10', 'mx-auto');
-            link.setAttribute('title', link.getAttribute('aria-label'));
-          });
-        } else {
-          sidebar.classList.remove('w-[72px]', 'py-lg', 'px-sm');
-          sidebar.classList.add('w-64', 'p-lg');
-          sidebarBrandRow.classList.remove('flex-col', 'items-center', 'gap-md');
-          sidebarBrandRow.classList.add('justify-between', 'gap-sm', 'px-xs');
-          sidebar.setAttribute('data-component-id', 'sidebar-expanded');
-          sidebar.setAttribute('data-component-variant', 'expanded');
-          collapseBtn.setAttribute('aria-label', 'Réduire la barre latérale');
-          collapseBtn.setAttribute('aria-expanded', 'true');
-          collapseIcon.textContent = 'menu_open';
-          labels.forEach(function (el) { el.hidden = false; });
-          navLinks.forEach(function (link) {
-            link.classList.remove('justify-center', 'w-10', 'h-10', 'mx-auto');
-            link.classList.add('gap-md', 'min-h-[40px]', 'px-md', 'py-sm');
-            link.removeAttribute('title');
-          });
-        }
-      }
-
-      function openMobileDrawer() {
-        isMobileDrawerOpen = true;
-        if (isCollapsed) {
-          setCollapsed(false);
-        }
-        setProfileOpen(false, false);
-        setNotifOpen(false);
-        sidebar.setAttribute('role', 'dialog');
-        sidebar.setAttribute('aria-modal', 'true');
-        sidebar.setAttribute('aria-label', 'Navigation principale');
-        sidebar.classList.remove('-translate-x-full');
-        mobileScrim.hidden = false;
-        mobileMenuBtn.setAttribute('aria-expanded', 'true');
-        mainColumn.setAttribute('inert', '');
-        mainColumn.setAttribute('aria-hidden', 'true');
-        document.body.classList.add('overflow-hidden', 'md:overflow-auto');
-        var focusables = getDrawerFocusableElements();
-        if (focusables.length > 0) {
-          focusables[0].focus();
-        }
-      }
-
-      function closeMobileDrawer(restoreFocus) {
-        if (!isMobileDrawerOpen) {
-          sidebar.removeAttribute('role');
-          sidebar.removeAttribute('aria-modal');
-          sidebar.setAttribute('aria-label', 'Navigation principale CiviTrack');
-          mainColumn.removeAttribute('inert');
-          mainColumn.removeAttribute('aria-hidden');
-          document.body.classList.remove('overflow-hidden', 'md:overflow-auto');
-          return;
-        }
-        isMobileDrawerOpen = false;
-        sidebar.classList.add('-translate-x-full');
-        mobileScrim.hidden = true;
-        mobileMenuBtn.setAttribute('aria-expanded', 'false');
-        sidebar.removeAttribute('role');
-        sidebar.removeAttribute('aria-modal');
-        sidebar.setAttribute('aria-label', 'Navigation principale CiviTrack');
-        mainColumn.removeAttribute('inert');
-        mainColumn.removeAttribute('aria-hidden');
-        document.body.classList.remove('overflow-hidden', 'md:overflow-auto');
-        if (restoreFocus && getBreakpoint() === 'mobile') {
-          mobileMenuBtn.focus();
-        }
-      }
-
-      function syncResponsiveLayout(force) {
-        var bp = getBreakpoint();
-        if (!force && bp === lastBreakpoint) return;
-        lastBreakpoint = bp;
-
-        if (bp === 'mobile') {
-          closeMobileDrawer(false);
-          if (isCollapsed) {
-            setCollapsed(false);
-          }
-        } else if (bp === 'tablet') {
-          closeMobileDrawer(false);
-          if (!isCollapsed) {
-            setCollapsed(true);
-          }
-        } else {
-          closeMobileDrawer(false);
-          var targetCollapsed = userDesktopCollapsedOverride === true;
-          if (isCollapsed !== targetCollapsed) {
-            setCollapsed(targetCollapsed);
-          }
-        }
-      }
-
-      function setProfileOpen(open, focusFirst) {
-        profileDropdown.hidden = !open;
-        profileBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (open && focusFirst && profileMenuItems.length > 0) {
-          profileMenuItems[0].focus();
-        }
-      }
-
-      function setNotifOpen(open) {
-        notifDropdown.hidden = !open;
-        notifBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      }
-
-      var notifLinks = notifDropdown.querySelectorAll('a[href]');
-
-collapseBtn.addEventListener('click', function () {
-        var nextCollapsed = !isCollapsed;
-        if (getBreakpoint() === 'desktop') {
-          userDesktopCollapsedOverride = nextCollapsed;
-        }
-        setCollapsed(nextCollapsed);
-      });
-
-      mobileMenuBtn.addEventListener('click', openMobileDrawer);
-      mobileCloseBtn.addEventListener('click', function () { closeMobileDrawer(true); });
-      mobileScrim.addEventListener('click', function () { closeMobileDrawer(true); });
-
-      navLinks.forEach(function (link) {
-  link.addEventListener('click', function () {
-    closeMobileDrawer(true);
-  });
-});
-
-notifLinks.forEach(function (link) {
-        link.addEventListener('click', function () {
-          setNotifOpen(false);
-        });
-      });
-
-      profileBtn.addEventListener('click', function () {
-        var nextOpen = profileDropdown.hidden;
-        if (nextOpen) setNotifOpen(false);
-        setProfileOpen(nextOpen, false);
-      });
-
-      profileBtn.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-          if (profileDropdown.hidden) {
-            e.preventDefault();
-            setNotifOpen(false);
-            setProfileOpen(true, true);
-          }
-        }
-      });
-
-      profileMenuItems.forEach(function (item, idx) {
-        item.addEventListener('click', function () {
-          setProfileOpen(false, false);
-        });
-        item.addEventListener('keydown', function (e) {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            profileMenuItems[(idx + 1) % profileMenuItems.length].focus();
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            profileMenuItems[(idx - 1 + profileMenuItems.length) % profileMenuItems.length].focus();
-          } else if (e.key === 'Home') {
-            e.preventDefault();
-            profileMenuItems[0].focus();
-          } else if (e.key === 'End') {
-            e.preventDefault();
-            profileMenuItems[profileMenuItems.length - 1].focus();
-          }
-        });
-      });
-
-      notifBtn.addEventListener('click', function () {
-        var nextOpen = notifDropdown.hidden;
-        if (nextOpen) setProfileOpen(false, false);
-        setNotifOpen(nextOpen);
-      });
-
-      document.addEventListener('click', function (e) {
-        if (!profileDropdown.hidden && !profileWrap.contains(e.target)) {
-          setProfileOpen(false, false);
-        }
-        if (!notifDropdown.hidden && !notifWrap.contains(e.target)) {
-          setNotifOpen(false);
-        }
-      });
-
-      document.addEventListener('keydown', function (e) {
-        if (isMobileDrawerOpen && e.key === 'Tab') {
-          var focusables = getDrawerFocusableElements();
-          if (focusables.length === 0) {
-            e.preventDefault();
-            return;
-          }
-          var first = focusables[0];
-          var last = focusables[focusables.length - 1];
-          if (e.shiftKey) {
-            if (document.activeElement === first || !sidebar.contains(document.activeElement)) {
-              e.preventDefault();
-              last.focus();
-            }
-          } else {
-            if (document.activeElement === last || !sidebar.contains(document.activeElement)) {
-              e.preventDefault();
-              first.focus();
-            }
-          }
-          return;
-        }
-
-        if (e.key === 'Escape') {
-          if (!profileDropdown.hidden) {
-            setProfileOpen(false, false);
-            profileBtn.focus();
-          }
-          if (!notifDropdown.hidden) {
-            setNotifOpen(false);
-            notifBtn.focus();
-          }
-          if (isMobileDrawerOpen) {
-            closeMobileDrawer(true);
-          }
-        }
-      });
-
-      var resizeRaf = null;
-      window.addEventListener('resize', function () {
-        if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
-        resizeRaf = window.requestAnimationFrame(function () {
-          resizeRaf = null;
-          syncResponsiveLayout(false);
-        });
-      });
-
-      syncResponsiveLayout(true);
-    })();
-  </script>
-
-
 
   <script src="../../js/civitrack-live-connector.js" data-page="civitrack_tableau_de_bord_citoyen"></script>
 </body></html>

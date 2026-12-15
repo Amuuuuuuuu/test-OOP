@@ -242,11 +242,11 @@
             <div class="flex flex-wrap items-center gap-sm self-start md:self-auto">
               <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-primary-container border border-primary-blue/25 text-primary-navy">
                 <span class="material-symbols-outlined text-base text-primary-blue" aria-hidden="true">assignment</span>
-                <span id="header-total-badge" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">12 Total Reports</span>
+                <span id="header-total-badge" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">0 Total Reports</span>
               </span>
               <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-new-bg border border-status-new-border text-status-new">
                 <span class="material-symbols-outlined text-base" aria-hidden="true">hourglass_top</span>
-                <span id="header-pending-badge" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">3 Awaiting Validation</span>
+                <span id="header-pending-badge" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">0 Awaiting Validation</span>
               </span>
               <span data-design-text-token="caption" class="inline-flex items-center px-sm py-xs rounded-full bg-surface border border-border-subtle text-caption text-light-on-surface-variant">
                 Demo Data (API Unavailable)
@@ -262,13 +262,13 @@
               <button id="tab-all-reports" type="button" role="tab" aria-selected="true" aria-controls="panel-all-reports" class="min-h-[44px] px-sm sm:px-lg py-sm border-b-2 border-primary-blue text-primary-navy inline-flex items-center gap-xs whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span class="material-symbols-outlined text-lg text-primary-blue" aria-hidden="true">list_alt</span>
                 <span data-design-text-token="label-lg" class="text-label-lg whitespace-nowrap">All Reports</span>
-                <span id="tab-all-count" data-design-text-token="caption" class="font-stat text-caption px-sm py-xs rounded-full bg-light-primary-container text-primary-navy tabular-nums">12</span>
+                <span id="tab-all-count" data-design-text-token="caption" class="font-stat text-caption px-sm py-xs rounded-full bg-light-primary-container text-primary-navy tabular-nums">0</span>
               </button>
 
               <button id="tab-validation-queue" type="button" role="tab" aria-selected="false" aria-controls="panel-validation-queue" class="min-h-[44px] px-sm sm:px-lg py-sm border-b-2 border-transparent text-light-on-surface-variant hover:text-primary-navy inline-flex items-center gap-xs whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span class="material-symbols-outlined text-lg" aria-hidden="true">fact_check</span>
                 <span data-design-text-token="label-lg" class="text-label-lg whitespace-nowrap">Validation Queue</span>
-                <span id="tab-pending-count" data-design-text-token="caption" class="font-stat text-caption px-sm py-xs rounded-full bg-status-new-bg text-status-new tabular-nums">3</span>
+                <span id="tab-pending-count" data-design-text-token="caption" class="font-stat text-caption px-sm py-xs rounded-full bg-status-new-bg text-status-new tabular-nums">0</span>
               </button>
             </div>
 
@@ -298,7 +298,7 @@
                   <label for="all-search" class="sr-only">Search by reference or title</label>
                   <div class="relative">
                     <span class="material-symbols-outlined text-lg text-light-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
-                    <input id="all-search" type="search" placeholder="Search by reference (e.g. CT-2026-0428) or title..." class="w-full min-h-[44px] pl-10 pr-md rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+                    <input id="all-search" type="search" placeholder="Search by reference (e.g. SIG-2026-0001) or title..." class="w-full min-h-[44px] pl-10 pr-md rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
                   </div>
                 </div>
 
@@ -401,7 +401,7 @@
               <!-- Active Filter Indicator + Reset -->
               <div class="flex flex-wrap items-center justify-between gap-sm pt-sm border-t border-border-subtle">
                 <p id="all-filter-status-text" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                  Showing 12 demo reports • No active filters
+                  Showing 0 reports • No active filters
                 </p>
                 <button id="all-reset-btn" type="button" class="min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant inline-flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                   <span class="material-symbols-outlined text-lg text-light-outline" aria-hidden="true">filter_alt_off</span>
@@ -458,7 +458,7 @@
               <!-- Pagination Footer -->
               <footer class="p-md sm:px-xl border-t border-border-subtle bg-light-surface-variant flex flex-wrap items-center justify-between gap-md">
                 <span id="all-pagination-summary" data-design-text-token="caption" class="font-stat text-caption text-light-on-surface-variant tabular-nums">
-                  1–6 of 12 reports
+                  0 of 0
                 </span>
                 <nav data-component-id="pagination-default" data-component-type="pagination" data-component-variant="default" aria-label="All reports pagination" class="flex items-center gap-xs">
                   <button id="all-prev-btn" type="button" aria-label="Previous page" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-primary-container disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
@@ -466,7 +466,7 @@
                     <span data-design-text-token="label-md" class="text-label-md">Prev</span>
                   </button>
                   <span id="all-page-indicator" data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy px-sm tabular-nums">
-                    Page 1 / 2
+                    Page 1 / 1
                   </span>
                   <button id="all-next-btn" type="button" aria-label="Next page" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-primary-container disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                     <span data-design-text-token="label-md" class="text-label-md">Next</span>
@@ -478,12 +478,12 @@
 
             <!-- MAP VIEW CONTAINER -->
             <div id="map-view-container" hidden class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
-              <!-- Interactive Prototype Map Canvas (8 cols) -->
+              <!-- Interactive Map Canvas (8 cols) -->
               <div class="lg:col-span-8 bg-surface rounded-md border border-border-subtle p-lg shadow-sm space-y-md">
                 <div class="flex flex-wrap items-center justify-between gap-sm">
                   <div class="space-y-xs">
-                    <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Geographic Map View (Prototype)</h3>
-                    <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Fictional sample coordinates — no live geolocation or external map API.</p>
+                    <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Geographic Map View</h3>
+                    <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Geolocated report positions across municipal zones.</p>
                   </div>
                   <span data-design-text-token="caption" class="px-sm py-xs rounded-full bg-light-surface-variant border border-border-subtle text-caption text-light-on-surface-variant">
                     Select a marker to inspect
@@ -491,7 +491,7 @@
                 </div>
 
                 <!-- Schematic Zone Map -->
-                <div id="prototype-map-canvas" class="relative w-full h-80 sm:h-96 rounded-DEFAULT border border-border-default bg-main-background overflow-hidden">
+                <div id="admin-map-canvas" class="relative w-full h-80 sm:h-96 rounded-DEFAULT border border-border-default bg-main-background overflow-hidden">
                   <!-- Zone grid overlays -->
                   <div class="absolute inset-0 grid grid-cols-3 grid-rows-2 pointer-events-none opacity-60">
                     <div class="border-r border-b border-border-subtle p-sm"><span data-design-text-token="caption" class="text-caption text-light-outline">Zone Ouest</span></div>
@@ -528,7 +528,7 @@
               <div class="space-y-xs">
                 <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Administrator Initial Validation Queue</p>
                 <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
-                  Only reports with status <span class="font-stat text-caption">EN_ATTENTE_VALIDATION</span> appear here. Prototype actions demonstrate frontend states only and do not persist decisions to a backend.
+                  Only reports with status <span class="font-stat text-caption">EN_ATTENTE_VALIDATION</span> appear here for administrator validation.
                 </p>
               </div>
             </div>
@@ -538,7 +538,7 @@
               <span class="material-symbols-outlined text-4xl text-status-resolved" aria-hidden="true">task_alt</span>
               <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">No reports waiting for validation.</h3>
               <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
-                All demonstration reports in this prototype session have been reviewed.
+                All pending reports have been reviewed.
               </p>
             </div>
 
@@ -564,7 +564,7 @@
     <header class="flex items-start justify-between gap-md">
       <div class="space-y-xs">
         <h2 id="dialog-validate-title" data-design-text-token="card-title" class="text-card-title text-primary-navy">Validate Report</h2>
-        <p id="dialog-validate-desc" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Select the Final Priority to transition the report to VALIDE (prototype preview).</p>
+        <p id="dialog-validate-desc" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Select the Final Priority to transition the report to VALIDE.</p>
       </div>
       <button type="button" data-close-dialog="dialog-validate" aria-label="Close" class="w-11 h-11 rounded-DEFAULT text-light-outline hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
         <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
@@ -599,7 +599,7 @@
         <span class="material-symbols-outlined text-2xl shrink-0" aria-hidden="true">warning</span>
         <div>
           <h2 id="dialog-reject-title" data-design-text-token="card-title" class="text-card-title text-primary-navy">Reject Report</h2>
-          <p id="dialog-reject-desc" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Provide a justification to transition to REJETE (prototype preview).</p>
+          <p id="dialog-reject-desc" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Provide a justification to transition to REJETE.</p>
         </div>
       </div>
       <button type="button" data-close-dialog="dialog-reject" aria-label="Close" class="w-11 h-11 rounded-DEFAULT text-light-outline hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
@@ -636,7 +636,7 @@
     <form id="form-duplicate" class="space-y-md">
       <div class="space-y-xs">
         <label for="dup-original-ref" data-design-text-token="label-md" class="block text-label-md text-primary-navy">Original Report Reference <span class="text-light-error">*</span></label>
-        <input id="dup-original-ref" type="text" required placeholder="e.g. CT-2026-0428" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface font-stat text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-focus-ring">
+        <input id="dup-original-ref" type="text" required placeholder="e.g. SIG-2026-0001" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface font-stat text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-focus-ring">
       </div>
       <footer class="flex items-center justify-end gap-sm pt-md border-t border-border-subtle">
         <button type="button" data-close-dialog="dialog-duplicate" class="min-h-[44px] px-md rounded-DEFAULT text-primary-blue hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">

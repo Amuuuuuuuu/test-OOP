@@ -240,11 +240,11 @@
               <div class="flex flex-wrap items-center gap-sm pt-xs">
                 <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-resolved-bg border border-status-resolved-border text-status-resolved">
                   <span class="material-symbols-outlined text-base" aria-hidden="true">check_circle</span>
-                  <span id="summary-active-count" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">6 Active</span>
+                  <span id="summary-active-count" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">0 Active</span>
                 </span>
                 <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-surface-variant border border-border-default text-light-on-surface-variant">
                   <span class="material-symbols-outlined text-base text-light-outline" aria-hidden="true">pause_circle</span>
-                  <span id="summary-inactive-count" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">2 Inactive</span>
+                  <span id="summary-inactive-count" data-design-text-token="label-md" class="font-stat text-label-md tabular-nums">0 Inactive</span>
                 </span>
                 <span data-design-text-token="caption" class="inline-flex items-center px-sm py-xs rounded-full bg-surface border border-border-subtle text-caption text-light-on-surface-variant">
                   Fictional Demo Data (API Unavailable)
@@ -326,7 +326,7 @@
             <!-- Active Filter Indicators -->
             <div class="flex flex-wrap items-center gap-xs pt-xs">
               <span id="active-filters-summary" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                Showing 8 of 8 demo agents • No active filters
+                Showing 0 agents • No active filters
               </span>
               <div id="active-filter-chips" class="flex flex-wrap items-center gap-xs"></div>
             </div>
@@ -378,7 +378,7 @@
             <!-- Pagination Footer -->
             <footer class="p-md sm:px-xl border-t border-border-subtle bg-light-surface-variant flex flex-wrap items-center justify-between gap-md">
               <span id="pagination-summary" data-design-text-token="caption" class="font-stat text-caption text-light-on-surface-variant tabular-nums">
-                1–6 of 8 agents
+                0 of 0
               </span>
               <nav data-component-id="pagination-default" data-component-type="pagination" data-component-variant="default" aria-label="Agents pagination" class="flex items-center gap-xs">
                 <button id="prev-page-btn" type="button" aria-label="Previous page" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-primary-container disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
@@ -386,7 +386,7 @@
                   <span data-design-text-token="label-md" class="text-label-md">Prev</span>
                 </button>
                 <span id="page-indicator" data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy px-sm tabular-nums">
-                  Page 1 / 2
+                  Page 1 / 1
                 </span>
                 <button id="next-page-btn" type="button" aria-label="Next page" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-primary-container disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span data-design-text-token="label-md" class="text-label-md">Next</span>
@@ -435,7 +435,7 @@
           <label for="agent-email-input" data-design-text-token="label-lg" class="block text-label-lg text-primary-navy">
             Email <span class="text-light-error">*</span>
           </label>
-          <input id="agent-email-input" type="email" required placeholder="e.g. s.benali@civitrack-demo.local" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-focus-ring">
+          <input id="agent-email-input" type="email" required placeholder="e.g. s.benali@civitrack.local" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-focus-ring">
           <p id="agent-email-error" hidden role="alert" data-design-text-token="caption" class="text-caption text-light-error">
             Please enter a valid email address.
           </p>
@@ -457,9 +457,6 @@
           </p>
         </div>
 
-        <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-          Prototype preview: saving updates only the local demonstration view and does not create or modify a real backend account.
-        </p>
       </div>
 
       <footer class="px-xl py-md bg-light-surface-variant flex flex-wrap items-center justify-end gap-sm">
@@ -489,9 +486,6 @@
 
       <div class="p-xl space-y-md">
         <p id="toggle-agent-message" data-design-text-token="body-md" class="text-body-md text-light-on-surface"></p>
-        <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-          Prototype preview: no real account status change is persisted to a backend.
-        </p>
       </div>
 
       <footer class="px-xl py-md bg-light-surface-variant flex flex-wrap items-center justify-end gap-sm">
@@ -515,7 +509,7 @@
         <h3 id="details-drawer-title" data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
           Agent Details
         </h3>
-        <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Fictional Demo Data</p>
+        <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Agent account record</p>
       </div>
       <button id="details-drawer-close" type="button" aria-label="Close Agent Details drawer" class="w-11 h-11 rounded-DEFAULT text-light-on-surface-variant hover:bg-surface flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
         <span class="material-symbols-outlined text-xl" aria-hidden="true">close</span>
@@ -554,7 +548,7 @@
   </aside>
 
   <!-- =====================================================================
-       FRONTEND PROTOTYPE INTERACTIONS (NO API CALLS, NO STORAGE)
+       LIVE BACKEND CONNECTOR
   ====================================================================== -->
   <script>
     (function () {

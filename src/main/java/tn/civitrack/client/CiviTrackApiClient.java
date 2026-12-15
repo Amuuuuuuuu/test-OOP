@@ -244,6 +244,22 @@ public class CiviTrackApiClient {
         return postAsync("/api/notifications/lire", Map.of("idNotification", idNotification), new TypeReference<>() {});
     }
 
+    public CompletableFuture<Map<String, Object>> marquerToutesNotificationsLuesAsync() {
+        return postAsync("/api/notifications/lire-tous", Map.of(), new TypeReference<>() {});
+    }
+
+    public CompletableFuture<Map<String, Object>> uploadPieceJointeAsync(Map<String, Object> payload) {
+        return postAsync("/api/pieces-jointes/upload", payload, new TypeReference<>() {});
+    }
+
+    public CompletableFuture<List<Map<String, Object>>> listPiecesJointesAsync(long idSignalement) {
+        return getAsync("/api/pieces-jointes/list?idSignalement=" + idSignalement, new TypeReference<>() {});
+    }
+
+    public CompletableFuture<Map<String, Object>> getPieceJointeContentAsync(long idPieceJointe) {
+        return getAsync("/api/pieces-jointes/content?idPieceJointe=" + idPieceJointe, new TypeReference<>() {});
+    }
+
     public CompletableFuture<Map<String, Object>> getAdminStatsAsync() {
         return getAsync("/api/admin/stats", new TypeReference<>() {});
     }

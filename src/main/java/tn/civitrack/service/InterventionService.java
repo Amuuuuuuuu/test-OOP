@@ -6,6 +6,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import tn.civitrack.dao.AffectationDAO;
 import tn.civitrack.dao.InterventionDAO;
+import tn.civitrack.dao.JdbcUtilisateurDAO;
+import tn.civitrack.dao.NotificationDAO;
 import tn.civitrack.dao.SignalementDAO;
 import tn.civitrack.dao.TransactionManager;
 import tn.civitrack.model.Affectation;
@@ -15,12 +17,15 @@ import tn.civitrack.model.Intervention;
 import tn.civitrack.model.Signalement;
 import tn.civitrack.model.enums.StatutIntervention;
 import tn.civitrack.model.enums.StatutSignalement;
+import tn.civitrack.model.enums.TypeNotification;
 
 public class InterventionService {
     private final SignalementDAO signalementDAO;
     private final AffectationDAO affectationDAO;
     private final InterventionDAO interventionDAO;
     private final TransactionManager tx;
+    private final NotificationDAO notificationDAO;
+    private final JdbcUtilisateurDAO utilisateurDAO;
 
     public InterventionService(
         SignalementDAO signalementDAO,
@@ -28,10 +33,23 @@ public class InterventionService {
         InterventionDAO interventionDAO,
         TransactionManager tx
     ) {
+        this(signalementDAO, affectationDAO, interventionDAO, tx, null, null);
+    }
+
+    public InterventionService(
+        SignalementDAO signalementDAO,
+        AffectationDAO affectationDAO,
+        InterventionDAO interventionDAO,
+        TransactionManager tx,
+        NotificationDAO notificationDAO,
+        JdbcUtilisateurDAO utilisateurDAO
+    ) {
         this.signalementDAO = signalementDAO;
         this.affectationDAO = affectationDAO;
         this.interventionDAO = interventionDAO;
         this.tx = tx;
+        this.notificationDAO = notificationDAO;
+        this.utilisateurDAO = utilisateurDAO;
     }
 
     public Intervention programmerIntervention(
@@ -53,7 +71,18 @@ public class InterventionService {
             i.setNomEquipe(nomEquipe);
             i.enregistrerTravaux(null, observation);
             interventionDAO.creer(i, conn);
-            synchroniserStatutSignalement(idSignalement, agent.getId(), "Intervention programmée", conn);
+            Signalement sig = synchroniserStatutSignalement(idSignalement, agent.getId(), "Intervention programmée", conn);
+            if (notificationDAO != null && sig.getIdCitoyenLie() != null) {
+                notificationDAO.creerAppNotification(
+                    sig.getIdCitoyenLie(),
+                    sig.getId(),
+                    i.getId(),
+                    "Intervention programmée",
+                    "Une intervention (" + (nomEquipe != null ? nomEquipe : "équipe terrain") + ") est planifiée sur " + sig.getReference() + ".",
+                    TypeNotification.PROGRAMMATION,
+                    conn
+                );
+            }
             return i;
         });
     }
@@ -64,7 +93,18 @@ public class InterventionService {
             Intervention i = trouver(idSignalement, idIntervention, conn);
             i.demarrerIntervention();
             interventionDAO.mettreAJourEtat(i, conn);
-            synchroniserStatutSignalement(idSignalement, agent.getId(), "Intervention démarrée", conn);
+            Signalement sig = synchroniserStatutSignalement(idSignalement, agent.getId(), "Intervention démarrée", conn);
+            if (notificationDAO != null && sig.getIdCitoyenLie() != null) {
+                notificationDAO.creerAppNotification(
+                    sig.getIdCitoyenLie(),
+                    sig.getId(),
+                    i.getId(),
+                    "Intervention en cours",
+                    "Les travaux ont démarré sur votre signalement " + sig.getReference() + ".",
+                    TypeNotification.CHANGEMENT_STATUT,
+                    conn
+                );
+            }
             return null;
         });
     }
@@ -75,7 +115,18 @@ public class InterventionService {
             Intervention i = trouver(idSignalement, idIntervention, conn);
             i.reporterIntervention(nouvelleDate, motif);
             interventionDAO.mettreAJourEtat(i, conn);
-            synchroniserStatutSignalement(idSignalement, agent.getId(), "Intervention reportée", conn);
+            Signalement sig = synchroniserStatutSignalement(idSignalement, agent.getId(), "Intervention reportée", conn);
+            if (notificationDAO != null && sig.getIdCitoyenLie() != null) {
+                notificationDAO.creerAppNotification(
+                    sig.getIdCitoyenLie(),
+                    sig.getId(),
+                    i.getId(),
+                    "Intervention reportée",
+                    "L'intervention sur " + sig.getReference() + " a été reportée" + (motif != null && !motif.isBlank() ? " : " + motif : "."),
+                    TypeNotification.CHANGEMENT_STATUT,
+                    conn
+                );
+            }
             return null;
         });
     }
@@ -87,7 +138,18 @@ public class InterventionService {
             if (travauxPartiels != null) i.enregistrerTravaux(travauxPartiels, i.getObservation());
             i.annulerIntervention(motif);
             interventionDAO.mettreAJourEtat(i, conn);
-            synchroniserStatutSignalement(idSignalement, agent.getId(), "Intervention annulée", conn);
+            Signalement sig = synchroniserStatutSignalement(idSignalement, agent.getId(), "Intervention annulée", conn);
+            if (notificationDAO != null && sig.getIdCitoyenLie() != null) {
+                notificationDAO.creerAppNotification(
+                    sig.getIdCitoyenLie(),
+                    sig.getId(),
+                    i.getId(),
+                    "Intervention annulée",
+                    "L'intervention sur " + sig.getReference() + " a été annulée" + (motif != null && !motif.isBlank() ? " : " + motif : "."),
+                    TypeNotification.CHANGEMENT_STATUT,
+                    conn
+                );
+            }
             return null;
         });
     }
@@ -100,7 +162,36 @@ public class InterventionService {
             i.terminerIntervention();
             interventionDAO.mettreAJourEtat(i, conn);
             // Terminer une intervention ne passe JAMAIS automatiquement le Signalement à RESOLU
-            synchroniserStatutSignalement(idSignalement, agent.getId(), "Intervention terminée — en attente de décision de résolution", conn);
+            Signalement sig = synchroniserStatutSignalement(idSignalement, agent.getId(), "Intervention terminée — en attente de décision de résolution", conn);
+            if (notificationDAO != null) {
+                if (sig.getIdCitoyenLie() != null) {
+                    notificationDAO.creerAppNotification(
+                        sig.getIdCitoyenLie(),
+                        sig.getId(),
+                        i.getId(),
+                        "Intervention terminée",
+                        "Les travaux sur " + sig.getReference() + " sont terminés. En attente de validation finale par l'administrateur.",
+                        TypeNotification.CHANGEMENT_STATUT,
+                        conn
+                    );
+                }
+                if (utilisateurDAO != null) {
+                    utilisateurDAO.trouverAdminCentralId(conn).ifPresent(adminId -> {
+                        try {
+                            notificationDAO.creerAppNotification(
+                                adminId,
+                                sig.getId(),
+                                i.getId(),
+                                "Intervention terminée : " + sig.getReference(),
+                                "Une intervention est terminée sur " + sig.getReference() + " et attend la décision de résolution.",
+                                TypeNotification.CHANGEMENT_STATUT,
+                                conn
+                            );
+                        } catch (SQLException ignored) {
+                        }
+                    });
+                }
+            }
             return null;
         });
     }
@@ -113,7 +204,7 @@ public class InterventionService {
         return StatutSignalement.AFFECTE_AU_SERVICE_COMPETENT;
     }
 
-    private void synchroniserStatutSignalement(long idSignalement, long actorId, String commentaire, Connection conn) throws SQLException {
+    private Signalement synchroniserStatutSignalement(long idSignalement, long actorId, String commentaire, Connection conn) throws SQLException {
         Signalement sig = signalementDAO.trouverParId(idSignalement, conn)
             .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
         List<Intervention> list = interventionDAO.listerParSignalement(idSignalement, conn);
@@ -131,6 +222,7 @@ public class InterventionService {
             h.setCommentaire(commentaire);
             signalementDAO.enregistrerHistorique(h, conn);
         }
+        return sig;
     }
 
     private Affectation verifierAccesAgent(long idSignalement, Agent agent, Connection conn) throws SQLException {

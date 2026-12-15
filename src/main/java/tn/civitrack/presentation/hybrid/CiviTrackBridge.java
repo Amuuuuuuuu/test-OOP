@@ -220,6 +220,12 @@ public class CiviTrackBridge {
             case "notifications.list" -> apiClient.getNotificationsAsync();
             case "notifications.markRead" ->
                 apiClient.marquerNotificationLueAsync(reqLong(p, "idNotification"));
+            case "notifications.markAllRead" ->
+                apiClient.marquerToutesNotificationsLuesAsync();
+
+            case "piecesJointes.upload" -> apiClient.uploadPieceJointeAsync(p);
+            case "piecesJointes.list" -> apiClient.listPiecesJointesAsync(reqLong(p, "idSignalement"));
+            case "piecesJointes.content" -> apiClient.getPieceJointeContentAsync(reqLong(p, "idPieceJointe"));
 
             default -> throw new SecurityException("Action bridge inconnue : " + action);
         };

@@ -224,7 +224,7 @@
           </div>
 
           <!-- ===============================================================
-               1. PAGE HEADER & DEMO API NOTICE
+               1. PAGE HEADER
           ================================================================ -->
           <section aria-label="Administrator dashboard header" class="space-y-md">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
@@ -306,7 +306,6 @@
                   <option value="7d">Last 7 days</option>
                   <option value="3m">Last 3 months</option>
                   <option value="12m">Last 12 months</option>
-                  <option value="empty">Jan 2025 (No activity)</option>
                 </select>
               </div>
 
@@ -361,10 +360,10 @@
 
             <div class="flex flex-wrap items-center justify-between gap-sm pt-sm border-t border-border-subtle">
               <p id="filter-summary-label" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                Demo scope: Last 30 days • All categories • All zones • All services
+                Active scope: Last 30 days • All categories • All zones • All services
               </p>
               <span data-design-text-token="caption" class="text-caption text-light-outline">
-                Global Dashboard Aggregation API unavailable — static prototype
+                Live CiviTrack database aggregation
               </span>
             </div>
           </section>
@@ -377,7 +376,7 @@
             <div class="space-y-xs max-w-md mx-auto">
               <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">No activity for the selected period.</h3>
               <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
-                Adjust or reset your filters to view the fictional CiviTrack demonstration overview.
+                Adjust or reset your filters to view CiviTrack activity.
               </p>
             </div>
             <div>
@@ -407,8 +406,8 @@
                     </span>
                   </header>
                   <div class="space-y-xs">
-                    <span id="kpi-total-reports" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">148</span>
-                    <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Demo dataset count</span>
+                    <span id="kpi-total-reports" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
+                    <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Submitted reports</span>
                   </div>
                 </article>
 
@@ -421,7 +420,7 @@
                     </span>
                   </header>
                   <div class="space-y-xs">
-                    <span id="kpi-pending-validation" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">19</span>
+                    <span id="kpi-pending-validation" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
                     <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">EN_ATTENTE_VALIDATION</span>
                   </div>
                 </article>
@@ -435,7 +434,7 @@
                     </span>
                   </header>
                   <div class="space-y-xs">
-                    <span id="kpi-active-interventions" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">34</span>
+                    <span id="kpi-active-interventions" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
                     <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Scheduled &amp; in progress</span>
                   </div>
                 </article>
@@ -449,7 +448,7 @@
                     </span>
                   </header>
                   <div class="space-y-xs">
-                    <span id="kpi-resolved-reports" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">52</span>
+                    <span id="kpi-resolved-reports" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
                     <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Status RESOLU</span>
                   </div>
                 </article>
@@ -463,8 +462,8 @@
                     </span>
                   </header>
                   <div class="space-y-xs">
-                    <span id="kpi-contestations" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">7</span>
-                    <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Open citizen reviews (demo)</span>
+                    <span id="kpi-contestations" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
+                    <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Open citizen reviews</span>
                   </div>
                 </article>
               </div>
@@ -481,7 +480,7 @@
                       Reports Overview
                     </h3>
                     <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                      Concise summary of submitted vs. resolved reports (demo data).
+                      Concise summary of submitted vs. resolved reports.
                     </p>
                   </div>
 
@@ -514,7 +513,7 @@
                       Status Distribution
                     </h3>
                     <span id="status-distribution-total" data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums">
-                      Total: 148
+                      Total: 0
                     </span>
                   </div>
                   <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
@@ -537,7 +536,7 @@
                     Recent Activity
                   </h3>
                   <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                    Chronological demonstration feed — fictional examples only (not live).
+                    Chronological activity feed from registered reports and interventions.
                   </p>
                 </div>
                 <span data-design-text-token="caption" class="px-sm py-xs rounded-full bg-light-surface-variant border border-border-subtle text-caption text-light-on-surface-variant">

@@ -29,6 +29,8 @@ public class Signalement implements Validable {
     private double longitude;
     private String adresse;
     private boolean creeAnonymement;
+    private Long idService;
+    private String serviceNom;
 
     public long getId() { return id; }
     public void setId(long id) { this.id = id; }
@@ -124,6 +126,12 @@ public class Signalement implements Validable {
 
     public boolean isCreeAnonymement() { return creeAnonymement; }
     public void setCreeAnonymement(boolean creeAnonymement) { this.creeAnonymement = creeAnonymement; }
+
+    public Long getIdService() { return idService; }
+    public void setIdService(Long idService) { this.idService = idService; }
+
+    public String getServiceNom() { return serviceNom; }
+    public void setServiceNom(String serviceNom) { this.serviceNom = serviceNom; }
 
     public Duration calculerDureeDepuisCreation() {
         return Duration.between(dateCreation, LocalDateTime.now());
