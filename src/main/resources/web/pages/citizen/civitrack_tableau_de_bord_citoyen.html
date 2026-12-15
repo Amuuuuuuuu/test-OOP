@@ -56,19 +56,19 @@
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">dashboard</span>
             <span data-sidebar-label data-design-text-token="label-lg" class="text-label-lg">Tableau de bord</span>
           </a>
-          <a href="#/citizen/reports" data-route="/citizen/reports" data-prototype-destination="Mes signalements" aria-label="Mes signalements" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/citizen/reports" data-route="/citizen/reports" aria-label="Mes signalements" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">assignment</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Mes signalements</span>
           </a>
-          <a href="#/citizen/map" data-route="/citizen/map" data-prototype-destination="Carte publique" aria-label="Carte publique" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/citizen/map" data-route="/citizen/map" aria-label="Carte publique" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">map</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Carte publique</span>
           </a>
-          <a href="#/citizen/notifications" data-route="/citizen/notifications" data-prototype-destination="Centre de notifications" aria-label="Notifications" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/notifications" data-route="/notifications" aria-label="Notifications" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">notifications</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Notifications</span>
           </a>
-          <a href="#/citizen/profile" data-route="/citizen/profile" data-prototype-destination="Mon profil" aria-label="Mon profil" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/citizen/profile" data-route="/citizen/profile" aria-label="Mon profil" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">person</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Mon profil</span>
           </a>
@@ -115,39 +115,24 @@
 
           <!-- Notifications Bell with Unread Badge -->
           <div id="notif-wrap" class="relative">
-            <button id="notif-bell-btn" type="button" data-component-id="notification-bell" data-component-type="notification" data-component-variant="bell" aria-label="Notifications, 2 non lues" aria-haspopup="true" aria-expanded="false" aria-controls="notif-dropdown" class="relative w-10 h-10 rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+            <button id="notif-bell-btn" type="button" data-component-id="notification-bell" data-component-type="notification" data-component-variant="bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notif-dropdown" class="relative w-10 h-10 rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
               <span class="material-symbols-outlined text-xl" aria-hidden="true">notifications</span>
-              <span data-design-text-token="label-md" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-xs rounded-full bg-light-error text-light-on-error font-stat text-label-md tabular-nums flex items-center justify-center">2</span>
+              <span id="notif-unread-badge" hidden data-design-text-token="label-md" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-xs rounded-full bg-light-error text-light-on-error font-stat text-label-md tabular-nums flex items-center justify-center">0</span>
             </button>
 
             <!-- Compact Notifications Dropdown Preview -->
             <section id="notif-dropdown" hidden data-component-id="notification-panel" data-component-type="notification" data-component-variant="panel" aria-label="Aperçu des notifications" class="absolute right-0 mt-sm w-80 max-w-[calc(100vw-2rem)] bg-surface rounded-md border border-border-default shadow-lg overflow-hidden z-30">
               <header class="px-lg py-md border-b border-border-subtle flex items-center justify-between gap-sm bg-light-surface-variant">
-                <h2 data-design-text-token="card-title" class="text-card-title text-primary-navy">Notifications (2)</h2>
-                <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Aperçu — exemple</span>
+                <h2 data-design-text-token="card-title" class="text-card-title text-primary-navy">Notifications</h2>
+                
               </header>
-              <div class="divide-y divide-border-subtle">
-                <a href="#/citizen/reports/CT-2026-0419" data-route="/citizen/reports/CT-2026-0419" data-prototype-destination="Détail du signalement #CT-2026-0419" class="block p-md bg-light-primary-container/40 hover:bg-light-primary-container/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                  <div class="flex items-start gap-sm">
-                    <span class="w-2.5 h-2.5 rounded-full bg-primary-blue mt-1.5 shrink-0" aria-label="Non lue"></span>
-                    <div class="space-y-xs min-w-0">
-                      <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Mise à jour du dossier #CT-2026-0419</p>
-                      <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Prise en charge en cours — avenue Jean-Jaurès.</p>
-                    </div>
-                  </div>
-                </a>
-                <a href="#/citizen/reports/CT-2026-0398" data-route="/citizen/reports/CT-2026-0398" data-prototype-destination="Détail du signalement #CT-2026-0398" class="block p-md bg-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                  <div class="flex items-start gap-sm">
-                    <span class="w-2.5 h-2.5 rounded-full bg-border-default mt-1.5 shrink-0" aria-label="Lue"></span>
-                    <div class="space-y-xs min-w-0">
-                      <p data-design-text-token="label-lg" class="text-label-lg text-light-on-surface-variant">Dossier #CT-2026-0398 résolu</p>
-                      <p data-design-text-token="caption" class="text-caption text-light-outline">Intervention clôturée au parc des Tilleuls.</p>
-                    </div>
-                  </div>
-                </a>
-              </div>
-              <footer class="px-lg py-sm border-t border-border-subtle bg-light-surface-variant text-center">
-                <a href="#/citizen/notifications" data-route="/citizen/notifications" data-prototype-destination="Centre de notifications" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-sm rounded-DEFAULT text-label-md text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              
+              <div id="notif-preview-items" class="divide-y divide-border-subtle px-md">
+  <p class="py-md text-caption text-light-on-surface-variant">Chargement des notifications…</p>
+</div>
+
+<footer class="px-lg py-sm border-t border-border-subtle bg-light-surface-variant text-center">
+                <a href="#/citizen/notifications" data-route="/citizen/notifications" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-sm rounded-DEFAULT text-label-md text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span data-design-text-token="label-md">Voir toutes les notifications</span>
                   <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span>
                 </a>
@@ -158,9 +143,9 @@
           <!-- User Profile Trigger -->
           <div id="profile-wrap" class="relative pl-md border-l border-border-subtle">
             <button id="profile-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-dropdown" class="flex items-center gap-sm min-h-[44px] px-xs rounded-DEFAULT hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-              <span class="w-9 h-9 rounded-full bg-primary-navy text-light-on-secondary font-bold text-body-md flex items-center justify-center shrink-0">CL</span>
+              <span id="profile-avatar-initials" class="w-9 h-9 rounded-full bg-primary-navy text-light-on-secondary font-bold text-body-md flex items-center justify-center shrink-0"></span>
               <span class="text-left hidden sm:block">
-                <span data-design-text-token="label-lg" class="text-label-lg text-primary-navy block leading-tight">Claire Laurent</span>
+                <span data-citizen-profile-name data-design-text-token="label-lg" class="text-label-lg text-primary-navy block leading-tight">Utilisateur</span>
                 <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block leading-tight">Citoyen</span>
               </span>
               <span class="material-symbols-outlined text-light-outline text-lg" aria-hidden="true">expand_more</span>
@@ -169,23 +154,19 @@
             <!-- User Profile Menu -->
             <div id="profile-dropdown" hidden data-component-id="topbar-profile-menu" data-component-type="topbar" data-component-variant="menu" role="menu" aria-label="Menu utilisateur" class="absolute right-0 mt-sm w-60 bg-surface rounded-md border border-border-default p-sm shadow-lg space-y-xs z-30">
               <div class="px-md py-sm border-b border-border-subtle">
-                <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Claire Laurent</p>
-                <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Aperçu — Espace Citoyen</p>
+                <p data-citizen-profile-name data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Utilisateur</p>
+                <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Espace Citoyen</p>
               </div>
-              <a href="#/citizen/profile" data-route="/citizen/profile" data-prototype-destination="Mon profil" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <a href="#/citizen/profile" data-route="/citizen/profile" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">person</span>
                 <span data-design-text-token="body-md" class="flex-1">Mon profil</span>
               </a>
-              <a href="#/citizen/settings" data-route="/citizen/settings" data-prototype-destination="Paramètres" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">settings</span>
-                <span data-design-text-token="body-md" class="flex-1">Paramètres</span>
-                <span data-design-text-token="caption" class="text-caption text-light-outline">Aperçu</span>
-              </a>
+              
               <div class="pt-xs border-t border-border-subtle">
-                <a href="#/logout" data-route="/logout" data-prototype-destination="Déconnexion" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-error hover:bg-light-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <a href="#/logout" data-route="/logout" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-error hover:bg-light-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span class="material-symbols-outlined text-lg shrink-0" aria-hidden="true">logout</span>
                   <span data-design-text-token="body-md" class="flex-1">Déconnexion</span>
-                  <span data-design-text-token="caption" class="text-caption text-light-error/80">Aperçu</span>
+                  
                 </a>
               </div>
             </div>
@@ -198,16 +179,8 @@
       <main class="flex-1 p-lg sm:p-2xl">
         <div class="max-w-7xl mx-auto space-y-2xl">
 
-          <!-- Prototype Navigation Notice (Hidden by default; shown when an unimplemented prototype route is selected) -->
-          <div id="prototype-nav-notice" hidden role="status" aria-live="polite" class="p-md sm:px-lg rounded-DEFAULT bg-light-primary-container border border-primary-blue/30 text-primary-navy flex items-center justify-between gap-md">
-            <div class="flex items-center gap-sm min-w-0">
-              <span class="material-symbols-outlined text-lg text-primary-blue shrink-0" aria-hidden="true">info</span>
-              <p id="prototype-nav-notice-text" data-design-text-token="body-md" class="text-body-md text-primary-navy"></p>
-            </div>
-            <button id="prototype-nav-notice-close" type="button" aria-label="Fermer l&#39;avis de navigation prototype" class="w-9 h-9 rounded-DEFAULT text-primary-navy hover:bg-surface/70 flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
-            </button>
-          </div>
+          
+          
 
           <!-- ===============================================================
                A. WELCOME SECTION
@@ -222,7 +195,7 @@
               </p>
             </div>
 
-            <a href="#/citizen/reports/new" data-route="/citizen/reports/new" data-prototype-destination="Assistant de création de signalement" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change shrink-0">
+            <a href="#/citizen/reports/new" data-route="/citizen/reports/new" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change shrink-0">
               <span class="material-symbols-outlined text-xl" aria-hidden="true">add</span>
               <span data-design-text-token="label-lg" class="text-label-lg">Nouveau signalement</span>
             </a>
@@ -236,9 +209,7 @@
               <h3 id="overview-heading" data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
                 Aperçu de mes signalements
               </h3>
-              <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                Indicateurs personnels — valeurs en attente de connexion au service
-              </span>
+              
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-lg">
@@ -314,103 +285,24 @@
                     <h3 id="recent-reports-heading" data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
                       Mes signalements récents
                     </h3>
-                    <span data-design-text-token="caption" class="px-sm py-xs rounded-full bg-light-surface-variant border border-border-subtle text-caption text-light-on-surface-variant">
-                      Données d&#39;exemple
-                    </span>
+                    
                   </div>
                 </div>
 
-                <a href="#/citizen/reports" data-route="/citizen/reports" data-prototype-destination="Mes signalements" class="min-h-[40px] inline-flex items-center gap-xs px-sm rounded-DEFAULT text-label-md text-primary-hover hover:bg-light-primary-container/60 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change self-start sm:self-auto">
+                <a href="#/citizen/reports" data-route="/citizen/reports" class="min-h-[40px] inline-flex items-center gap-xs px-sm rounded-DEFAULT text-label-md text-primary-hover hover:bg-light-primary-container/60 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change self-start sm:self-auto">
                   <span data-design-text-token="label-md">Voir tous mes signalements</span>
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_forward</span>
                 </a>
               </header>
 
               <!-- Interactive State Preview Controls (Default / Loading / Empty / Error) -->
-              <div role="group" aria-label="Prévisualisation des états de la liste" class="flex flex-wrap items-center gap-xs">
-                <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant mr-xs">État affiché :</span>
-                <button type="button" data-reports-state="default" aria-pressed="true" class="min-h-[36px] px-md rounded-DEFAULT bg-primary-blue text-light-on-primary text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                  Exemple
-                </button>
-                <button type="button" data-reports-state="loading" aria-pressed="false" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                  Chargement
-                </button>
-                <button type="button" data-reports-state="empty" aria-pressed="false" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                  Vide
-                </button>
-                <button type="button" data-reports-state="error" aria-pressed="false" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                  Erreur
-                </button>
-              </div>
+              
 
-              <!-- STATE 1: DEFAULT (Demonstration Report List) -->
-              <div id="reports-state-default" class="divide-y divide-border-subtle">
-                <!-- Report 1 (EN_COURS) -->
-                <article class="py-lg first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-md">
-                  <div class="space-y-xs min-w-0">
-                    <div class="flex flex-wrap items-center gap-sm">
-                      <span data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums">#CT-2026-0419</span>
-                      <span data-component-id="badge-status-in-progress" data-component-type="badge" data-component-variant="status" data-report-status="EN_COURS" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-in-progress-bg text-status-in-progress border border-status-in-progress-border">
-                        <span class="material-symbols-outlined text-sm" aria-hidden="true">schedule</span>
-                        <span data-design-text-token="label-md" class="text-label-md">En cours</span>
-                      </span>
-                    </div>
-                    <h4 data-design-text-token="card-title" class="text-card-title text-primary-navy">Nid-de-poule — Avenue Jean-Jaurès</h4>
-                    <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                      Soumis le 12 déc. 2026 • Secteur Centre
-                    </p>
-                  </div>
-                  <a href="#/citizen/reports/CT-2026-0419" data-route="/citizen/reports/CT-2026-0419" data-prototype-destination="Détail du signalement #CT-2026-0419" class="min-h-[40px] inline-flex items-center justify-center gap-xs px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant active:bg-light-primary-container text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change shrink-0 self-start sm:self-center">
-                    <span data-design-text-token="label-md">Voir le détail</span>
-                    <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
-                  </a>
-                </article>
-
-                <!-- Report 2 (EN_ATTENTE_VALIDATION) -->
-                <article class="py-lg first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-md">
-                  <div class="space-y-xs min-w-0">
-                    <div class="flex flex-wrap items-center gap-sm">
-                      <span data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums">#CT-2026-0412</span>
-                      <span data-component-id="badge-status-new" data-component-type="badge" data-component-variant="status" data-report-status="EN_ATTENTE_VALIDATION" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-new-bg text-status-new border border-status-new-border">
-                        <span class="material-symbols-outlined text-sm" aria-hidden="true">hourglass_empty</span>
-                        <span data-design-text-token="label-md" class="text-label-md">En attente de validation</span>
-                      </span>
-                    </div>
-                    <h4 data-design-text-token="card-title" class="text-card-title text-primary-navy">Éclairage public défectueux — Rue Pasteur</h4>
-                    <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                      Soumis le 09 déc. 2026 • Quartier Nord
-                    </p>
-                  </div>
-                  <a href="#/citizen/reports/CT-2026-0412" data-route="/citizen/reports/CT-2026-0412" data-prototype-destination="Détail du signalement #CT-2026-0412" class="min-h-[40px] inline-flex items-center justify-center gap-xs px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant active:bg-light-primary-container text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change shrink-0 self-start sm:self-center">
-                    <span data-design-text-token="label-md">Voir le détail</span>
-                    <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
-                  </a>
-                </article>
-
-                <!-- Report 3 (RESOLU) -->
-                <article class="py-lg first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-md">
-                  <div class="space-y-xs min-w-0">
-                    <div class="flex flex-wrap items-center gap-sm">
-                      <span data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums">#CT-2026-0398</span>
-                      <span data-component-id="badge-status-resolved" data-component-type="badge" data-component-variant="success" data-report-status="RESOLU" role="status" class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-status-resolved-bg text-status-resolved border border-status-resolved-border">
-                        <span class="material-symbols-outlined text-sm" aria-hidden="true">check_circle</span>
-                        <span data-design-text-token="label-md" class="text-label-md">Résolu</span>
-                      </span>
-                    </div>
-                    <h4 data-design-text-token="card-title" class="text-card-title text-primary-navy">Dépôt sauvage — Parc des Tilleuls</h4>
-                    <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                      Soumis le 03 déc. 2026 • Zone Sud
-                    </p>
-                  </div>
-                  <a href="#/citizen/reports/CT-2026-0398" data-route="/citizen/reports/CT-2026-0398" data-prototype-destination="Détail du signalement #CT-2026-0398" class="min-h-[40px] inline-flex items-center justify-center gap-xs px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant active:bg-light-primary-container text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change shrink-0 self-start sm:self-center">
-                    <span data-design-text-token="label-md">Voir le détail</span>
-                    <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
-                  </a>
-                </article>
-              </div>
+              <!-- STATE 1: RECENT REPORTS -->
+              <div id="reports-state-default" hidden class="divide-y divide-border-subtle"></div>
 
               <!-- STATE 2: LOADING -->
-              <div id="reports-state-loading" hidden role="progressbar" aria-live="polite" aria-busy="true" aria-label="Chargement de vos signalements" data-component-id="loading-circular" data-component-type="loading" data-component-variant="circular" class="py-xl space-y-lg">
+              <div id="reports-state-loading" role="progressbar" aria-live="polite" aria-busy="true" aria-label="Chargement de vos signalements" data-component-id="loading-circular" data-component-type="loading" data-component-variant="circular" class="py-xl space-y-lg">
                 <div class="flex items-center gap-sm text-primary-blue">
                   <span class="material-symbols-outlined text-xl animate-spin" aria-hidden="true">progress_activity</span>
                   <span data-design-text-token="label-lg" class="text-label-lg">Chargement de vos signalements…</span>
@@ -437,7 +329,7 @@
                   <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">Vous n&#39;avez pas encore soumis de signalement.</p>
                 </div>
                 <div>
-                  <a href="#/citizen/reports/new" data-route="/citizen/reports/new" data-prototype-destination="Assistant de création de signalement" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change">
+                  <a href="#/citizen/reports/new" data-route="/citizen/reports/new" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change">
                     <span class="material-symbols-outlined text-lg" aria-hidden="true">add</span>
                     <span data-design-text-token="label-lg" class="text-label-lg">Créer un signalement</span>
                   </a>
@@ -489,7 +381,7 @@
                 </header>
 
                 <nav aria-label="Actions rapides citoyen" class="space-y-sm">
-                  <a href="#/citizen/reports/new" data-route="/citizen/reports/new" data-prototype-destination="Assistant de création de signalement" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                  <a href="#/citizen/reports/new" data-route="/citizen/reports/new" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                     <span class="flex items-center gap-md min-w-0">
                       <span class="w-9 h-9 rounded-DEFAULT bg-primary-blue text-light-on-primary flex items-center justify-center shrink-0">
                         <span class="material-symbols-outlined text-lg" aria-hidden="true">add</span>
@@ -499,7 +391,7 @@
                     <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">chevron_right</span>
                   </a>
 
-                  <a href="#/citizen/reports" data-route="/citizen/reports" data-prototype-destination="Mes signalements" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                  <a href="#/citizen/reports" data-route="/citizen/reports" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                     <span class="flex items-center gap-md min-w-0">
                       <span class="w-9 h-9 rounded-DEFAULT bg-light-primary-container text-primary-navy flex items-center justify-center shrink-0">
                         <span class="material-symbols-outlined text-lg" aria-hidden="true">assignment</span>
@@ -509,7 +401,7 @@
                     <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">chevron_right</span>
                   </a>
 
-                  <a href="#/citizen/map" data-route="/citizen/map" data-prototype-destination="Carte publique" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                  <a href="#/citizen/map" data-route="/citizen/map" class="min-h-[44px] flex items-center justify-between gap-md p-md rounded-DEFAULT border border-border-subtle bg-light-surface-variant hover:border-primary-blue hover:bg-light-primary-container/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                     <span class="flex items-center gap-md min-w-0">
                       <span class="w-9 h-9 rounded-DEFAULT bg-teal-soft text-teal-dark flex items-center justify-center shrink-0">
                         <span class="material-symbols-outlined text-lg" aria-hidden="true">map</span>
@@ -555,15 +447,6 @@
       var notifWrap = document.getElementById('notif-wrap');
       var notifBtn = document.getElementById('notif-bell-btn');
       var notifDropdown = document.getElementById('notif-dropdown');
-
-      var reportStateButtons = document.querySelectorAll('[data-reports-state]');
-      var reportStatePanels = {
-        default: document.getElementById('reports-state-default'),
-        loading: document.getElementById('reports-state-loading'),
-        empty: document.getElementById('reports-state-empty'),
-        error: document.getElementById('reports-state-error')
-      };
-      var reportsRetryBtn = document.getElementById('reports-retry-btn');
 
       function getBreakpoint() {
         var w = window.innerWidth;
@@ -707,39 +590,9 @@
         notifBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       }
 
-      function setReportsState(stateKey) {
-        Object.keys(reportStatePanels).forEach(function (key) {
-          reportStatePanels[key].hidden = (key !== stateKey);
-        });
-        reportStateButtons.forEach(function (btn) {
-          var isSelected = btn.getAttribute('data-reports-state') === stateKey;
-          btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-          btn.className = isSelected
-            ? 'min-h-[36px] px-md rounded-DEFAULT bg-primary-blue text-light-on-primary text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change'
-            : 'min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change';
-        });
-      }
-
-      var prototypeNavNotice = document.getElementById('prototype-nav-notice');
-      var prototypeNavNoticeText = document.getElementById('prototype-nav-notice-text');
-      var prototypeNavNoticeClose = document.getElementById('prototype-nav-notice-close');
-      var prototypeLinks = document.querySelectorAll('[data-prototype-destination]');
       var notifLinks = notifDropdown.querySelectorAll('a[href]');
-      var retryTimeoutId = null;
 
-      function showPrototypeRouteNotice(destination, route) {
-        if (!prototypeNavNotice || !prototypeNavNoticeText) return;
-        prototypeNavNoticeText.textContent = 'Navigation prototype : « ' + destination + ' » (' + route + ') — écran de destination non encore implémenté.';
-        prototypeNavNotice.hidden = false;
-      }
-
-      if (prototypeNavNoticeClose) {
-        prototypeNavNoticeClose.addEventListener('click', function () {
-          prototypeNavNotice.hidden = true;
-        });
-      }
-
-      collapseBtn.addEventListener('click', function () {
+collapseBtn.addEventListener('click', function () {
         var nextCollapsed = !isCollapsed;
         if (getBreakpoint() === 'desktop') {
           userDesktopCollapsedOverride = nextCollapsed;
@@ -752,23 +605,12 @@
       mobileScrim.addEventListener('click', function () { closeMobileDrawer(true); });
 
       navLinks.forEach(function (link) {
-        link.addEventListener('click', function () {
-          closeMobileDrawer(true);
-          if (!link.hasAttribute('data-prototype-destination') && prototypeNavNotice) {
-            prototypeNavNotice.hidden = true;
-          }
-        });
-      });
+  link.addEventListener('click', function () {
+    closeMobileDrawer(true);
+  });
+});
 
-      prototypeLinks.forEach(function (link) {
-        link.addEventListener('click', function () {
-          var destination = link.getAttribute('data-prototype-destination');
-          var route = link.getAttribute('data-route') || link.getAttribute('href');
-          showPrototypeRouteNotice(destination, route);
-        });
-      });
-
-      notifLinks.forEach(function (link) {
+notifLinks.forEach(function (link) {
         link.addEventListener('click', function () {
           setNotifOpen(false);
         });
@@ -815,36 +657,6 @@
         var nextOpen = notifDropdown.hidden;
         if (nextOpen) setProfileOpen(false, false);
         setNotifOpen(nextOpen);
-      });
-
-      reportStateButtons.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          if (retryTimeoutId !== null) {
-            window.clearTimeout(retryTimeoutId);
-            retryTimeoutId = null;
-            reportsRetryBtn.disabled = false;
-          }
-          setReportsState(btn.getAttribute('data-reports-state'));
-        });
-      });
-
-      /* UI Simulation Only: Simulates a loading state before returning to the demonstration report list.
-         No real API request, service call, or backend data fetch is performed. */
-      reportsRetryBtn.addEventListener('click', function () {
-        if (retryTimeoutId !== null) {
-          window.clearTimeout(retryTimeoutId);
-        }
-        reportsRetryBtn.disabled = true;
-        setReportsState('loading');
-
-        var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var simulatedDelayMs = prefersReducedMotion ? 300 : 900;
-
-        retryTimeoutId = window.setTimeout(function () {
-          retryTimeoutId = null;
-          reportsRetryBtn.disabled = false;
-          setReportsState('default');
-        }, simulatedDelayMs);
       });
 
       document.addEventListener('click', function (e) {
