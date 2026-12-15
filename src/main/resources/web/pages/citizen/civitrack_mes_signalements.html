@@ -52,7 +52,7 @@
 
         <!-- Citizen Navigation Items (Mes signalements active) -->
         <nav id="sidebar-nav" aria-label="Menu citoyen" class="space-y-xs">
-          <a href="#/citizen/dashboard" data-route="/citizen/dashboard" data-prototype-destination="Tableau de bord Citoyen" aria-label="Tableau de bord" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/citizen/dashboard" data-route="/citizen/dashboard" aria-label="Tableau de bord" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">dashboard</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Tableau de bord</span>
           </a>
@@ -60,15 +60,15 @@
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">assignment</span>
             <span data-sidebar-label data-design-text-token="label-lg" class="text-label-lg">Mes signalements</span>
           </a>
-          <a href="#/citizen/map" data-route="/citizen/map" data-prototype-destination="Carte publique" aria-label="Carte publique" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/citizen/map" data-route="/citizen/map" aria-label="Carte publique" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">map</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Carte publique</span>
           </a>
-          <a href="#/citizen/notifications" data-route="/citizen/notifications" data-prototype-destination="Centre de notifications" aria-label="Notifications" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/notifications" data-route="/notifications" aria-label="Notifications" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">notifications</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Notifications</span>
           </a>
-          <a href="#/citizen/profile" data-route="/citizen/profile" data-prototype-destination="Mon profil" aria-label="Mon profil" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/citizen/profile" data-route="/citizen/profile" aria-label="Mon profil" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">person</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Mon profil</span>
           </a>
@@ -115,39 +115,24 @@
 
           <!-- Notifications Bell with Unread Badge -->
           <div id="notif-wrap" class="relative">
-            <button id="notif-bell-btn" type="button" data-component-id="notification-bell" data-component-type="notification" data-component-variant="bell" aria-label="Notifications, 2 non lues" aria-haspopup="true" aria-expanded="false" aria-controls="notif-dropdown" class="relative w-10 h-10 rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+            <button id="notif-bell-btn" type="button" data-component-id="notification-bell" data-component-type="notification" data-component-variant="bell" aria-label="Notifications" aria-haspopup="true" aria-expanded="false" aria-controls="notif-dropdown" class="relative w-10 h-10 rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
               <span class="material-symbols-outlined text-xl" aria-hidden="true">notifications</span>
-              <span data-design-text-token="label-md" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-xs rounded-full bg-light-error text-light-on-error font-stat text-label-md tabular-nums flex items-center justify-center">2</span>
+              <span id="notif-unread-badge" hidden data-design-text-token="label-md" class="absolute -top-1 -right-1 min-w-[20px] h-5 px-xs rounded-full bg-light-error text-light-on-error font-stat text-label-md tabular-nums flex items-center justify-center">0</span>
             </button>
 
             <!-- Compact Notifications Dropdown Preview -->
             <section id="notif-dropdown" hidden data-component-id="notification-panel" data-component-type="notification" data-component-variant="panel" aria-label="Aperçu des notifications" class="absolute right-0 mt-sm w-80 max-w-[calc(100vw-2rem)] bg-surface rounded-md border border-border-default shadow-lg overflow-hidden z-30">
               <header class="px-lg py-md border-b border-border-subtle flex items-center justify-between gap-sm bg-light-surface-variant">
-                <h2 data-design-text-token="card-title" class="text-card-title text-primary-navy">Notifications (2)</h2>
-                <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Aperçu — exemple</span>
+                <h2 data-design-text-token="card-title" class="text-card-title text-primary-navy">Notifications</h2>
+                
               </header>
-              <div class="divide-y divide-border-subtle">
-                <a href="#/citizen/reports/CT-2026-0419" data-route="/citizen/reports/CT-2026-0419" data-prototype-destination="Détail du signalement #CT-2026-0419" class="block p-md bg-light-primary-container/40 hover:bg-light-primary-container/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                  <div class="flex items-start gap-sm">
-                    <span class="w-2.5 h-2.5 rounded-full bg-primary-blue mt-1.5 shrink-0" aria-label="Non lue"></span>
-                    <div class="space-y-xs min-w-0">
-                      <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Mise à jour du dossier #CT-2026-0419</p>
-                      <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Prise en charge en cours — avenue Jean-Jaurès.</p>
-                    </div>
-                  </div>
-                </a>
-                <a href="#/citizen/reports/CT-2026-0398" data-route="/citizen/reports/CT-2026-0398" data-prototype-destination="Détail du signalement #CT-2026-0398" class="block p-md bg-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                  <div class="flex items-start gap-sm">
-                    <span class="w-2.5 h-2.5 rounded-full bg-border-default mt-1.5 shrink-0" aria-label="Lue"></span>
-                    <div class="space-y-xs min-w-0">
-                      <p data-design-text-token="label-lg" class="text-label-lg text-light-on-surface-variant">Dossier #CT-2026-0398 résolu</p>
-                      <p data-design-text-token="caption" class="text-caption text-light-outline">Intervention clôturée au parc des Tilleuls.</p>
-                    </div>
-                  </div>
-                </a>
-              </div>
-              <footer class="px-lg py-sm border-t border-border-subtle bg-light-surface-variant text-center">
-                <a href="#/citizen/notifications" data-route="/citizen/notifications" data-prototype-destination="Centre de notifications" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-sm rounded-DEFAULT text-label-md text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              
+              <div id="notif-preview-items" class="divide-y divide-border-subtle px-md">
+  <p class="py-md text-caption text-light-on-surface-variant">Chargement des notifications…</p>
+</div>
+
+<footer class="px-lg py-sm border-t border-border-subtle bg-light-surface-variant text-center">
+                <a href="#/citizen/notifications" data-route="/citizen/notifications" class="inline-flex items-center justify-center gap-xs min-h-[36px] px-sm rounded-DEFAULT text-label-md text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span data-design-text-token="label-md">Voir toutes les notifications</span>
                   <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span>
                 </a>
@@ -158,9 +143,9 @@
           <!-- User Profile Trigger -->
           <div id="profile-wrap" class="relative pl-md border-l border-border-subtle">
             <button id="profile-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-dropdown" class="flex items-center gap-sm min-h-[44px] px-xs rounded-DEFAULT hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-              <span class="w-9 h-9 rounded-full bg-primary-navy text-light-on-secondary font-bold text-body-md flex items-center justify-center shrink-0">CL</span>
+              <span id="profile-avatar-initials" class="w-9 h-9 rounded-full bg-primary-navy text-light-on-secondary font-bold text-body-md flex items-center justify-center shrink-0"></span>
               <span class="text-left hidden sm:block">
-                <span data-design-text-token="label-lg" class="text-label-lg text-primary-navy block leading-tight">Claire Laurent</span>
+                <span data-citizen-profile-name data-design-text-token="label-lg" class="text-label-lg text-primary-navy block leading-tight">Utilisateur</span>
                 <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block leading-tight">Citoyen</span>
               </span>
               <span class="material-symbols-outlined text-light-outline text-lg" aria-hidden="true">expand_more</span>
@@ -169,23 +154,19 @@
             <!-- User Profile Menu -->
             <div id="profile-dropdown" hidden data-component-id="topbar-profile-menu" data-component-type="topbar" data-component-variant="menu" role="menu" aria-label="Menu utilisateur" class="absolute right-0 mt-sm w-60 bg-surface rounded-md border border-border-default p-sm shadow-lg space-y-xs z-30">
               <div class="px-md py-sm border-b border-border-subtle">
-                <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Claire Laurent</p>
-                <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Aperçu — Espace Citoyen</p>
+                <p data-citizen-profile-name data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Utilisateur</p>
+                <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Espace Citoyen</p>
               </div>
-              <a href="#/citizen/profile" data-route="/citizen/profile" data-prototype-destination="Mon profil" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <a href="#/citizen/profile" data-route="/citizen/profile" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">person</span>
                 <span data-design-text-token="body-md" class="flex-1">Mon profil</span>
               </a>
-              <a href="#/citizen/settings" data-route="/citizen/settings" data-prototype-destination="Paramètres" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">settings</span>
-                <span data-design-text-token="body-md" class="flex-1">Paramètres</span>
-                <span data-design-text-token="caption" class="text-caption text-light-outline">Aperçu</span>
-              </a>
+              
               <div class="pt-xs border-t border-border-subtle">
-                <a href="#/logout" data-route="/logout" data-prototype-destination="Déconnexion" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-error hover:bg-light-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <a href="#/logout" data-route="/logout" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-error hover:bg-light-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span class="material-symbols-outlined text-lg shrink-0" aria-hidden="true">logout</span>
                   <span data-design-text-token="body-md" class="flex-1">Déconnexion</span>
-                  <span data-design-text-token="caption" class="text-caption text-light-error/80">Aperçu</span>
+                  
                 </a>
               </div>
             </div>
@@ -198,16 +179,8 @@
       <main class="flex-1 p-lg sm:p-2xl">
         <div class="max-w-7xl mx-auto space-y-2xl">
 
-          <!-- Prototype Navigation Notice (Hidden by default; shown when an unimplemented prototype route is selected) -->
-          <div id="prototype-nav-notice" hidden role="status" aria-live="polite" class="p-md sm:px-lg rounded-DEFAULT bg-light-primary-container border border-primary-blue/30 text-primary-navy flex items-center justify-between gap-md">
-            <div class="flex items-center gap-sm min-w-0">
-              <span class="material-symbols-outlined text-lg text-primary-blue shrink-0" aria-hidden="true">info</span>
-              <p id="prototype-nav-notice-text" data-design-text-token="body-md" class="text-body-md text-primary-navy"></p>
-            </div>
-            <button id="prototype-nav-notice-close" type="button" aria-label="Fermer l&#39;avis de navigation prototype" class="w-9 h-9 rounded-DEFAULT text-primary-navy hover:bg-surface/70 flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
-            </button>
-          </div>
+          
+          
 
           <!-- ===============================================================
                1. PAGE HEADER
@@ -218,16 +191,14 @@
                 <h2 data-design-text-token="page-title" class="font-display text-page-title text-primary-navy text-balance">
                   Mes signalements
                 </h2>
-                <span data-design-text-token="caption" class="px-sm py-xs rounded-full bg-light-surface-variant border border-border-subtle text-caption text-light-on-surface-variant">
-                  Données d&#39;exemple
-                </span>
+                
               </div>
               <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant text-pretty">
                 Retrouvez et suivez l&#39;ensemble de vos signalements.
               </p>
             </div>
 
-            <a href="#/citizen/reports/new" data-route="/citizen/reports/new" data-prototype-destination="Assistant de création de signalement" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change shrink-0">
+            <a href="#/citizen/reports/new" data-route="/citizen/reports/new" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change shrink-0">
               <span class="material-symbols-outlined text-xl" aria-hidden="true">add</span>
               <span data-design-text-token="label-lg" class="text-label-lg">Nouveau signalement</span>
             </a>
@@ -241,13 +212,11 @@
               <h3 id="summary-heading" data-design-text-token="label-lg" class="text-label-lg text-primary-navy">
                 Synthèse de vos dossiers
               </h3>
-              <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                Valeurs issues du jeu de démonstration
-              </span>
+              
             </div>
 
             <!-- Summary Default Values -->
-            <div id="summary-default" class="grid grid-cols-2 lg:grid-cols-4 gap-md">
+            <div id="summary-default" hidden class="grid grid-cols-2 lg:grid-cols-4 gap-md">
               <article data-component-id="card-summary-total" data-component-type="card" data-component-variant="flat" class="bg-surface rounded-md border border-border-subtle px-lg py-md flex items-center justify-between gap-sm">
                 <div class="min-w-0">
                   <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Total des signalements</span>
@@ -323,26 +292,12 @@
                     Liste de vos signalements
                   </h3>
                   <p id="results-count-text" data-design-text-token="caption" class="text-caption text-light-on-surface-variant" aria-live="polite">
-                    12 signalements affichés sur 12 (jeu d&#39;exemple)
+                    Chargement de vos signalements…
                   </p>
                 </div>
 
                 <!-- Interactive UI State Preview Switcher -->
-                <div role="group" aria-label="Prévisualisation des états de l&#39;écran" class="flex flex-wrap items-center gap-xs">
-                  <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant mr-xs">État :</span>
-                  <button type="button" data-ui-state="default" aria-pressed="true" class="min-h-[36px] px-md rounded-DEFAULT bg-primary-blue text-light-on-primary text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                    Exemple
-                  </button>
-                  <button type="button" data-ui-state="loading" aria-pressed="false" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                    Chargement
-                  </button>
-                  <button type="button" data-ui-state="empty" aria-pressed="false" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                    Vide
-                  </button>
-                  <button type="button" data-ui-state="error" aria-pressed="false" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-                    Erreur
-                  </button>
-                </div>
+                
               </div>
 
               <!-- Search & Filter Controls -->
@@ -353,7 +308,7 @@
                     <span data-design-text-token="label-md" class="text-label-md text-primary-navy">Rechercher (référence ou titre)</span>
                     <div class="relative flex items-center">
                       <span class="material-symbols-outlined text-lg text-light-outline absolute left-md pointer-events-none" aria-hidden="true">search</span>
-                      <input id="search-reports-input" type="search" placeholder="Ex. #CT-2026-0419 ou éclairage…" class="w-full min-h-[40px] rounded-DEFAULT border border-border-default bg-surface pl-3xl pr-3xl py-sm text-body-md text-light-on-surface placeholder:text-light-outline focus:border-primary-blue focus:ring-2 focus:ring-focus-ring/20 focus:outline-none">
+                      <input id="search-reports-input" type="search" placeholder="Référence ou mots-clés…" class="w-full min-h-[40px] rounded-DEFAULT border border-border-default bg-surface pl-3xl pr-3xl py-sm text-body-md text-light-on-surface placeholder:text-light-outline focus:border-primary-blue focus:ring-2 focus:ring-focus-ring/20 focus:outline-none">
                       <button id="clear-search-btn" type="button" hidden aria-label="Effacer la recherche" class="w-8 h-8 rounded-DEFAULT text-light-outline hover:text-primary-navy hover:bg-light-surface-variant flex items-center justify-center absolute right-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                         <span class="material-symbols-outlined text-base" aria-hidden="true">close</span>
                       </button>
@@ -425,7 +380,7 @@
             <!-- =============================================================
                  STATE 1: DEFAULT (Desktop Table + Mobile/Tablet Stacked Cards)
             ============================================================== -->
-            <div id="panel-state-default">
+            <div id="panel-state-default" hidden>
               <!-- Desktop Table (lg and above) -->
               <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="hidden lg:block overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -465,9 +420,9 @@
               <div id="reports-cards-list" class="lg:hidden divide-y divide-border-subtle"></div>
 
               <!-- Pagination Bar -->
-              <nav id="reports-pagination" data-component-id="pagination-default" data-component-type="pagination" data-component-variant="default" aria-label="Pagination des signalements" class="px-lg sm:px-2xl py-md border-t border-border-subtle bg-light-surface-variant flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
+              <nav id="reports-pagination" hidden data-component-id="pagination-default" data-component-type="pagination" data-component-variant="default" aria-label="Pagination des signalements" class="px-lg sm:px-2xl py-md border-t border-border-subtle bg-light-surface-variant flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
                 <span id="pagination-range-text" data-design-text-token="caption" class="font-stat text-caption text-light-on-surface-variant tabular-nums">
-                  1–5 sur 12 dossiers (exemple)
+                  —
                 </span>
 
                 <div class="flex items-center justify-between sm:justify-end gap-xs">
@@ -477,7 +432,7 @@
                   </button>
 
                   <div id="pagination-page-numbers" class="hidden sm:flex items-center gap-xs"></div>
-                  <span id="pagination-mobile-summary" data-design-text-token="label-md" class="sm:hidden font-stat text-label-md text-primary-navy tabular-nums">Page 1 / 3</span>
+                  <span id="pagination-mobile-summary" data-design-text-token="label-md" class="sm:hidden font-stat text-label-md text-primary-navy tabular-nums">Page 1</span>
 
                   <button id="pagination-next-btn" type="button" aria-label="Page suivante" class="inline-flex items-center gap-xs h-9 px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                     <span data-design-text-token="label-md" class="text-label-md">Suiv.</span>
@@ -495,7 +450,7 @@
               <div class="space-y-xs max-w-md mx-auto">
                 <p data-design-text-token="card-title" class="text-card-title text-primary-navy">Aucun signalement ne correspond à votre recherche</p>
                 <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant text-pretty">
-                  Aucun dossier de votre liste d&#39;exemple ne correspond aux critères sélectionnés. Modifiez votre recherche ou réinitialisez les filtres.
+                  Aucun dossier ne correspond aux critères sélectionnés. Modifiez votre recherche ou réinitialisez les filtres.
                 </p>
               </div>
               <div>
@@ -509,7 +464,7 @@
             <!-- =============================================================
                  STATE 3: LOADING SKELETON
             ============================================================== -->
-            <div id="panel-state-loading" hidden role="progressbar" aria-live="polite" aria-busy="true" aria-label="Chargement de vos signalements" data-component-id="loading-circular" data-component-type="loading" data-component-variant="circular" class="p-lg sm:p-2xl space-y-lg">
+            <div id="panel-state-loading" role="progressbar" aria-live="polite" aria-busy="true" aria-label="Chargement de vos signalements" data-component-id="loading-circular" data-component-type="loading" data-component-variant="circular" class="p-lg sm:p-2xl space-y-lg">
               <div class="flex items-center gap-sm text-primary-blue">
                 <span class="material-symbols-outlined text-xl animate-spin" aria-hidden="true">progress_activity</span>
                 <span data-design-text-token="label-lg" class="text-label-lg">Chargement de vos signalements…</span>
@@ -545,7 +500,7 @@
                 </p>
               </div>
               <div>
-                <a href="#/citizen/reports/new" data-route="/citizen/reports/new" data-prototype-destination="Assistant de création de signalement" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change">
+                <a href="#/citizen/reports/new" data-route="/citizen/reports/new" class="min-h-[44px] inline-flex items-center justify-center gap-sm px-lg py-sm rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover active:bg-primary-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 transition-colors duration-state-change">
                   <span class="material-symbols-outlined text-lg" aria-hidden="true">add</span>
                   <span data-design-text-token="label-lg" class="text-label-lg">Créer un signalement</span>
                 </a>
@@ -581,132 +536,11 @@
   <script>
     (function () {
       /* =====================================================================
-         1. FICTIONAL DEMONSTRATION DATASET (Citizen Claire Laurent only)
+         1. LIVE CITIZEN REPORTS
             API integration gaps: live citizen reports, counts, search/filter,
             server-side pagination, and report details are not connected here.
       ===================================================================== */
-      var DEMO_REPORTS = [
-        {
-          id: 'CT-2026-0419',
-          title: 'Nid-de-poule profond devant le passage piéton',
-          category: 'Voirie',
-          dateLabel: '12 déc. 2026',
-          daysAgo: 2,
-          zone: 'Avenue Jean-Jaurès • Centre',
-          status: 'EN_COURS',
-          finalPriority: 'Haute'
-        },
-        {
-          id: 'CT-2026-0412',
-          title: 'Lampadaire éteint depuis trois soirs',
-          category: 'Éclairage public',
-          dateLabel: '09 déc. 2026',
-          daysAgo: 5,
-          zone: 'Rue Pasteur • Quartier Nord',
-          status: 'EN_ATTENTE_VALIDATION',
-          finalPriority: null
-        },
-        {
-          id: 'CT-2026-0407',
-          title: 'Panneau de sens interdit incliné',
-          category: 'Signalisation',
-          dateLabel: '07 déc. 2026',
-          daysAgo: 7,
-          zone: 'Place Carnot • Centre',
-          status: 'VALIDE',
-          finalPriority: 'Moyenne'
-        },
-        {
-          id: 'CT-2026-0403',
-          title: 'Conteneur de tri sélectif débordant',
-          category: 'Propreté',
-          dateLabel: '05 déc. 2026',
-          daysAgo: 9,
-          zone: 'Allée des Acacias • Est',
-          status: 'EN_ATTENTE_VALIDATION',
-          finalPriority: null
-        },
-        {
-          id: 'CT-2026-0398',
-          title: 'Dépôt sauvage près de l\'aire de jeux',
-          category: 'Propreté',
-          dateLabel: '03 déc. 2026',
-          daysAgo: 11,
-          zone: 'Parc des Tilleuls • Zone Sud',
-          status: 'RESOLU',
-          finalPriority: 'Moyenne'
-        },
-        {
-          id: 'CT-2026-0389',
-          title: 'Branche basse menaçant la piste cyclable',
-          category: 'Espaces verts',
-          dateLabel: '28 nov. 2026',
-          daysAgo: 16,
-          zone: 'Boulevard Gambetta • Ouest',
-          status: 'EN_COURS',
-          finalPriority: 'Haute'
-        },
-        {
-          id: 'CT-2026-0381',
-          title: 'Banc public avec latte cassée',
-          category: 'Mobilier urbain',
-          dateLabel: '22 nov. 2026',
-          daysAgo: 22,
-          zone: 'Square Victor-Hugo • Centre',
-          status: 'EN_COURS',
-          finalPriority: 'Basse'
-        },
-        {
-          id: 'CT-2026-0374',
-          title: 'Marquage au sol effacé au carrefour',
-          category: 'Signalisation',
-          dateLabel: '16 nov. 2026',
-          daysAgo: 28,
-          zone: 'Rue de la République • Nord',
-          status: 'VALIDE',
-          finalPriority: 'Moyenne'
-        },
-        {
-          id: 'CT-2026-0362',
-          title: 'Signalement déjà transmis pour fuite d\'eau',
-          category: 'Voirie',
-          dateLabel: '09 nov. 2026',
-          daysAgo: 35,
-          zone: 'Avenue Jean-Jaurès • Centre',
-          status: 'DOUBLON',
-          finalPriority: null
-        },
-        {
-          id: 'CT-2026-0351',
-          title: 'Demande d\'élagage sur terrain privé',
-          category: 'Espaces verts',
-          dateLabel: '02 nov. 2026',
-          daysAgo: 42,
-          zone: 'Impasse des Lilas • Sud',
-          status: 'REJETE',
-          finalPriority: null
-        },
-        {
-          id: 'CT-2026-0339',
-          title: 'Grille d\'évacuation obstruée après orage',
-          category: 'Voirie',
-          dateLabel: '19 oct. 2026',
-          daysAgo: 56,
-          zone: 'Rue Voltaire • Ouest',
-          status: 'RESOLU',
-          finalPriority: 'Haute'
-        },
-        {
-          id: 'CT-2026-0325',
-          title: 'Horodateur hors service devant la médiathèque',
-          category: 'Mobilier urbain',
-          dateLabel: '04 oct. 2026',
-          daysAgo: 71,
-          zone: 'Parvis Jean-Moulin • Centre',
-          status: 'RESOLU',
-          finalPriority: 'Basse'
-        }
-      ];
+      var REPORTS = [];
 
       var STATUS_META = {
         EN_ATTENTE_VALIDATION: {
@@ -778,17 +612,9 @@
       var notifDropdown = document.getElementById('notif-dropdown');
       var notifLinks = notifDropdown.querySelectorAll('a[href]');
 
-      var prototypeNavNotice = document.getElementById('prototype-nav-notice');
-      var prototypeNavNoticeText = document.getElementById('prototype-nav-notice-text');
-      var prototypeNavNoticeClose = document.getElementById('prototype-nav-notice-close');
-
-      /* =====================================================================
-         3. MY REPORTS STATE & DOM REFERENCES
-      ===================================================================== */
       var currentUiState = 'default';
       var currentPage = 1;
-      var retryTimeoutId = null;
-
+      
       var summaryDefault = document.getElementById('summary-default');
       var summarySkeleton = document.getElementById('summary-skeleton');
       var resultsCountText = document.getElementById('results-count-text');
@@ -820,8 +646,7 @@
       var paginationNextBtn = document.getElementById('pagination-next-btn');
       var paginationPageNumbers = document.getElementById('pagination-page-numbers');
       var paginationMobileSummary = document.getElementById('pagination-mobile-summary');
-      var reportsRetryBtn = document.getElementById('reports-retry-btn');
-
+      
       /* =====================================================================
          4. SHELL LOGIC (Responsive Sidebar, Mobile Drawer Focus Trap, Menus)
       ===================================================================== */
@@ -967,19 +792,6 @@
         notifBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       }
 
-      function showPrototypeRouteNotice(destination, route, extraNote) {
-        if (!prototypeNavNotice || !prototypeNavNoticeText) return;
-        var msg = 'Navigation prototype : « ' + destination + ' » (' + route + ') — écran de destination non encore implémenté.';
-        if (extraNote) {
-          msg += ' ' + extraNote;
-        }
-        prototypeNavNoticeText.textContent = msg;
-        prototypeNavNotice.hidden = false;
-      }
-
-      /* =====================================================================
-         5. MY REPORTS FILTERING, RENDERING, PAGINATION & STATE PERSISTENCE
-      ===================================================================== */
       function saveListState() {
         try {
           window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -1015,7 +827,7 @@
         var category = categorySelect.value;
         var period = periodSelect.value;
 
-        return DEMO_REPORTS.filter(function (item) {
+        return REPORTS.filter(function (item) {
           if (query) {
             var matchesId = item.id.toLowerCase().indexOf(query) !== -1;
             var matchesTitle = item.title.toLowerCase().indexOf(query) !== -1;
@@ -1128,42 +940,33 @@
       }
 
       function createDetailLinkEl(reportId, fullWidthMobile) {
-        var link = document.createElement('a');
-        link.href = '#/citizen/reports/' + reportId;
-        link.setAttribute('data-route', '/citizen/reports/' + reportId);
-        link.setAttribute('data-prototype-destination', 'Détail du signalement #' + reportId);
-        link.className = (fullWidthMobile ? 'w-full sm:w-auto ' : '') +
-          'min-h-[40px] inline-flex items-center justify-center gap-xs px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant active:bg-light-primary-container text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change whitespace-nowrap';
+  var link = document.createElement('button');
+  link.type = 'button';
+  link.className = (fullWidthMobile ? 'w-full sm:w-auto ' : '') +
+    'min-h-[40px] inline-flex items-center justify-center gap-xs px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant active:bg-light-primary-container text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
+  var label = document.createElement('span');
+  label.setAttribute('data-design-text-token', 'label-md');
+  label.textContent = 'Voir le détail';
+  var icon = document.createElement('span');
+  icon.className = 'material-symbols-outlined text-base';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = 'chevron_right';
+  link.appendChild(label);
+  link.appendChild(icon);
+  link.addEventListener('click', function () {
+    saveListState();
+    window.civitrack.navigate('/citizen/reports/detail', { idSignalement: Number(reportId) });
+  });
+  return link;
+}
 
-        var label = document.createElement('span');
-        label.setAttribute('data-design-text-token', 'label-md');
-        label.textContent = 'Voir le détail';
-
-        var icon = document.createElement('span');
-        icon.className = 'material-symbols-outlined text-base';
-        icon.setAttribute('aria-hidden', 'true');
-        icon.textContent = 'chevron_right';
-
-        link.appendChild(label);
-        link.appendChild(icon);
-        link.addEventListener('click', function () {
-          saveListState();
-          showPrototypeRouteNotice(
-            'Détail du signalement #' + reportId,
-            '/citizen/reports/' + reportId,
-            'Vos critères de recherche et page courante sont conservés pour le retour.'
-          );
-        });
-        return link;
-      }
-
-      function renderPagination(totalItems, totalPages, startIndex, endIndex) {
+function renderPagination(totalItems, totalPages, startIndex, endIndex) {
         if (totalItems <= PAGE_SIZE) {
           paginationNav.hidden = true;
           return;
         }
         paginationNav.hidden = false;
-        paginationRangeText.textContent = (startIndex + 1) + '–' + endIndex + ' sur ' + totalItems + ' dossiers (exemple)';
+        paginationRangeText.textContent = (startIndex + 1) + '–' + endIndex + ' sur ' + totalItems + ' dossiers';
         paginationMobileSummary.textContent = 'Page ' + currentPage + ' / ' + totalPages;
 
         paginationPrevBtn.disabled = (currentPage <= 1);
@@ -1208,351 +1011,7 @@
         summaryDefault.hidden = (stateKey === 'loading');
         summarySkeleton.hidden = (stateKey !== 'loading');
 
-        uiStateButtons.forEach(function (btn) {
-          var isSelected = btn.getAttribute('data-ui-state') === stateKey;
-          btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-          btn.className = isSelected
-            ? 'min-h-[36px] px-md rounded-DEFAULT bg-primary-blue text-light-on-primary text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change'
-            : 'min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change';
-        });
-
-        renderReportsView();
-      }
-
-      function renderReportsView() {
-        renderActiveFilterChips();
-        saveListState();
-
-        Object.keys(panels).forEach(function (k) {
-          panels[k].hidden = true;
-        });
-
-        if (currentUiState === 'loading') {
-          panels.loading.hidden = false;
-          resultsCountText.textContent = 'Chargement des signalements en cours…';
-          return;
-        }
-        if (currentUiState === 'empty') {
-          panels.empty.hidden = false;
-          resultsCountText.textContent = '0 signalement (état vide)';
-          return;
-        }
-        if (currentUiState === 'error') {
-          panels.error.hidden = false;
-          resultsCountText.textContent = 'Erreur de chargement';
-          return;
-        }
-
-        var filtered = getFilteredReports();
-        var total = filtered.length;
-        resultsCountText.textContent = total + (total > 1 ? ' signalements affichés' : ' signalement affiché') + ' sur ' + DEMO_REPORTS.length + ' (jeu d\'exemple)';
-
-        if (total === 0) {
-          panels.noResults.hidden = false;
-          return;
-        }
-
-        panels.default.hidden = false;
-        var totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-        if (currentPage > totalPages) currentPage = totalPages;
-
-        var startIdx = (currentPage - 1) * PAGE_SIZE;
-        var endIdx = Math.min(startIdx + PAGE_SIZE, total);
-        var pageItems = filtered.slice(startIdx, endIdx);
-
-        reportsTableBody.innerHTML = '';
-        reportsCardsList.innerHTML = '';
-
-        pageItems.forEach(function (report) {
-          // Desktop Table Row
-          var tr = document.createElement('tr');
-          tr.className = 'hover:bg-light-surface-variant transition-colors duration-state-change';
-
-          var tdId = document.createElement('td');
-          tdId.className = 'pl-lg pr-sm py-lg whitespace-nowrap';
-          tdId.innerHTML = '<span data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums">#' + report.id + '</span>';
-
-          var tdTitle = document.createElement('td');
-          tdTitle.className = 'px-sm py-lg';
-          var titleSpan = document.createElement('span');
-          titleSpan.setAttribute('data-design-text-token', 'body-md');
-          titleSpan.className = 'text-body-md text-light-on-surface font-bold block';
-          titleSpan.textContent = report.title;
-          tdTitle.appendChild(titleSpan);
-
-          var tdCat = document.createElement('td');
-          tdCat.className = 'px-sm py-lg whitespace-nowrap';
-          var catSpan = document.createElement('span');
-          catSpan.setAttribute('data-design-text-token', 'body-md');
-          catSpan.className = 'text-body-md text-light-on-surface-variant';
-          catSpan.textContent = report.category;
-          tdCat.appendChild(catSpan);
-
-          var tdDate = document.createElement('td');
-          tdDate.className = 'px-sm py-lg whitespace-nowrap';
-          var dateSpan = document.createElement('span');
-          dateSpan.setAttribute('data-design-text-token', 'caption');
-          dateSpan.className = 'text-caption text-light-on-surface-variant tabular-nums';
-          dateSpan.textContent = report.dateLabel;
-          tdDate.appendChild(dateSpan);
-
-          var tdZone = document.createElement('td');
-          tdZone.className = 'px-sm py-lg';
-          var zoneSpan = document.createElement('span');
-          zoneSpan.setAttribute('data-design-text-token', 'caption');
-          zoneSpan.className = 'text-caption text-light-on-surface-variant';
-          zoneSpan.textContent = report.zone;
-          tdZone.appendChild(zoneSpan);
-
-          var tdStatus = document.createElement('td');
-          tdStatus.className = 'px-sm py-lg';
-          tdStatus.appendChild(createStatusBadgeEl(report.status));
-
-          var tdPriority = document.createElement('td');
-          tdPriority.className = 'px-sm py-lg whitespace-nowrap';
-          tdPriority.appendChild(createPriorityEl(report.finalPriority));
-
-          var tdAction = document.createElement('td');
-          tdAction.className = 'pl-sm pr-lg py-lg text-right';
-          tdAction.appendChild(createDetailLinkEl(report.id, false));
-
-          tr.appendChild(tdId);
-          tr.appendChild(tdTitle);
-          tr.appendChild(tdCat);
-          tr.appendChild(tdDate);
-          tr.appendChild(tdZone);
-          tr.appendChild(tdStatus);
-          tr.appendChild(tdPriority);
-          tr.appendChild(tdAction);
-          reportsTableBody.appendChild(tr);
-
-          // Mobile & Tablet Stacked Card
-          var card = document.createElement('article');
-          card.className = 'p-lg space-y-md';
-
-          var topRow = document.createElement('div');
-          topRow.className = 'flex flex-wrap items-center justify-between gap-sm';
-          var refSpan = document.createElement('span');
-          refSpan.setAttribute('data-design-text-token', 'label-md');
-          refSpan.className = 'font-stat text-label-md text-primary-navy tabular-nums';
-          refSpan.textContent = '#' + report.id;
-          topRow.appendChild(refSpan);
-          topRow.appendChild(createStatusBadgeEl(report.status));
-
-          var cardTitle = document.createElement('h4');
-          cardTitle.setAttribute('data-design-text-token', 'card-title');
-          cardTitle.className = 'text-card-title text-primary-navy';
-          cardTitle.textContent = report.title;
-
-          var metaGrid = document.createElement('dl');
-          metaGrid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-xs text-caption text-light-on-surface-variant';
-          metaGrid.innerHTML =
-            '<div><dt class="inline font-bold text-primary-navy">Catégorie : </dt><dd class="inline"></dd></div>' +
-            '<div><dt class="inline font-bold text-primary-navy">Créé le : </dt><dd class="inline tabular-nums"></dd></div>' +
-            '<div class="sm:col-span-2"><dt class="inline font-bold text-primary-navy">Zone : </dt><dd class="inline"></dd></div>';
-          var dds = metaGrid.querySelectorAll('dd');
-          dds[0].textContent = report.category;
-          dds[1].textContent = report.dateLabel;
-          dds[2].textContent = report.zone;
-
-          if (report.finalPriority) {
-            var prioRow = document.createElement('div');
-            prioRow.className = 'sm:col-span-2 flex items-center gap-xs';
-            var prioDt = document.createElement('dt');
-            prioDt.className = 'inline font-bold text-primary-navy';
-            prioDt.textContent = 'Priorité :';
-            var prioDd = document.createElement('dd');
-            prioDd.className = 'inline';
-            prioDd.appendChild(createPriorityEl(report.finalPriority));
-            prioRow.appendChild(prioDt);
-            prioRow.appendChild(prioDd);
-            metaGrid.appendChild(prioRow);
-          }
-
-          var cardFooter = document.createElement('div');
-          cardFooter.className = 'pt-xs flex justify-end';
-          cardFooter.appendChild(createDetailLinkEl(report.id, true));
-
-          card.appendChild(topRow);
-          card.appendChild(cardTitle);
-          card.appendChild(metaGrid);
-          card.appendChild(cardFooter);
-          reportsCardsList.appendChild(card);
-        });
-
-        renderPagination(total, totalPages, startIdx, endIdx);
-      }
-
-      function resetAllFilters() {
-        searchInput.value = '';
-        statusSelect.value = '';
-        categorySelect.value = '';
-        periodSelect.value = '';
-        currentPage = 1;
-        renderReportsView();
-      }
-
-      /* =====================================================================
-         6. EVENT LISTENERS
-      ===================================================================== */
-      if (prototypeNavNoticeClose) {
-        prototypeNavNoticeClose.addEventListener('click', function () {
-          prototypeNavNotice.hidden = true;
-        });
-      }
-
-      collapseBtn.addEventListener('click', function () {
-        var nextCollapsed = !isCollapsed;
-        if (getBreakpoint() === 'desktop') {
-          userDesktopCollapsedOverride = nextCollapsed;
-        }
-        setCollapsed(nextCollapsed);
-      });
-
-      mobileMenuBtn.addEventListener('click', openMobileDrawer);
-      mobileCloseBtn.addEventListener('click', function () { closeMobileDrawer(true); });
-      mobileScrim.addEventListener('click', function () { closeMobileDrawer(true); });
-
-      navLinks.forEach(function (link) {
-        link.addEventListener('click', function () {
-          closeMobileDrawer(true);
-          if (!link.hasAttribute('data-prototype-destination') && prototypeNavNotice) {
-            prototypeNavNotice.hidden = true;
-          }
-        });
-      });
-
-      document.querySelectorAll('[data-prototype-destination]').forEach(function (link) {
-        link.addEventListener('click', function () {
-          var destination = link.getAttribute('data-prototype-destination');
-          var route = link.getAttribute('data-route') || link.getAttribute('href');
-          showPrototypeRouteNotice(destination, route);
-        });
-      });
-
-      notifLinks.forEach(function (link) {
-        link.addEventListener('click', function () {
-          setNotifOpen(false);
-        });
-      });
-
-      profileBtn.addEventListener('click', function () {
-        var nextOpen = profileDropdown.hidden;
-        if (nextOpen) setNotifOpen(false);
-        setProfileOpen(nextOpen, false);
-      });
-
-      profileBtn.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-          if (profileDropdown.hidden) {
-            e.preventDefault();
-            setNotifOpen(false);
-            setProfileOpen(true, true);
-          }
-        }
-      });
-
-      profileMenuItems.forEach(function (item, idx) {
-        item.addEventListener('click', function () {
-          setProfileOpen(false, false);
-        });
-        item.addEventListener('keydown', function (e) {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            profileMenuItems[(idx + 1) % profileMenuItems.length].focus();
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            profileMenuItems[(idx - 1 + profileMenuItems.length) % profileMenuItems.length].focus();
-          } else if (e.key === 'Home') {
-            e.preventDefault();
-            profileMenuItems[0].focus();
-          } else if (e.key === 'End') {
-            e.preventDefault();
-            profileMenuItems[profileMenuItems.length - 1].focus();
-          }
-        });
-      });
-
-      notifBtn.addEventListener('click', function () {
-        var nextOpen = notifDropdown.hidden;
-        if (nextOpen) setProfileOpen(false, false);
-        setNotifOpen(nextOpen);
-      });
-
-      searchInput.addEventListener('input', function () {
-        currentPage = 1;
-        if (currentUiState !== 'default') setUiState('default');
-        else renderReportsView();
-      });
-
-      clearSearchBtn.addEventListener('click', function () {
-        searchInput.value = '';
-        currentPage = 1;
-        renderReportsView();
-        searchInput.focus();
-      });
-
-      [statusSelect, categorySelect, periodSelect].forEach(function (sel) {
-        sel.addEventListener('change', function () {
-          currentPage = 1;
-          if (currentUiState !== 'default') setUiState('default');
-          else renderReportsView();
-        });
-      });
-
-      resetFiltersBtn.addEventListener('click', function () {
-        resetAllFilters();
-        if (currentUiState !== 'default') setUiState('default');
-      });
-
-      noResultsResetBtn.addEventListener('click', resetAllFilters);
-
-      paginationPrevBtn.addEventListener('click', function () {
-        if (currentPage > 1) {
-          currentPage -= 1;
-          renderReportsView();
-        }
-      });
-
-      paginationNextBtn.addEventListener('click', function () {
-        var totalPages = Math.max(1, Math.ceil(getFilteredReports().length / PAGE_SIZE));
-        if (currentPage < totalPages) {
-          currentPage += 1;
-          renderReportsView();
-        }
-      });
-
-      uiStateButtons.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          if (retryTimeoutId !== null) {
-            window.clearTimeout(retryTimeoutId);
-            retryTimeoutId = null;
-            reportsRetryBtn.disabled = false;
-          }
-          setUiState(btn.getAttribute('data-ui-state'));
-        });
-      });
-
-      /* UI Simulation Only: Simulates a loading state before returning to the demonstration report list.
-         No real API request, service call, or backend data fetch is performed. */
-      reportsRetryBtn.addEventListener('click', function () {
-        if (retryTimeoutId !== null) {
-          window.clearTimeout(retryTimeoutId);
-        }
-        reportsRetryBtn.disabled = true;
-        setUiState('loading');
-
-        var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var simulatedDelayMs = prefersReducedMotion ? 300 : 900;
-
-        retryTimeoutId = window.setTimeout(function () {
-          retryTimeoutId = null;
-          reportsRetryBtn.disabled = false;
-          setUiState('default');
-        }, simulatedDelayMs);
-      });
-
-      document.addEventListener('click', function (e) {
+        document.addEventListener('click', function (e) {
         if (!profileDropdown.hidden && !profileWrap.contains(e.target)) {
           setProfileOpen(false, false);
         }
@@ -1610,7 +1069,7 @@
 
       restoreListState();
       syncResponsiveLayout(true);
-      setUiState('default');
+      setUiState('loading');
     })();
   </script>
 
