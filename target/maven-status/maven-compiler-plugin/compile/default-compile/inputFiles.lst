@@ -67,6 +67,9 @@ C:\Users\amygd\Documents\Test Project\java\test-OOP\src\main\java\tn\civitrack\p
 C:\Users\amygd\Documents\Test Project\java\test-OOP\src\main\java\tn\civitrack\presentation\citizen\CitizenDashboardController.java
 C:\Users\amygd\Documents\Test Project\java\test-OOP\src\main\java\tn\civitrack\presentation\citizen\CitizenReportDetailController.java
 C:\Users\amygd\Documents\Test Project\java\test-OOP\src\main\java\tn\civitrack\presentation\citizen\MyReportsController.java
+C:\Users\amygd\Documents\Test Project\java\test-OOP\src\main\java\tn\civitrack\presentation\hybrid\CiviTrackBridge.java
+C:\Users\amygd\Documents\Test Project\java\test-OOP\src\main\java\tn\civitrack\presentation\hybrid\StitchRouteMapper.java
+C:\Users\amygd\Documents\Test Project\java\test-OOP\src\main\java\tn\civitrack\presentation\hybrid\StitchWebViewHost.java
 C:\Users\amygd\Documents\Test Project\java\test-OOP\src\main\java\tn\civitrack\presentation\publicspace\AnonymousTrackController.java
 C:\Users\amygd\Documents\Test Project\java\test-OOP\src\main\java\tn\civitrack\presentation\publicspace\CreateReportWizardController.java
 C:\Users\amygd\Documents\Test Project\java\test-OOP\src\main\java\tn\civitrack\presentation\publicspace\LoginController.java

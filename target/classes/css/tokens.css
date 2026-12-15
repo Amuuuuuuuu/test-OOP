@@ -1,36 +1,65 @@
-/* CiviTrack Design System Tokens */
+/* CiviTrack Design System Tokens (aligned with Interface/Design-System/CIVITRACK_DESIGN_SYSTEM.md) */
 .root {
     -fx-font-family: "Lato", "Segoe UI", sans-serif;
     -fx-background-color: #F4F7FA;
 
     -ct-navy: #142D4E;
     -ct-blue: #2878C8;
+    -ct-blue-hover: #1E62A8;
+    -ct-blue-active: #164B82;
     -ct-teal: #20A69A;
+    -ct-teal-dark: #006A62;
+    -ct-teal-soft: #E6F7F5;
+    -ct-nav-hover: #1D3C66;
     -ct-bg: #F4F7FA;
-    -ct-white: #FFFFFF;
+    -ct-surface: #FFFFFF;
+    -ct-surface-variant: #F8FAFC;
+    -ct-primary-container: #EAF1FF;
     -ct-text-primary: #0F172A;
     -ct-text-secondary: #475569;
-    -ct-border: #E2E8F0;
-    -ct-danger: #DC2626;
-    -ct-warning: #D97706;
-    -ct-success: #059669;
+    -ct-outline: #64748B;
+    -ct-border-subtle: #E2E8F0;
+    -ct-border-default: #CBD5E1;
+    -ct-danger: #B91C1C;
+    -ct-danger-bg: #FEE2E2;
+    -ct-warning: #B45309;
+    -ct-warning-bg: #FEF3C7;
+    -ct-success: #15803D;
+    -ct-success-bg: #DCFCE7;
 }
 
 .heading-xl {
     -fx-font-family: "Red Hat Display", "Lato", sans-serif;
-    -fx-font-size: 22px;
+    -fx-font-size: 28px;
     -fx-font-weight: bold;
-    -fx-text-fill: #0F172A;
+    -fx-text-fill: #142D4E;
+}
+
+.heading-section {
+    -fx-font-family: "Red Hat Display", "Lato", sans-serif;
+    -fx-font-size: 20px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #142D4E;
 }
 
 .heading-md {
-    -fx-font-family: "Red Hat Display", "Lato", sans-serif;
+    -fx-font-family: "Lato", "Segoe UI", sans-serif;
     -fx-font-size: 16px;
     -fx-font-weight: bold;
-    -fx-text-fill: #0F172A;
+    -fx-text-fill: #142D4E;
 }
 
 .mono-metric {
     -fx-font-family: "Red Hat Mono", "Consolas", monospace;
     -fx-font-weight: bold;
+}
+
+.material-icon {
+    -fx-font-family: "Material Symbols Outlined";
+    -fx-font-size: 20px;
+}
+
+.material-icon-sm {
+    -fx-font-family: "Material Symbols Outlined";
+    -fx-font-size: 14px;
 }
