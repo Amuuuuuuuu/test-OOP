@@ -902,6 +902,11 @@
         if (descTitle && descTitle.parentElement) {
           var pDesc = descTitle.parentElement.querySelector('p');
           if (pDesc) pDesc.textContent = s.description || 'Aucune description fournie.';
+
+          var detailMetaValues = descTitle.parentElement.querySelectorAll('dl dd');
+          if (detailMetaValues.length > 0) detailMetaValues[0].textContent = fmtDate(s.dateCreation);
+          if (detailMetaValues.length > 1) detailMetaValues[1].textContent = typeLabel(s.typeProbleme);
+          if (detailMetaValues.length > 2) detailMetaValues[2].textContent = '#' + (s.reference || '—');
         }
 
         var timelineTitle = $('section-timeline-title');
