@@ -55,20 +55,63 @@ class IconManagerTest {
     void resolvesLegacyAliasesAndShellIcons() {
         assertEquals("lock", IconManager.resolveIconName("login"));
         assertEquals("engineering", IconManager.resolveIconName("build_circle"));
+        assertEquals("engineering", IconManager.resolveIconName("build"));
         assertEquals("engineering", IconManager.resolveIconName("construction"));
         assertEquals("settings", IconManager.resolveIconName("miscellaneous_services"));
         assertEquals("analytics", IconManager.resolveIconName("insights"));
         assertEquals("task_alt", IconManager.resolveIconName("thumb_up"));
+        assertEquals("delete_outline", IconManager.resolveIconName("delete_sweep"));
+        assertEquals("delete_outline", IconManager.resolveIconName("delete"));
+        assertEquals("location_city", IconManager.resolveIconName("chair"));
+        assertEquals("edit_road", IconManager.resolveIconName("texture"));
+        assertEquals("accessibility_new", IconManager.resolveIconName("directions_walk"));
+        assertEquals("add_business", IconManager.resolveIconName("storefront"));
+        assertEquals("place", IconManager.resolveIconName("local_parking"));
+        assertEquals("verified_user", IconManager.resolveIconName("verified"));
+        assertEquals("info", IconManager.resolveIconName("help_outline"));
+        assertEquals("event_busy", IconManager.resolveIconName("event_repeat"));
+        assertEquals("expand_more", IconManager.resolveIconName("arrow_downward"));
+        assertEquals("remove", IconManager.resolveIconName("horizontal_rule"));
+        assertEquals("rate_review", IconManager.resolveIconName("chat_bubble_outline"));
+        assertEquals("apartment", IconManager.resolveIconName("domain"));
+        assertEquals("block", IconManager.resolveIconName("person_off"));
+        assertEquals("refresh", IconManager.resolveIconName("update"));
+        assertEquals("visibility", IconManager.resolveIconName("visibility_off"));
 
-        assertTrue(IconManager.hasIcon("menu"));
-        assertTrue(IconManager.hasIcon("menu_open"));
-        assertTrue(IconManager.hasIcon("chevron_right"));
-        assertTrue(IconManager.hasIcon("notifications"));
-        assertTrue(IconManager.hasIcon("notifications_active"));
-        assertTrue(IconManager.hasIcon("error_outline"));
-        assertTrue(IconManager.hasIcon("refresh"));
-        assertTrue(IconManager.hasIcon("warning"));
-        assertTrue(IconManager.hasIcon("logout"));
+        for (String name : List.of(
+            "menu", "menu_open", "chevron_right", "notifications", "notifications_active",
+            "error_outline", "refresh", "warning", "logout",
+            "delete_sweep", "chair", "build", "delete", "texture", "directions_walk",
+            "storefront", "local_parking", "verified", "help_outline", "event_repeat",
+            "arrow_downward", "horizontal_rule", "chat_bubble_outline", "domain",
+            "person_off", "update", "visibility_off"
+        )) {
+            assertTrue(IconManager.hasIcon(name), "Expected icon/alias to resolve: " + name);
+        }
+    }
+
+    @Test
+    void allStaticWebMaterialSymbolsResolveToExistingSvgAssets() throws IOException {
+        Path webDir = Paths.get("src/main/resources/web");
+        assertTrue(Files.isDirectory(webDir));
+
+        var pattern = java.util.regex.Pattern.compile(
+            "class=\"[^\"]*material-symbols-outlined[^\"]*\"[^>]*>\\s*([a-z0-9_]+)\\s*<"
+        );
+
+        try (Stream<Path> files = Files.walk(webDir)) {
+            for (Path file : files.filter(p -> Files.isRegularFile(p) && (p.toString().endsWith(".html") || p.toString().endsWith(".js"))).toList()) {
+                String content = Files.readString(file);
+                var matcher = pattern.matcher(content);
+                while (matcher.find()) {
+                    String iconName = matcher.group(1);
+                    assertTrue(
+                        IconManager.hasIcon(iconName),
+                        "Unresolved Material Symbol '" + iconName + "' in " + file
+                    );
+                }
+            }
+        }
     }
 
     @Test
@@ -80,12 +123,18 @@ class IconManagerTest {
             "map",
             "dashboard",
             "construction",
+            "delete_sweep",
+            "chair",
+            "build",
             "non_existent_icon_xyz"
         ));
-        assertEquals(3, map.size());
+        assertEquals(6, map.size());
         assertTrue(map.containsKey("map"));
         assertTrue(map.containsKey("dashboard"));
         assertTrue(map.containsKey("construction"));
+        assertTrue(map.containsKey("delete_sweep"));
+        assertTrue(map.containsKey("chair"));
+        assertTrue(map.containsKey("build"));
         assertFalse(map.containsKey("non_existent_icon_xyz"));
     }
 }

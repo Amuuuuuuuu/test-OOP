@@ -35,13 +35,31 @@ public final class IconManager {
     private static final Pattern PATH_D_PATTERN =
         Pattern.compile("<path\\b[^>]*\\bd\\s*=\\s*\"([^\"]+)\"", Pattern.CASE_INSENSITIVE);
 
-    private static final Map<String, String> ALIASES = Map.of(
-        "login", "lock",
-        "build_circle", "engineering",
-        "miscellaneous_services", "settings",
-        "insights", "analytics",
-        "construction", "engineering",
-        "thumb_up", "task_alt"
+    private static final Map<String, String> ALIASES = Map.ofEntries(
+        Map.entry("login", "lock"),
+        Map.entry("build_circle", "engineering"),
+        Map.entry("build", "engineering"),
+        Map.entry("miscellaneous_services", "settings"),
+        Map.entry("insights", "analytics"),
+        Map.entry("construction", "engineering"),
+        Map.entry("thumb_up", "task_alt"),
+        Map.entry("delete_sweep", "delete_outline"),
+        Map.entry("delete", "delete_outline"),
+        Map.entry("chair", "location_city"),
+        Map.entry("texture", "edit_road"),
+        Map.entry("directions_walk", "accessibility_new"),
+        Map.entry("storefront", "add_business"),
+        Map.entry("local_parking", "place"),
+        Map.entry("verified", "verified_user"),
+        Map.entry("help_outline", "info"),
+        Map.entry("event_repeat", "event_busy"),
+        Map.entry("arrow_downward", "expand_more"),
+        Map.entry("horizontal_rule", "remove"),
+        Map.entry("chat_bubble_outline", "rate_review"),
+        Map.entry("domain", "apartment"),
+        Map.entry("person_off", "block"),
+        Map.entry("update", "refresh"),
+        Map.entry("visibility_off", "visibility")
     );
 
     private static final Map<String, String> PATH_CACHE = new ConcurrentHashMap<>();
