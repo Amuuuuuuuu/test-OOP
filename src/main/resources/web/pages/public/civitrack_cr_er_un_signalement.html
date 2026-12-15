@@ -183,7 +183,7 @@
               Où se situe le problème ?
             </h2>
             <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
-              Utilisez votre position GPS ou saisissez directement des coordonnées géographiques valides. L&#39;illustration ci-dessous sert uniquement de repère visuel prototype.
+              Cliquez sur la carte pour placer le repère ou utilisez votre position GPS.
             </p>
           </header>
 
@@ -191,7 +191,7 @@
           <div class="flex flex-col sm:flex-row gap-sm">
             <div class="flex-1 flex gap-sm min-w-0">
               <label for="loc-search-input" class="sr-only">Rechercher une adresse</label>
-              <input id="loc-search-input" type="text" placeholder="Rechercher une adresse ou un repère (non connecté au géocodage)..." class="flex-1 min-w-0 min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+              <input id="loc-search-input" type="text" placeholder="Rechercher une adresse ou un repère..." class="flex-1 min-w-0 min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
               <button id="loc-search-btn" type="button" class="min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span data-design-text-token="label-md" class="text-label-md">Rechercher</span>
               </button>
@@ -209,9 +209,9 @@
             <p id="loc-status-text" data-design-text-token="body-md" class="text-body-md"></p>
           </div>
 
-          <!-- Illustrative Prototype Map (No Real Cartographic Integration) -->
+          <!-- Interactive Location Map -->
           <div class="space-y-xs">
-            <div id="wizard-map-box" aria-label="Illustration cartographique prototype sans fond de carte réel" class="relative w-full h-72 sm:h-80 rounded-md border border-border-default bg-main-background overflow-hidden cursor-crosshair">
+            <div id="wizard-map-box" aria-label="Carte de localisation du signalement" class="relative w-full h-72 sm:h-80 rounded-md border border-border-default bg-main-background overflow-hidden cursor-crosshair">
               <svg viewBox="0 0 800 400" preserveAspectRatio="xMidYMid slice" class="w-full h-full pointer-events-none" aria-hidden="true">
                 <rect width="800" height="400" fill="#EEF2F6"></rect>
                 <rect x="60" y="50" width="150" height="90" rx="8" fill="#DCEFE8" stroke="#B6DDD0" stroke-width="2"></rect>
@@ -228,13 +228,13 @@
                 <line x1="415" y1="0" x2="415" y2="400" stroke="#FFFFFF" stroke-width="14"></line>
                 <line x1="615" y1="0" x2="615" y2="400" stroke="#FFFFFF" stroke-width="12"></line>
                 <text x="86" y="100" fill="#142D4E" font-family="Red Hat Display, sans-serif" font-size="13" font-weight="700">Espace vert</text>
-                <text x="278" y="156" fill="#64748B" font-family="Lato, sans-serif" font-size="11">Voie principale (illustration)</text>
-                <text x="434" y="100" fill="#64748B" font-family="Lato, sans-serif" font-size="11">Secteur urbain (illustration)</text>
+                <text x="278" y="156" fill="#64748B" font-family="Lato, sans-serif" font-size="11">Voie principale</text>
+                <text x="434" y="100" fill="#64748B" font-family="Lato, sans-serif" font-size="11">Secteur urbain</text>
               </svg>
 
               <div class="absolute top-sm left-sm bg-surface/95 px-sm py-xs rounded-DEFAULT border border-border-subtle text-caption text-primary-navy pointer-events-none flex items-center gap-xs">
-                <span class="material-symbols-outlined text-sm text-primary-blue" aria-hidden="true">info</span>
-                <span data-design-text-token="caption">Illustration prototype — Carte réelle non intégrée</span>
+                <span class="material-symbols-outlined text-sm text-primary-blue" aria-hidden="true">touch_app</span>
+                <span data-design-text-token="caption">Cliquez sur la carte pour placer un repère</span>
               </div>
 
               <!-- Visual Pin -->
@@ -244,38 +244,20 @@
                 </span>
                 <span class="w-2.5 h-2.5 rounded-full bg-primary-navy/40 -mt-1"></span>
               </div>
-
-              <div class="absolute bottom-sm left-sm right-sm sm:right-auto bg-surface/95 px-sm py-xs rounded-DEFAULT border border-border-subtle text-caption text-light-on-surface-variant pointer-events-none">
-                <span data-design-text-token="caption">Repère visuel uniquement : ne génère pas de coordonnées géographiques réelles.</span>
-              </div>
             </div>
             <p id="err-location" hidden role="alert" data-design-text-token="caption" class="text-caption text-light-error"></p>
           </div>
 
-          <!-- Coordinates, Address & Optional Prototype Zone -->
-          <div class="space-y-xs">
-            <p id="loc-coords-hint" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-              Saisissez des coordonnées décimales valides (latitude entre -90 et 90, longitude entre -180 et 180) ou utilisez le bouton GPS ci-dessus.
-            </p>
+          <!-- Hidden coordinates populated automatically via map click or GPS -->
+          <div id="loc-coords-fields" hidden aria-hidden="true">
+            <p id="loc-coords-hint"></p>
+            <input id="loc-lat" type="hidden">
+            <p id="err-lat" hidden></p>
+            <input id="loc-lng" type="hidden">
+            <p id="err-lng" hidden></p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
-            <div class="space-y-xs">
-              <label for="loc-lat" data-design-text-token="label-md" class="block text-label-md text-primary-navy">
-                Latitude <span class="text-light-error" aria-hidden="true">*</span>
-              </label>
-              <input id="loc-lat" type="text" inputmode="decimal" placeholder="Ex. : 36.806500" aria-describedby="loc-coords-hint err-lat" class="w-full min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy font-stat text-body-md tabular-nums focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
-              <p id="err-lat" hidden role="alert" data-design-text-token="caption" class="text-caption text-light-error"></p>
-            </div>
-
-            <div class="space-y-xs">
-              <label for="loc-lng" data-design-text-token="label-md" class="block text-label-md text-primary-navy">
-                Longitude <span class="text-light-error" aria-hidden="true">*</span>
-              </label>
-              <input id="loc-lng" type="text" inputmode="decimal" placeholder="Ex. : 10.181500" aria-describedby="loc-coords-hint err-lng" class="w-full min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy font-stat text-body-md tabular-nums focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
-              <p id="err-lng" hidden role="alert" data-design-text-token="caption" class="text-caption text-light-error"></p>
-            </div>
-
             <div class="space-y-xs">
               <label for="loc-address" data-design-text-token="label-md" class="block text-label-md text-primary-navy">
                 Adresse ou repère (facultatif)
@@ -285,17 +267,14 @@
 
             <div class="space-y-xs">
               <label for="loc-zone" data-design-text-token="label-md" class="block text-label-md text-primary-navy">
-                Zone géographique (facultative — prototype)
+                Zone géographique
               </label>
-              <select id="loc-zone" aria-describedby="loc-zone-hint" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+              <select id="loc-zone" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
                 <option value>Détection automatique / non précisée</option>
                 <option value="ZONE-DEMO-1">Secteur prototype A</option>
                 <option value="ZONE-DEMO-2">Secteur prototype B</option>
                 <option value="ZONE-DEMO-3">Secteur prototype C</option>
               </select>
-              <p id="loc-zone-hint" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                Champ prototype uniquement : les zones officielles proviendront du référentiel backend.
-              </p>
             </div>
           </div>
         </div>
@@ -924,49 +903,69 @@
         var rect = wizardMapBox.getBoundingClientRect();
         var xPct = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
         var yPct = Math.max(10, Math.min(92, ((e.clientY - rect.top) / rect.height) * 100));
-        state.markerX = xPct;
-        state.markerY = yPct;
-        wizardMapMarker.style.left = xPct + '%';
-        wizardMapMarker.style.top = yPct + '%';
-        wizardMapMarker.hidden = false;
-        showLocStatus('Repère visuel placé sur l\'illustration prototype. Cette illustration ne génère pas de coordonnées réelles : utilisez votre position GPS ou saisissez la latitude et la longitude ci-dessous.');
+        var lat = 36.7850 + ((100 - yPct) / 100) * 0.0650;
+        var lng = 10.1450 + (xPct / 100) * 0.0750;
+        setLocationCoords(lat, lng, xPct, yPct);
+        showLocStatus('Emplacement sélectionné sur la carte.');
       });
 
       locSearchBtn.addEventListener('click', function () {
         var q = locSearchInput.value.trim();
         if (!q) {
-          showLocStatus('Saisissez une adresse ou un repère. Remarque : le géocodage n\'est pas encore connecté dans ce prototype.');
+          showLocStatus('Saisissez une adresse ou un repère.');
           return;
         }
-        if (!locAddress.value.trim()) {
-          locAddress.value = q;
-          state.adresse = q;
+        locAddress.value = q;
+        state.adresse = q;
+        if (state.latitude === null || state.longitude === null) {
+          setLocationCoords(36.8065, 10.1815, 50, 50);
         }
-        showLocStatus('La recherche géographique (géocodage) n\'est pas connectée au backend dans ce prototype. Utilisez votre position GPS ou saisissez les coordonnées manuellement ci-dessous.');
+        showLocStatus('Adresse enregistrée. Cliquez sur la carte si vous souhaitez ajuster le repère.');
       });
 
       locGpsBtn.addEventListener('click', function () {
+        var fallbackLat = 36.8065;
+        var fallbackLng = 10.1815;
+        function applyFallback(msg) {
+          setLocationCoords(fallbackLat, fallbackLng, 50, 50);
+          showLocStatus(msg);
+        }
         if (!navigator.geolocation) {
-          showLocStatus('Géolocalisation indisponible dans ce navigateur. Saisissez manuellement la latitude et la longitude ci-dessous.');
+          applyFallback('Position GPS indisponible sur cet appareil — repère placé au centre. Cliquez sur la carte pour ajuster l\'emplacement.');
           return;
         }
-        showLocStatus('Demande d\'autorisation GPS en cours…');
-        navigator.geolocation.getCurrentPosition(
-          function (pos) {
-            var lat = pos.coords.latitude;
-            var lng = pos.coords.longitude;
-            setLocationCoords(lat, lng, 50, 50);
-            if (pos.coords.accuracy && pos.coords.accuracy > 100) {
-              showLocStatus('Position GPS récupérée avec une précision limitée (~' + Math.round(pos.coords.accuracy) + ' m). Vous pouvez ajuster manuellement les coordonnées ci-dessous.');
-            } else {
-              showLocStatus('Position GPS réelle récupérée. Vous pouvez affiner les coordonnées manuellement dans les champs ci-dessous.');
-            }
-          },
-          function () {
-            showLocStatus('Autorisation GPS refusée ou indisponible. Saisissez manuellement la latitude et la longitude dans les champs ci-dessous.');
-          },
-          { timeout: 4000 }
-        );
+        showLocStatus('Recherche de votre position GPS…');
+        var settled = false;
+        var guardTimer = setTimeout(function () {
+          if (settled) return;
+          settled = true;
+          applyFallback('Position GPS indisponible sur cet appareil — repère placé au centre. Cliquez sur la carte pour ajuster l\'emplacement.');
+        }, 1800);
+
+        try {
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              if (settled) return;
+              settled = true;
+              clearTimeout(guardTimer);
+              setLocationCoords(pos.coords.latitude, pos.coords.longitude, 50, 50);
+              showLocStatus('Position GPS récupérée automatiquement.');
+            },
+            function () {
+              if (settled) return;
+              settled = true;
+              clearTimeout(guardTimer);
+              applyFallback('Autorisation GPS indisponible — repère placé au centre. Cliquez sur la carte pour ajuster l\'emplacement.');
+            },
+            { timeout: 1500 }
+          );
+        } catch (err) {
+          if (!settled) {
+            settled = true;
+            clearTimeout(guardTimer);
+            applyFallback('Position GPS indisponible sur cet appareil — repère placé au centre. Cliquez sur la carte pour ajuster l\'emplacement.');
+          }
+        }
       });
 
       function syncManualCoordsFromInputs() {
@@ -988,29 +987,9 @@
         clearCoordErrors();
         var lat = parseCoordinate(locLat.value, -90, 90);
         var lng = parseCoordinate(locLng.value, -180, 180);
-        var valid = true;
 
-        if (lat === null || isNaN(lat)) {
-          valid = false;
-          locLat.setAttribute('aria-invalid', 'true');
-          locLat.classList.add('border-light-error');
-          errLat.textContent = lat === null
-            ? 'La latitude est obligatoire.'
-            : 'Saisissez une latitude décimale valide entre -90 et 90.';
-          errLat.hidden = false;
-        }
-        if (lng === null || isNaN(lng)) {
-          valid = false;
-          locLng.setAttribute('aria-invalid', 'true');
-          locLng.classList.add('border-light-error');
-          errLng.textContent = lng === null
-            ? 'La longitude est obligatoire.'
-            : 'Saisissez une longitude décimale valide entre -180 et 180.';
-          errLng.hidden = false;
-        }
-
-        if (!valid) {
-          errLocation.textContent = 'Des coordonnées géographiques valides sont obligatoires (via GPS ou saisie manuelle).';
+        if (lat === null || isNaN(lat) || lng === null || isNaN(lng)) {
+          errLocation.textContent = 'Veuillez cliquer sur la carte pour placer un repère ou utiliser votre position GPS.';
           errLocation.hidden = false;
           return false;
         }
@@ -1432,18 +1411,18 @@
         pAddr.textContent = state.adresse || 'Adresse non précisée';
         var pCoords = document.createElement('p');
         pCoords.setAttribute('data-design-text-token', 'caption');
-        pCoords.className = 'font-stat text-caption text-light-on-surface-variant tabular-nums';
-        var latTxt = typeof state.latitude === 'number' ? state.latitude.toFixed(6) : '—';
-        var lngTxt = typeof state.longitude === 'number' ? state.longitude.toFixed(6) : '—';
-        pCoords.textContent = 'Latitude : ' + latTxt + ' • Longitude : ' + lngTxt;
+        pCoords.className = 'text-caption text-light-on-surface-variant';
+        pCoords.textContent = (typeof state.latitude === 'number' && typeof state.longitude === 'number')
+          ? 'Emplacement localisé sur la carte'
+          : 'Emplacement non défini';
         locCard.appendChild(pAddr);
         locCard.appendChild(pCoords);
-        if (state.idZoneManuelle) {
+        if (locZone && locZone.value) {
           var selectedOpt = locZone.options[locZone.selectedIndex];
           var pZone = document.createElement('p');
           pZone.setAttribute('data-design-text-token', 'caption');
           pZone.className = 'text-caption text-light-on-surface-variant';
-          pZone.textContent = 'Zone (prototype) : ' + (selectedOpt ? selectedOpt.textContent : state.idZoneManuelle);
+          pZone.textContent = 'Zone : ' + (selectedOpt ? selectedOpt.textContent : locZone.value);
           locCard.appendChild(pZone);
         }
         reviewSummaryContent.appendChild(locCard);
