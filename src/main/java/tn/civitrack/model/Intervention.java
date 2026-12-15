@@ -36,9 +36,13 @@ public class Intervention {
     public void setDateProgrammation(LocalDateTime dateProgrammation) { this.dateProgrammation = dateProgrammation; }
 
     public LocalDateTime getDateDebut() { return dateDebut; }
+    public void setDateDebut(LocalDateTime dateDebut) { this.dateDebut = dateDebut; }
     public LocalDateTime getDateFin() { return dateFin; }
+    public void setDateFin(LocalDateTime dateFin) { this.dateFin = dateFin; }
     public LocalDateTime getDateAnnulation() { return dateAnnulation; }
+    public void setDateAnnulation(LocalDateTime dateAnnulation) { this.dateAnnulation = dateAnnulation; }
     public String getMotifAnnulation() { return motifAnnulation; }
+    public void setMotifAnnulation(String motifAnnulation) { this.motifAnnulation = motifAnnulation; }
 
     public int getDureeEstimee() { return dureeEstimee; }
     public void setDureeEstimee(int dureeEstimee) {
@@ -50,8 +54,13 @@ public class Intervention {
     public void setNomEquipe(String nomEquipe) { this.nomEquipe = nomEquipe; }
 
     public StatutIntervention getStatut() { return statut; }
+    public void setStatut(StatutIntervention statut) {
+        if (statut != null) this.statut = statut;
+    }
     public String getDescriptionTravaux() { return descriptionTravaux; }
+    public void setDescriptionTravaux(String descriptionTravaux) { this.descriptionTravaux = descriptionTravaux; }
     public String getObservation() { return observation; }
+    public void setObservation(String observation) { this.observation = observation; }
 
     public void demarrerIntervention() {
         if (statut != StatutIntervention.PLANIFIEE && statut != StatutIntervention.REPORTEE) {

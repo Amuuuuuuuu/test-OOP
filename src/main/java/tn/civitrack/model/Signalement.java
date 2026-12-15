@@ -66,6 +66,7 @@ public class Signalement implements Validable {
     public void setTitre(String titre) { this.titre = titre; }
 
     public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
     public void modifierDescription(String description) {
         if (description == null || description.isBlank()) {
             throw new IllegalArgumentException("La description est obligatoire");
@@ -90,12 +91,16 @@ public class Signalement implements Validable {
     public void setPrioriteSuggeree(Priorite prioriteSuggeree) { this.prioriteSuggeree = prioriteSuggeree; }
 
     public Priorite getPriorite() { return priorite; }
+    public void setPriorite(Priorite priorite) { this.priorite = priorite; }
     public void definirPrioriteFinale(Priorite priorite) {
         if (priorite == null) throw new IllegalArgumentException("Priorité finale requise");
         this.priorite = priorite;
     }
 
     public StatutSignalement getStatut() { return statut; }
+    public void setStatut(StatutSignalement statut) {
+        if (statut != null) this.statut = statut;
+    }
     public void changerStatut(StatutSignalement nouveauStatut) {
         if (nouveauStatut == null) throw new IllegalArgumentException("Statut requis");
         this.statut = nouveauStatut;

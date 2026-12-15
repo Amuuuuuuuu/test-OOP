@@ -33,10 +33,12 @@ public class Contestation {
     public void setStatutContestation(StatutContestation statutContestation) { this.statutContestation = statutContestation; }
 
     public String getDecisionAdmin() { return decisionAdmin; }
+    public void setDecisionAdmin(String decisionAdmin) { this.decisionAdmin = decisionAdmin; }
     public Long getIdAdministrateurDecision() { return idAdministrateurDecision; }
     public void setIdAdministrateurDecision(Long idAdministrateurDecision) { this.idAdministrateurDecision = idAdministrateurDecision; }
 
     public LocalDateTime getDateDecision() { return dateDecision; }
+    public void setDateDecision(LocalDateTime dateDecision) { this.dateDecision = dateDecision; }
 
     public boolean estEnAttente() {
         return statutContestation == StatutContestation.EN_ATTENTE;
