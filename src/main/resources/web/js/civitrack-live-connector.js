@@ -2309,24 +2309,56 @@
     function renderNotifPrefs(u) {
       var listEl = $('notif-prefs-list');
       if (!listEl) return;
-      var items = [
-        { id: 'pref-inapp', label: 'Notifications dans l\'application', desc: 'Alertes en temps réel dans votre centre de notifications.', checked: u.notificationsInApp !== false },
-        { id: 'pref-email', label: 'Notifications par e-mail', desc: 'Mises à jour de statut envoyées sur votre adresse e-mail.', checked: Boolean(u.notificationsEmail) },
-        { id: 'pref-sms', label: 'Notifications SMS', desc: 'Alertes critiques par SMS lorsque disponible.', checked: Boolean(u.notificationsSMS) }
-      ];
-      var html = items.map(function (it) {
-        return '<label class="flex items-start justify-between gap-md p-md cursor-pointer hover:bg-light-surface-variant/60">' +
-          '<div class="space-y-xs"><span class="block text-label-lg text-primary-navy">' + esc(it.label) + '</span><span class="block text-caption text-light-on-surface-variant">' + esc(it.desc) + '</span></div>' +
-          '<input id="' + it.id + '" type="checkbox" class="mt-1 w-5 h-5 accent-primary-blue"' + (it.checked ? ' checked' : '') + '>' +
-        '</label>';
-      }).join('');
-      if (u.role === 'CITOYEN') {
-        html += '<div class="p-md flex flex-wrap items-center justify-between gap-md bg-light-surface-variant/40">' +
-          '<div><span class="block text-label-lg text-primary-navy">Rayon de notification géographique</span><span class="block text-caption text-light-on-surface-variant">Distance autour de vos signalements (km).</span></div>' +
-          '<input id="pref-rayon" type="number" min="1" max="50" value="' + Number(u.rayonNotification || 2) + '" class="w-24 min-h-[40px] px-sm rounded-DEFAULT border border-border-default bg-surface font-stat text-body-md">' +
+      var isCitizen = (u && u.role === 'CITOYEN');
+      var inAppChecked = isCitizen ? (u.notificationsInApp !== false) : true;
+      var emailChecked = isCitizen ? Boolean(u.notificationsEmail) : false;
+      var smsChecked = isCitizen ? Boolean(u.notificationsSMS) : false;
+
+      function buildCheckCell(id, label, checked, disabled) {
+        return '<div class="sm:col-span-2 flex items-center justify-between sm:justify-center gap-sm">' +
+          '<label for="' + id + '" class="sm:hidden text-caption text-light-on-surface-variant cursor-pointer">' + esc(label) + '</label>' +
+          '<input id="' + id + '" type="checkbox" aria-label="' + esc(label) + '"' +
+            ' class="w-5 h-5 ' + (disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer') + '"' +
+            (checked ? ' checked' : '') +
+            (disabled ? ' disabled aria-disabled="true"' : '') + '>' +
         '</div>';
       }
+
+      var descText = isCitizen
+        ? 'Alertes en temps réel dans l\'application, mises à jour par e-mail et alertes critiques par SMS.'
+        : 'Les alertes dans l\'application sont actives par défaut pour votre espace. Les options par e-mail, SMS et rayon sont réservées aux comptes citoyens.';
+
+      var html = '<div class="p-lg bg-surface grid grid-cols-1 sm:grid-cols-12 gap-md items-center">' +
+        '<div class="sm:col-span-6 space-y-xs">' +
+          '<p class="text-label-lg text-primary-navy">Alertes et suivi des signalements</p>' +
+          '<p class="text-caption text-light-on-surface-variant">' + esc(descText) + '</p>' +
+        '</div>' +
+        buildCheckCell('pref-inapp', 'Dans l\'application', inAppChecked, !isCitizen) +
+        buildCheckCell('pref-email', 'Par e-mail', emailChecked, !isCitizen) +
+        buildCheckCell('pref-sms', 'Par SMS', smsChecked, !isCitizen) +
+      '</div>';
+
+      if (isCitizen) {
+        html += '<div class="p-lg flex flex-wrap items-center justify-between gap-md bg-light-surface-variant">' +
+          '<div class="space-y-xs">' +
+            '<label for="pref-rayon" class="block text-label-lg text-primary-navy">Rayon de notification géographique</label>' +
+            '<span class="block text-caption text-light-on-surface-variant">Distance autour de vos signalements (km).</span>' +
+          '</div>' +
+          '<div class="flex items-center gap-sm">' +
+            '<input id="pref-rayon" type="number" min="1" max="50" value="' + Number(u.rayonNotification || 2) + '" class="w-24 min-h-[40px] px-sm rounded-DEFAULT border border-border-default bg-surface font-stat text-body-md">' +
+            '<span class="text-caption text-light-on-surface-variant">km</span>' +
+          '</div>' +
+        '</div>';
+      }
+
       listEl.innerHTML = html;
+
+      [savePrefsBtn, resetPrefsBtn].forEach(function (btn) {
+        if (!btn) return;
+        btn.disabled = !isCitizen;
+        btn.classList.toggle('opacity-60', !isCitizen);
+        btn.classList.toggle('cursor-not-allowed', !isCitizen);
+      });
     }
 
     function populateProfile(u) {
@@ -2401,12 +2433,18 @@
 
     if (savePrefsBtn) {
       savePrefsBtn.addEventListener('click', function () {
-        var checks = document.querySelectorAll('#notif-prefs-list input[type="checkbox"]');
+        if (loadedUser && loadedUser.role !== 'CITOYEN') {
+          showToast('Les préférences de notification personnalisées sont réservées aux comptes citoyens.');
+          return;
+        }
+        var inAppEl = $('pref-inapp');
+        var emailEl = $('pref-email');
+        var smsEl = $('pref-sms');
         var rayonEl = $('pref-rayon');
         var payload = {
-          notificationsInApp: checks[0] ? checks[0].checked : true,
-          notificationsEmail: checks[1] ? checks[1].checked : false,
-          notificationsSMS: checks[2] ? checks[2].checked : false
+          notificationsInApp: inAppEl ? inAppEl.checked : true,
+          notificationsEmail: emailEl ? emailEl.checked : false,
+          notificationsSMS: smsEl ? smsEl.checked : false
         };
         if (rayonEl) payload.rayonNotification = Math.max(1, Math.min(50, Number(rayonEl.value) || 2));
         window.civitrack.call('auth.updateProfile', payload).then(function (u) {
