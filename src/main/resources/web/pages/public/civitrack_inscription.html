@@ -68,7 +68,7 @@
     ==================================================================== -->
     <main class="flex-1 flex flex-col justify-start max-w-2xl w-full mx-auto px-lg sm:px-2xl py-xl sm:py-3xl space-y-xl">
 
-      <!-- Prototype Toast -->
+      <!-- Feedback Toast -->
       <div id="toast-container" aria-live="polite" hidden>
         <div id="toast-banner" role="status" data-component-id="toast-info" data-component-type="toast" data-component-variant="info" class="flex items-center justify-between gap-md p-md sm:px-lg rounded-md bg-light-primary-container border border-primary-blue/30 text-primary-navy shadow-sm">
           <div class="flex items-center gap-sm min-w-0">
@@ -81,27 +81,7 @@
         </div>
       </div>
 
-      <!-- Prototype State Preview Controls (Visually & Semantically Separated) -->
-      <aside aria-label="Contrôles d&#39;aperçu prototype" class="max-w-md mx-auto w-full rounded-DEFAULT border border-border-subtle bg-surface/80 p-sm space-y-xs text-center">
-        <div class="flex flex-wrap items-center justify-center gap-xs">
-          <span data-design-text-token="label-md" class="text-label-md text-primary-navy mr-xs">Aperçu prototype :</span>
-          <button type="button" data-register-state="initial" aria-pressed="true" class="min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-            État initial
-          </button>
-          <button type="button" data-register-state="validation" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-            Erreurs de validation
-          </button>
-          <button type="button" data-register-state="api-unavailable" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-            API indisponible
-          </button>
-          <button type="button" data-register-state="success-demo" aria-pressed="false" class="min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-            Succès (démonstration)
-          </button>
-        </div>
-        <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-          Ces contrôles prévisualisent uniquement les états visuels de l&#39;interface et ne créent aucun compte.
-        </p>
-      </aside>
+
 
       <!-- =================================================================
            CENTERED REGISTRATION CARD
@@ -119,40 +99,13 @@
         </header>
 
         <!-- Prototype Disconnected API Disclosure (Shown on form submit) -->
-        <div id="register-api-gap-notice" hidden role="status" aria-live="polite" class="p-md rounded-md bg-light-primary-container border border-primary-blue/30 text-primary-navy flex items-start gap-sm">
-          <span class="material-symbols-outlined text-lg text-primary-blue shrink-0 mt-0.5" aria-hidden="true">info</span>
-          <p data-design-text-token="body-md" class="text-body-md">
-            Prototype UI uniquement : l&#39;API d&#39;inscription citoyen n&#39;est pas encore disponible dans cette version. Aucun compte n&#39;a été créé et aucune donnée n&#39;a été transmise.
-          </p>
-        </div>
+        
 
         <!-- State: API Unavailable -->
-        <div id="register-api-unavailable" hidden role="alert" class="p-md rounded-md bg-light-surface-variant border border-border-default text-light-on-surface space-y-sm">
-          <div class="flex items-start gap-sm">
-            <span class="material-symbols-outlined text-xl text-status-in-progress shrink-0 mt-0.5" aria-hidden="true">cloud_off</span>
-            <p data-design-text-token="body-md" class="text-body-md text-light-on-surface">
-              Le service d&#39;inscription est temporairement indisponible dans l&#39;environnement prototype. Aucun compte n&#39;a été enregistré.
-            </p>
-          </div>
-          <div class="flex justify-end">
-            <button id="register-retry-btn" type="button" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              Réinitialiser
-            </button>
-          </div>
-        </div>
+        
 
         <!-- State: Demonstration Success (Not Real Account Creation) -->
-        <div id="register-demo-success" hidden role="status" class="p-md rounded-md bg-light-success-container border border-status-resolved-border text-light-on-success-container space-y-xs">
-          <div class="flex items-center gap-xs">
-            <span class="material-symbols-outlined text-lg text-status-resolved" aria-hidden="true">science</span>
-            <p data-design-text-token="label-md" class="text-label-md text-primary-navy">
-              Aperçu de démonstration uniquement — aucun compte créé
-            </p>
-          </div>
-          <p data-design-text-token="caption" class="text-caption text-light-on-surface">
-            Cet état illustre la confirmation visuelle après inscription. Les modalités d&#39;activation ou de vérification du compte seront précisées lors de l&#39;intégration serveur.
-          </p>
-        </div>
+        
 
         <!-- Registration Form -->
         <form id="register-form" novalidate class="space-y-lg">
@@ -323,11 +276,6 @@
       var submitLabel = document.getElementById('register-submit-label');
       var loadingStatus = document.getElementById('register-loading-status');
 
-      var apiGapNotice = document.getElementById('register-api-gap-notice');
-      var apiUnavailableBox = document.getElementById('register-api-unavailable');
-      var retryBtn = document.getElementById('register-retry-btn');
-      var demoSuccessBox = document.getElementById('register-demo-success');
-
       var mobileNavBtn = document.getElementById('mobile-nav-btn');
       var mobileNavBackdrop = document.getElementById('mobile-nav-backdrop');
       var mobileNavPanel = document.getElementById('mobile-nav-panel');
@@ -363,44 +311,6 @@
         setFieldError(registerPhone, errPhone, '');
         setFieldError(registerTerms, errTerms, '');
       }
-
-      function hideAlertBanners() {
-        apiGapNotice.hidden = true;
-        apiUnavailableBox.hidden = true;
-        demoSuccessBox.hidden = true;
-      }
-
-      function updateDemoButtons(activeKey) {
-        document.querySelectorAll('[data-register-state]').forEach(function (btn) {
-          var sel = btn.getAttribute('data-register-state') === activeKey;
-          btn.setAttribute('aria-pressed', sel ? 'true' : 'false');
-          btn.className = sel
-            ? 'min-h-[36px] px-sm rounded-DEFAULT bg-primary-navy text-light-on-secondary text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
-            : 'min-h-[36px] px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-caption focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
-        });
-      }
-
-      function applyDemoState(key) {
-        hideAlertBanners();
-        clearAllFieldErrors();
-        updateDemoButtons(key);
-        if (key === 'validation') {
-          setFieldError(registerFullname, errFullname, 'Veuillez saisir votre nom complet.');
-          setFieldError(registerEmail, errEmail, 'Veuillez saisir une adresse e-mail valide.');
-          setFieldError(registerPassword, errPassword, 'Veuillez saisir un mot de passe.');
-          setFieldError(registerTerms, errTerms, 'Vous devez accepter les conditions générales et la politique de confidentialité.');
-        } else if (key === 'api-unavailable') {
-          apiUnavailableBox.hidden = false;
-        } else if (key === 'success-demo') {
-          demoSuccessBox.hidden = false;
-        }
-      }
-
-      document.querySelectorAll('[data-register-state]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          applyDemoState(btn.getAttribute('data-register-state'));
-        });
-      });
 
       togglePwdBtn.addEventListener('click', function () {
         var isHidden = registerPassword.type === 'password';
@@ -498,29 +408,6 @@
         loadingStatus.textContent = loading ? 'Création en cours…' : '';
       }
 
-      registerForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        if (isSubmitting) return;
-
-        hideAlertBanners();
-
-        if (!validateForm()) return;
-
-        setLoadingState(true);
-        setTimeout(function () {
-          setLoadingState(false);
-          updateDemoButtons('initial');
-          apiGapNotice.hidden = false;
-        }, 450);
-      });
-
-      retryBtn.addEventListener('click', function () {
-        hideAlertBanners();
-        clearAllFieldErrors();
-        updateDemoButtons('initial');
-        registerFullname.focus();
-      });
-
       // Mobile Navigation Drawer (focus-trapped)
       function getDrawerFocusables() {
         return Array.prototype.slice.call(
@@ -551,12 +438,9 @@
         if (e.target === mobileNavBackdrop) closeMobileNav(true);
       });
 
-      document.querySelectorAll('[data-prototype-destination]').forEach(function (el) {
+      document.querySelectorAll('[data-route]').forEach(function (el) {
         el.addEventListener('click', function () {
-          var dest = el.getAttribute('data-prototype-destination');
-          var route = el.getAttribute('data-route') || '';
           if (!mobileNavBackdrop.hidden) closeMobileNav(true);
-          showToast('Navigation prototype : « ' + dest + ' » (' + route + ').');
         });
       });
 
