@@ -1736,114 +1736,375 @@
   };
 
   /* --- CITIZEN: MY REPORTS --- */
-  HANDLERS.civitrack_mes_signalements = function () {
-    var searchEl = cloneClean($('search-reports-input'));
-    var stEl = cloneClean($('filter-status-select'));
-    var catEl = cloneClean($('filter-category-select'));
-    var perEl = cloneClean($('filter-period-select'));
-    var resetEl = cloneClean($('reset-filters-btn'));
-    var tbody = $('reports-table-body');
-    var cardsEl = $('reports-cards-list');
-    var defPanel = $('panel-state-default');
-    var emptyPanel = $('panel-state-empty');
-    var noResPanel = $('panel-state-no-results');
-    var loadPanel = $('panel-state-loading');
-    var errPanel = $('panel-state-error');
-    var countEl = $('results-count-text');
+  HANDLERS.civitrack_mes_signalements = function (ctx) {
+    var displayName = (ctx && ctx.displayName) ? String(ctx.displayName).trim() : '';
+    if (displayName) {
+      document.querySelectorAll('[data-citizen-profile-name]').forEach(function (el) {
+        el.textContent = displayName;
+      });
+      var avatar = $('profile-avatar-initials');
+      if (avatar) {
+        avatar.textContent = displayName.split(/\s+/).filter(Boolean).slice(0, 2)
+          .map(function (part) { return part.charAt(0).toUpperCase(); }).join('');
+      }
+    }
 
+    function loadNotificationPreview() {
+      var preview = $('notif-preview-items');
+      var badge = $('notif-unread-badge');
+      var bell = $('notif-bell-btn');
+      var dropdown = $('notif-dropdown');
+      var heading = dropdown ? dropdown.querySelector('h2') : null;
+      if (!preview) return;
+
+      window.civitrack.call('notifications.list', {})
+        .then(function (data) {
+          var notifications = Array.isArray(data) ? data.slice() : [];
+          var unreadCount = notifications.filter(function (item) { return !item.dateLecture; }).length;
+          if (badge) {
+            badge.textContent = String(unreadCount);
+            badge.hidden = unreadCount === 0;
+          }
+          if (bell) {
+            bell.setAttribute('aria-label', unreadCount > 0
+              ? 'Notifications, ' + unreadCount + ' non lues'
+              : 'Notifications');
+          }
+          if (heading) {
+            heading.textContent = unreadCount > 0
+              ? 'Notifications (' + unreadCount + ' non lues)'
+              : 'Notifications';
+          }
+          notifications.sort(function (a, b) {
+            var da = parseDate(a.dateCreation);
+            var db = parseDate(b.dateCreation);
+            return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+          });
+
+          var latest = notifications.slice(0, 3);
+          if (!latest.length) {
+            preview.innerHTML = '<p class="py-md text-caption text-light-on-surface-variant">Vous n\'avez aucune notification.</p>';
+            return;
+          }
+          preview.innerHTML = latest.map(function (item) {
+            var unread = !item.dateLecture;
+            var inner =
+              '<div class="flex items-start gap-sm">' +
+                '<span class="w-2.5 h-2.5 rounded-full ' + (unread ? 'bg-primary-blue' : 'bg-border-default') + ' mt-1.5 shrink-0" aria-hidden="true"></span>' +
+                '<div class="space-y-xs min-w-0">' +
+                  '<p class="text-label-lg ' + (unread ? 'text-primary-navy' : 'text-light-on-surface-variant') + '">' + esc(item.titre || 'Notification') + '</p>' +
+                  '<p class="text-caption text-light-on-surface-variant">' + esc(item.contenu || '') + '</p>' +
+                  '<p class="text-caption text-light-outline">' + esc(fmtDateTime(item.dateCreation)) + '</p>' +
+                '</div>' +
+              '</div>';
+            return item.idSignalement
+              ? '<button type="button" data-notif-preview-open="' + Number(item.idSignalement) + '" class="block w-full text-left p-md hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">' + inner + '</button>'
+              : '<div class="p-md">' + inner + '</div>';
+          }).join('');
+          preview.querySelectorAll('[data-notif-preview-open]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              navToDetail(Number(this.getAttribute('data-notif-preview-open')), ctx);
+            });
+          });
+        })
+        .catch(function () {
+          if (badge) badge.hidden = true;
+          if (bell) bell.setAttribute('aria-label', 'Notifications');
+          if (heading) heading.textContent = 'Notifications';
+          preview.innerHTML = '<p class="py-md text-caption text-light-on-surface-variant">Notifications indisponibles pour le moment.</p>';
+        });
+    }
+
+    loadNotificationPreview();
+
+    var searchEl = cloneClean($('search-reports-input'));
+    var clearSearchEl = cloneClean($('clear-search-btn'));
+    var statusEl = cloneClean($('filter-status-select'));
+    var categoryEl = cloneClean($('filter-category-select'));
+    var periodEl = cloneClean($('filter-period-select'));
+    var resetEl = cloneClean($('reset-filters-btn'));
+    var noResultsResetEl = cloneClean($('no-results-reset-btn'));
+    var retryEl = cloneClean($('reports-retry-btn'));
+    var prevEl = cloneClean($('pagination-prev-btn'));
+    var nextEl = cloneClean($('pagination-next-btn'));
+
+    var tableBody = $('reports-table-body');
+    var cardsEl = $('reports-cards-list');
+    var defaultPanel = $('panel-state-default');
+    var noResultsPanel = $('panel-state-no-results');
+    var emptyPanel = $('panel-state-empty');
+    var loadingPanel = $('panel-state-loading');
+    var errorPanel = $('panel-state-error');
+    var pagination = $('reports-pagination');
+    var pageNumbers = $('pagination-page-numbers');
+    var rangeText = $('pagination-range-text');
+    var mobileSummary = $('pagination-mobile-summary');
+    var countText = $('results-count-text');
+    var chipsBar = $('active-filters-bar');
+    var chipsEl = $('active-filters-chips');
+    var summaryDefault = $('summary-default');
+    var summarySkeleton = $('summary-skeleton');
+    var pageSize = 5;
+    var currentPage = 1;
     var reports = [];
 
-    if (catEl) {
-      catEl.innerHTML = '<option value="">Toutes les catégories</option>' + Object.keys(TYPE_LABELS).map(function (k) {
-        return '<option value="' + k + '">' + esc(TYPE_LABELS[k]) + '</option>';
-      }).join('');
+    if (categoryEl) {
+      categoryEl.innerHTML = '<option value="">Toutes les catégories</option>' +
+        Object.keys(TYPE_LABELS).map(function (key) {
+          return '<option value="' + esc(key) + '">' + esc(TYPE_LABELS[key]) + '</option>';
+        }).join('');
     }
-    if (stEl) {
-      stEl.innerHTML = '<option value="">Tous les statuts</option>' + Object.keys(STATUS_MAP).map(function (k) {
-        return '<option value="' + k + '">' + esc(STATUS_MAP[k].shortLabel) + '</option>';
+    if (statusEl) {
+      statusEl.innerHTML = '<option value="">Tous les statuts</option>' +
+        Object.keys(STATUS_MAP).map(function (key) {
+          return '<option value="' + esc(key) + '">' + esc(STATUS_MAP[key].shortLabel) + '</option>';
+        }).join('');
+    }
+
+    function setSummaryVisible(loaded) {
+      if (summarySkeleton) summarySkeleton.hidden = loaded;
+      if (summaryDefault) summaryDefault.hidden = !loaded;
+    }
+
+    function updateSummary() {
+      var pending = reports.filter(function (r) { return r.statut === 'EN_ATTENTE_VALIDATION'; }).length;
+      var active = reports.filter(function (r) {
+        return r.statut === 'VALIDE' || r.statut === 'AFFECTE_AU_SERVICE_COMPETENT' ||
+          r.statut === 'INTERVENTION_PROGRAMMEE' || r.statut === 'EN_COURS_INTERVENTION';
+      }).length;
+      var resolved = reports.filter(function (r) { return r.statut === 'RESOLU'; }).length;
+      if ($('summary-val-total')) $('summary-val-total').textContent = String(reports.length);
+      if ($('summary-val-pending')) $('summary-val-pending').textContent = String(pending);
+      if ($('summary-val-progress')) $('summary-val-progress').textContent = String(active);
+      if ($('summary-val-resolved')) $('summary-val-resolved').textContent = String(resolved);
+    }
+
+    function inSelectedPeriod(dateValue, period) {
+      var days = period === '7d' ? 7 : period === '30d' ? 30 : period === '90d' ? 90 : 0;
+      if (!days) return true;
+      var date = parseDate(dateValue);
+      if (!date) return false;
+      return (Date.now() - date.getTime()) <= days * 86400000;
+    }
+
+    function filteredReports() {
+      var query = ((searchEl && searchEl.value) || '').trim().toLowerCase();
+      var status = statusEl ? statusEl.value : '';
+      var category = categoryEl ? categoryEl.value : '';
+      var period = periodEl ? periodEl.value : '';
+      return reports.filter(function (r) {
+        var searchText = [r.reference, r.titre, r.adresse, r.zoneNom].filter(Boolean).join(' ').toLowerCase();
+        if (query && searchText.indexOf(query) < 0) return false;
+        if (status && r.statut !== status) return false;
+        if (category && r.typeProbleme !== category) return false;
+        if (!inSelectedPeriod(r.dateCreation, period)) return false;
+        return true;
+      });
+    }
+
+    function renderFilterChips() {
+      if (!chipsBar || !chipsEl) return;
+      var chips = [];
+      var query = ((searchEl && searchEl.value) || '').trim();
+      if (query) chips.push('Recherche : « ' + query + ' »');
+      if (statusEl && statusEl.value) chips.push('Statut : ' + (statusMeta(statusEl.value).label || statusEl.value));
+      if (categoryEl && categoryEl.value) chips.push('Catégorie : ' + typeLabel(categoryEl.value));
+      if (periodEl && periodEl.value) {
+        var labels = { '7d': '7 derniers jours', '30d': '30 derniers jours', '90d': '3 derniers mois' };
+        chips.push('Période : ' + labels[periodEl.value]);
+      }
+      chipsBar.hidden = chips.length === 0;
+      chipsEl.innerHTML = chips.map(function (label) {
+        return '<span class="inline-flex items-center px-sm py-xs rounded-full bg-light-surface-variant border border-border-subtle text-caption text-light-on-surface-variant">' + esc(label) + '</span>';
       }).join('');
+      if (clearSearchEl) clearSearchEl.hidden = !query;
+    }
+
+    function renderPagination(total, startIndex, endIndex) {
+      var totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (pagination) pagination.hidden = total <= pageSize;
+      if (rangeText) rangeText.textContent = total
+        ? (startIndex + 1) + '–' + endIndex + ' sur ' + total + ' dossiers'
+        : '0 dossier';
+      if (mobileSummary) mobileSummary.textContent = 'Page ' + currentPage + ' / ' + totalPages;
+      if (prevEl) {
+        prevEl.disabled = currentPage <= 1;
+        prevEl.setAttribute('aria-disabled', currentPage <= 1 ? 'true' : 'false');
+      }
+      if (nextEl) {
+        nextEl.disabled = currentPage >= totalPages;
+        nextEl.setAttribute('aria-disabled', currentPage >= totalPages ? 'true' : 'false');
+      }
+      if (pageNumbers) {
+        pageNumbers.innerHTML = '';
+        if (totalPages > 1) {
+          for (var page = 1; page <= totalPages; page++) {
+            (function (pageNumber) {
+              var button = document.createElement('button');
+              button.type = 'button';
+              button.textContent = String(pageNumber);
+              button.setAttribute('aria-label', pageNumber === currentPage
+                ? 'Page ' + pageNumber + ', page actuelle'
+                : 'Aller à la page ' + pageNumber);
+              if (pageNumber === currentPage) button.setAttribute('aria-current', 'page');
+              button.className = pageNumber === currentPage
+                ? 'inline-flex items-center justify-center min-w-[36px] h-9 px-sm rounded-DEFAULT bg-primary-blue text-light-on-primary font-stat focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring'
+                : 'inline-flex items-center justify-center min-w-[36px] h-9 px-sm rounded-DEFAULT border border-border-default bg-surface text-primary-navy font-stat hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring';
+              button.addEventListener('click', function () {
+                currentPage = pageNumber;
+                render();
+              });
+              pageNumbers.appendChild(button);
+            })(page);
+          }
+        }
+      }
     }
 
     function render() {
-      var q = ((searchEl && searchEl.value) || '').trim().toLowerCase();
-      var st = stEl ? stEl.value : '';
-      var cat = catEl ? catEl.value : '';
-      var per = perEl ? perEl.value : '';
+      var list = filteredReports();
+      updateSummary();
+      renderFilterChips();
+      if (countText) {
+        countText.textContent = list.length + (list.length > 1 ? ' signalements affichés' : ' signalement affiché') +
+          ' sur ' + reports.length;
+      }
 
-      if ($('summary-val-total')) $('summary-val-total').textContent = String(reports.length);
-      if ($('summary-val-pending')) $('summary-val-pending').textContent = String(reports.filter(function (r) { return r.statut === 'EN_ATTENTE_VALIDATION'; }).length);
-      if ($('summary-val-progress')) $('summary-val-progress').textContent = String(reports.filter(function (r) {
-        return r.statut === 'VALIDE' || r.statut === 'AFFECTE_AU_SERVICE_COMPETENT' || r.statut === 'INTERVENTION_PROGRAMMEE' || r.statut === 'EN_COURS_INTERVENTION';
-      }).length);
-      if ($('summary-val-resolved')) $('summary-val-resolved').textContent = String(reports.filter(function (r) { return r.statut === 'RESOLU'; }).length);
-
-      var list = reports.filter(function (r) {
-        if (q && ((r.reference || '') + ' ' + (r.titre || '') + ' ' + (r.adresse || '')).toLowerCase().indexOf(q) < 0) return false;
-        if (st && r.statut !== st) return false;
-        if (cat && r.typeProbleme !== cat) return false;
-        if (per && !matchesDateFilter(r.dateCreation, per)) return false;
-        return true;
-      });
-
-      if (countEl) countEl.textContent = list.length + ' signalement(s)';
       if (emptyPanel) emptyPanel.hidden = reports.length > 0;
-      if (noResPanel) noResPanel.hidden = !(reports.length > 0 && list.length === 0);
-      if (defPanel) defPanel.hidden = list.length === 0;
+      if (noResultsPanel) noResultsPanel.hidden = !(reports.length > 0 && list.length === 0);
+      if (defaultPanel) defaultPanel.hidden = list.length === 0;
+      if (errorPanel) errorPanel.hidden = true;
+      if (loadingPanel) loadingPanel.hidden = true;
 
-      if (tbody) {
-        tbody.innerHTML = list.map(function (r) {
+      if (list.length === 0) {
+        if (tableBody) tableBody.innerHTML = '';
+        if (cardsEl) cardsEl.innerHTML = '';
+        if (pagination) pagination.hidden = true;
+        renderPagination(0, 0, 0);
+        return;
+      }
+
+      var totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+      var startIndex = (currentPage - 1) * pageSize;
+      var endIndex = Math.min(startIndex + pageSize, list.length);
+      var pageItems = list.slice(startIndex, endIndex);
+
+      if (tableBody) {
+        tableBody.innerHTML = pageItems.map(function (r) {
+          var priority = r.priorite || r.prioriteSuggeree || '';
           return '<tr class="hover:bg-light-surface-variant/60">' +
-            '<td class="px-lg py-md font-stat text-label-md text-primary-navy whitespace-nowrap">' + esc(r.reference) + '</td>' +
-            '<td class="px-lg py-md text-body-md text-light-on-surface">' + esc(r.titre) + '</td>' +
-            '<td class="px-lg py-md text-body-md text-light-on-surface-variant">' + esc(typeLabel(r.typeProbleme)) + '</td>' +
-            '<td class="px-lg py-md text-caption text-light-on-surface-variant whitespace-nowrap">' + esc(fmtDate(r.dateCreation)) + '</td>' +
-            '<td class="px-lg py-md whitespace-nowrap">' + renderBadge(statusMeta(r.statut), true) + '</td>' +
-            '<td class="px-lg py-md text-right whitespace-nowrap"><button type="button" data-cit-rep="' + r.id + '" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy text-label-md">Ouvrir</button></td>' +
+            '<td class="pl-lg pr-sm py-lg whitespace-nowrap"><span class="font-stat text-label-md text-primary-navy">#' + esc(r.reference) + '</span></td>' +
+            '<td class="px-sm py-lg"><span class="text-body-md text-light-on-surface font-bold block">' + esc(r.titre) + '</span></td>' +
+            '<td class="px-sm py-lg whitespace-nowrap"><span class="text-body-md text-light-on-surface-variant">' + esc(typeLabel(r.typeProbleme)) + '</span></td>' +
+            '<td class="px-sm py-lg whitespace-nowrap"><span class="text-caption text-light-on-surface-variant tabular-nums">' + esc(fmtDate(r.dateCreation)) + '</span></td>' +
+            '<td class="px-sm py-lg"><span class="text-caption text-light-on-surface-variant">' + esc(r.zoneNom || r.adresse || '—') + '</span></td>' +
+            '<td class="px-sm py-lg whitespace-nowrap">' + renderBadge(statusMeta(r.statut), true) + '</td>' +
+            '<td class="px-sm py-lg whitespace-nowrap"><span class="text-caption text-light-on-surface-variant">' + esc(priority ? prioLabel(priority) : '—') + '</span></td>' +
+            '<td class="pl-sm pr-lg py-lg text-right whitespace-nowrap"><button type="button" data-cit-rep="' + Number(r.id) + '" class="min-h-[36px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy text-label-md">Ouvrir</button></td>' +
           '</tr>';
         }).join('');
       }
+
       if (cardsEl) {
-        cardsEl.innerHTML = list.map(function (r) {
-          return '<div class="p-lg space-y-sm">' +
-            '<div class="flex items-center justify-between gap-sm"><span class="font-stat text-label-md text-primary-navy">' + esc(r.reference) + '</span>' + renderBadge(statusMeta(r.statut), true) + '</div>' +
-            '<p class="text-card-title text-primary-navy">' + esc(r.titre) + '</p>' +
-            '<button type="button" data-cit-rep="' + r.id + '" class="min-h-[40px] px-md rounded-DEFAULT bg-primary-blue text-light-on-primary text-label-md">Voir le détail</button>' +
-          '</div>';
+        cardsEl.innerHTML = pageItems.map(function (r) {
+          var priority = r.priorite || r.prioriteSuggeree || '';
+          return '<article class="p-lg space-y-md">' +
+            '<div class="flex items-center justify-between gap-sm"><span class="font-stat text-label-md text-primary-navy">#' + esc(r.reference) + '</span>' + renderBadge(statusMeta(r.statut), true) + '</div>' +
+            '<h4 class="text-card-title text-primary-navy">' + esc(r.titre) + '</h4>' +
+            '<dl class="grid grid-cols-1 sm:grid-cols-2 gap-xs text-caption text-light-on-surface-variant">' +
+              '<div><dt class="inline font-bold text-primary-navy">Catégorie : </dt><dd class="inline">' + esc(typeLabel(r.typeProbleme)) + '</dd></div>' +
+              '<div><dt class="inline font-bold text-primary-navy">Date : </dt><dd class="inline">' + esc(fmtDate(r.dateCreation)) + '</dd></div>' +
+              '<div class="sm:col-span-2"><dt class="inline font-bold text-primary-navy">Zone : </dt><dd class="inline">' + esc(r.zoneNom || r.adresse || '—') + '</dd></div>' +
+              '<div><dt class="inline font-bold text-primary-navy">Priorité : </dt><dd class="inline">' + esc(priority ? prioLabel(priority) : '—') + '</dd></div>' +
+            '</dl>' +
+            '<div class="flex justify-end"><button type="button" data-cit-rep="' + Number(r.id) + '" class="min-h-[40px] px-md rounded-DEFAULT bg-primary-blue text-light-on-primary text-label-md">Voir le détail</button></div>' +
+          '</article>';
         }).join('');
       }
-      document.querySelectorAll('[data-cit-rep]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          window.civitrack.navigate('/citizen/reports/detail', { idSignalement: Number(this.getAttribute('data-cit-rep')) });
+
+      if (tableBody) {
+        tableBody.querySelectorAll('[data-cit-rep]').forEach(function (button) {
+          button.addEventListener('click', function () {
+            navToDetail(Number(this.getAttribute('data-cit-rep')), ctx);
+          });
         });
-      });
+      }
+      if (cardsEl) {
+        cardsEl.querySelectorAll('[data-cit-rep]').forEach(function (button) {
+          button.addEventListener('click', function () {
+            navToDetail(Number(this.getAttribute('data-cit-rep')), ctx);
+          });
+        });
+      }
+      renderPagination(list.length, startIndex, endIndex);
+    }
+
+    function resetFilters() {
+      currentPage = 1;
+      if (searchEl) searchEl.value = '';
+      if (statusEl) statusEl.value = '';
+      if (categoryEl) categoryEl.value = '';
+      if (periodEl) periodEl.value = '';
+      render();
     }
 
     function load() {
-      if (loadPanel) loadPanel.hidden = false;
+      if (loadingPanel) loadingPanel.hidden = false;
+      if (errorPanel) errorPanel.hidden = true;
+      if (defaultPanel) defaultPanel.hidden = true;
+      if (emptyPanel) emptyPanel.hidden = true;
+      if (noResultsPanel) noResultsPanel.hidden = true;
+      if (pagination) pagination.hidden = true;
+      setSummaryVisible(false);
+
       window.civitrack.call('signalements.mine', {})
         .then(function (data) {
           reports = Array.isArray(data) ? data : [];
+          currentPage = 1;
+          setSummaryVisible(true);
           render();
         })
-        .catch(function () { if (errPanel) errPanel.hidden = false; })
-        .finally(function () { if (loadPanel) loadPanel.hidden = true; });
+        .catch(function () {
+          if (loadingPanel) loadingPanel.hidden = true;
+          if (errorPanel) errorPanel.hidden = false;
+          setSummaryVisible(false);
+        });
     }
 
-    [searchEl, stEl, catEl, perEl].forEach(function (el) {
-      if (el) el.addEventListener('change', render);
+    [searchEl, statusEl, categoryEl, periodEl].forEach(function (element) {
+      if (element) {
+        element.addEventListener('change', function () {
+          currentPage = 1;
+          render();
+        });
+      }
     });
-    if (searchEl) searchEl.addEventListener('input', render);
-    if (resetEl) resetEl.addEventListener('click', function () {
-      if (searchEl) searchEl.value = '';
-      if (stEl) stEl.value = '';
-      if (catEl) catEl.value = '';
-      if (perEl) perEl.value = '';
+    if (searchEl) searchEl.addEventListener('input', function () {
+      currentPage = 1;
       render();
     });
+    if (clearSearchEl) clearSearchEl.addEventListener('click', function () {
+      if (searchEl) searchEl.value = '';
+      currentPage = 1;
+      render();
+      if (searchEl) searchEl.focus();
+    });
+    if (resetEl) resetEl.addEventListener('click', resetFilters);
+    if (noResultsResetEl) noResultsResetEl.addEventListener('click', resetFilters);
+    if (prevEl) prevEl.addEventListener('click', function () {
+      if (currentPage > 1) { currentPage--; render(); }
+    });
+    if (nextEl) nextEl.addEventListener('click', function () {
+      var totalPages = Math.max(1, Math.ceil(filteredReports().length / pageSize));
+      if (currentPage < totalPages) { currentPage++; render(); }
+    });
+    if (retryEl) retryEl.addEventListener('click', load);
+
+    // Preserve the user's filters when opening a report, but replace the page's old local renderer.
     load();
   };
-
-  /* --- CITIZEN: REPORT DETAIL --- */
   HANDLERS.civitrack_d_tails_du_signalement_citoyen = function (ctx) {
     var commentForm = cloneClean($('comment-form'));
     var contestForm = cloneClean($('contest-form'));
