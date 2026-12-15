@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/24"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tn.civitrack.presentation.admin.AdminDashboardController"
+      spacing="14">
+    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="card">
+        <Label text="Tableau de bord Administrateur central" styleClass="heading-xl"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Tous les signalements" onAction="#openAllReports" styleClass="btn-primary"/>
+        <Button text="Affectations" onAction="#openAssignments" styleClass="btn-teal"/>
+    </HBox>
+
+    <HBox spacing="14">
+        <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="Total signalements" style="-fx-text-fill: #475569;"/>
+            <Label fx:id="totalLabel" text="0" styleClass="heading-xl mono-metric"/>
+        </VBox>
+        <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="En attente validation" style="-fx-text-fill: #475569;"/>
+            <Label fx:id="pendingLabel" text="0" styleClass="heading-xl mono-metric"/>
+        </VBox>
+        <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="En cours de traitement" style="-fx-text-fill: #475569;"/>
+            <Label fx:id="inProgressLabel" text="0" styleClass="heading-xl mono-metric"/>
+        </VBox>
+        <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="Résolus" style="-fx-text-fill: #475569;"/>
+            <Label fx:id="resolvedLabel" text="0" styleClass="heading-xl mono-metric"/>
+        </VBox>
+    </HBox>
+
+    <Label fx:id="statusLabel" style="-fx-text-fill: #475569;"/>
+</VBox>

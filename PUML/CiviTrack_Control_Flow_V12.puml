@@ -1,0 +1,836 @@
+@startuml CiviTrack_V6_1_Principal
+title CiviTrack - Creation d'un signalement (revision V12) - Sequence principale (page 1/5 : formulaire, validation, idempotence)
+hide footbox
+autonumber
+
+actor "Visiteur / Citoyen" as User
+boundary "SignalementView" as View
+control "SignalementController" as Controller
+control "SignalementService" as Service
+control "PieceJointeService" as PJService
+participant "Stockage fichiers" as Files
+participant "DatabaseConnection" as DBFactory
+participant "JDBC Connection" as Conn
+database "MySQL" as DB
+participant "SignalementDAO" as SDAO
+participant "HistoriqueStatutDAO" as HDAO
+participant "ReponseQuestionnaireDAO" as RDAO
+participant "PieceJointeDAO" as PJDAO
+control "ContexteAuthentification" as AuthContext
+control "ZoneGeographiqueService" as ZoneService
+control "QuestionnaireService" as QuestionnaireService
+
+note over View, Service
+  Vue logique de sequence : les appels Controller -> Service representent
+  des requetes HTTPS via l API Backend de l architecture cible.
+  Les Services metier, DAO/JDBC et la gestion des fichiers s executent cote serveur.
+  Les details HTTP (DTO, codes de reponse, serialisation) sont abstraits ici.
+end note
+
+== Ouverture du formulaire ==
+User -> View : Ouvrir le formulaire
+View -> View : Generer idOperation (UUID)
+note right of View
+  idOperation = cle d'idempotence de la demande.
+  Conserve tant que le formulaire reste ouvert :
+  toute nouvelle tentative (double clic, erreur, resultat incertain)
+  renvoie la MEME valeur.
+  Regenere uniquement apres un succes confirme ou un nouveau formulaire.
+end note
+View --> User : Afficher le formulaire
+User -> View : Saisir les donnees, repondre au questionnaire et choisir 0..n photos
+View -> View : Generer codeSuivi via SecureRandom si signalement anonyme (100 bits)
+View -> Controller : creerSignalement(idOperation, donnees + reponsesQuestionnaire, photos, codeSuivi si anonyme)
+Controller -> Service : creerSignalement(idOperation, donnees + reponsesQuestionnaire, photos, codeSuivi si anonyme)
+activate Service
+
+== Idempotence : cette demande a-t-elle deja ete enregistree ? ==
+Service -> SDAO : trouverParIdOperation(idOperation)
+SDAO -> DB : SELECT Signalement WHERE idOperation = ?
+break Lecture impossible
+    DB --> SDAO : SQLException
+    SDAO --> Service : Exception
+    Service --> Controller : ResultatCreation(erreurTechnique)
+    Controller --> View : afficherErreurTechnique()
+    View --> User : Creation impossible, aucun enregistrement confirme. Vous pouvez reessayer.
+end
+DB --> SDAO : Ligne existante ou aucun resultat
+SDAO --> Service : Signalement existant ou vide
+break Signalement deja cree pour cet idOperation (rejeu)
+    note right of PJService
+      Si un crash a laisse des photos en temporaire alors que
+      la base est validee : terminer le deplacement d'apres le manifeste
+      (meme logique que la reconciliation, voir V6_3_Reconciliation).
+      Idempotent : sans effet si tout est deja en place.
+    end note
+    alt Signalement anonyme
+        Service -> Service : Verifier SHA-256(codeSuivi fourni) en temps constant contre empreinte stockee
+        alt Code correspondant
+            Service -> PJService : completerPromotionSiNecessaire(idOperation)
+            Service --> Controller : ResultatCreation(succes, reference existante)
+            Controller --> View : afficherConfirmation(resultat)
+            View --> User : Afficher confirmation ; conserver le code deja detenu par le client
+        else Code absent ou incorrect
+            Service --> Controller : ResultatCreation(accesNonConfirme) sans divulguer le dossier
+            Controller --> View : afficherErreurAcces()
+            View --> User : Impossible de confirmer l acces avec les informations fournies
+        end
+    else Signalement rattache a un compte
+        Service -> Service : Verifier authentification et autorisation du proprietaire
+        Service -> PJService : completerPromotionSiNecessaire(idOperation)
+        Service --> Controller : ResultatCreation(succes, reference existante)
+        Controller --> View : afficherConfirmation(resultat)
+        View --> User : Afficher la confirmation (aucun doublon cree)
+    end
+end
+
+== Validation des données pour une nouvelle demande ==
+Service -> Service : validerDonnees(donnees)
+break Donnees invalides
+    Service --> Controller : ResultatCreation(erreursValidation)
+    Controller --> View : afficherErreurs(erreursValidation)
+    View --> User : Afficher les erreurs
+end
+
+== Validation du questionnaire pour une nouvelle demande ==
+note over Service, QuestionnaireService
+  Le contrôle d'idempotence précède cette validation :
+  un rejeu d'une demande déjà enregistrée retourne son résultat existant,
+  sans dépendre d'une éventuelle nouvelle version du questionnaire.
+end note
+Service -> QuestionnaireService : chargerDefinitionActive()
+QuestionnaireService --> Service : definitionQuestionnaire
+Service -> QuestionnaireService : validerReponses(reponsesQuestionnaire, definitionQuestionnaire)
+alt Réponses questionnaire valides
+    QuestionnaireService --> Service : validation OK
+else Réponses incomplètes, inconnues ou invalides
+    QuestionnaireService --> Service : erreursQuestionnaire
+    Service --> Controller : ResultatCreation(erreursQuestionnaire)
+    Controller --> View : afficherErreursQuestionnaire()
+    View --> User : Compléter ou corriger les réponses
+    break Fin avant toute transaction
+    end
+end
+
+newpage CiviTrack - Creation d'un signalement (page 2/5 : preparation des photos)
+== Preparation des photos ==
+opt Photos jointes
+    Service -> PJService : validerEtPreparer(photos)
+    PJService -> PJService : verifier taille, contenu reel et extension
+    break Une photo est invalide
+        PJService --> Service : ErreurValidationFichier
+        Service --> Controller : ResultatCreation(erreurPieceJointe)
+        Controller --> View : afficherErreursFichiers()
+        View --> User : Afficher les erreurs des photos
+    end
+    PJService -> PJService : Generer idTentative (UUID, propre a cet appel)
+    PJService -> Files : Creer manifeste initial + verrou d'execution (idOperation, idTentative, liste attendue temp -> final, etat PREPARATION_EN_COURS, proprietaire, lease)
+    alt Echec creation du manifeste initial
+        Files --> PJService : Erreur ecriture manifeste
+        PJService --> Service : ErreurPreparationFichier
+        Service --> Controller : ResultatCreation(erreurPieceJointe)
+        Controller --> View : afficherErreurTechnique()
+        View --> User : Creation annulee, aucun enregistrement confirme
+        break Fin apres echec du manifeste
+        end
+    else Manifeste initial cree
+        Files --> PJService : Manifeste cree
+        PJService -> PJService : Demarrer le heartbeat (renouvelle la lease tant que la tentative est active)
+        loop Pour chaque photo
+            PJService -> Files : Copier vers tmp/idTentative/
+            alt Copie reussie
+                Files --> PJService : Chemin temporaire
+            else Echec copie
+                Files --> PJService : IOException
+                PJService -> Files : Supprimer tmp/idTentative/ (meilleur effort)
+                alt Nettoyage temporaire confirme
+                    PJService -> Files : Supprimer le manifeste
+                else Nettoyage incomplet ou incertain
+                    PJService -> Files : Conserver le manifeste pour reconciliation
+                end
+                PJService --> Service : ErreurPreparationFichier
+                Service --> Controller : ResultatCreation(erreurPieceJointe)
+                Controller --> View : afficherErreurTechnique()
+                View --> User : Creation annulee, vous pouvez reessayer
+                break Fin apres echec de copie
+                end
+            end
+        end
+        PJService -> Files : Mettre a jour manifeste (etat PREPARE)
+        alt Echec mise a jour du manifeste
+            Files --> PJService : Erreur ecriture manifeste
+            PJService -> Files : Supprimer tmp/idTentative/ (meilleur effort)
+            alt Nettoyage temporaire confirme
+                PJService -> Files : Supprimer le manifeste
+            else Nettoyage incomplet ou incertain
+                PJService -> Files : Conserver le manifeste pour reconciliation
+            end
+            PJService --> Service : ErreurPreparationFichier
+            Service --> Controller : ResultatCreation(erreurPieceJointe)
+            Controller --> View : afficherErreurTechnique()
+            View --> User : Creation annulee, vous pouvez reessayer
+            break Fin apres echec de mise a jour
+            end
+        else Manifeste PREPARE enregistre
+            Files --> PJService : Confirmation
+        end
+    end
+    note right of Files
+      Le manifeste est cree AVANT la premiere copie et contient
+      la liste des chemins attendus : un crash pendant la preparation
+      laisse donc une tentative identifiable et nettoyable.
+      En nettoyage, supprimer les fichiers AVANT le manifeste.
+      Ne supprimer le manifeste qu'apres confirmation du nettoyage ;
+      sinon le conserver pour la reconciliation.
+      Verrou d'execution et heartbeat : crees avec le manifeste. Toute fin de tentative
+      (succes, echec, nettoyage, COMMIT incertain) arrete le heartbeat et libere le verrou.
+      Un crash les laisse expirer : la reconciliation (V6_3) traite alors la tentative.
+      Chemin final unique : final/idTentative/n.ext.
+      Deux tentatives ne partagent jamais un fichier.
+    end note
+    PJService --> Service : Fichiers temporaires + metadonnees + idTentative
+end
+
+newpage CiviTrack - Creation d'un signalement (page 3/5 : construction, connexion, INSERT Signalement)
+== Résolution du contexte, de la zone et de la priorité suggérée ==
+alt Session authentifiée
+    Service -> AuthContext : obtenirCitoyenDepuisSession()
+    AuthContext --> Service : Citoyen authentifié
+    note right of AuthContext
+      L'identité est dérivée du contexte d'authentification côté Backend.
+      Aucun citoyenId fourni par JavaFX n'est accepté comme preuve d'identité.
+    end note
+else Déclaration anonyme
+    Service -> Service : citoyenLie = null ; creeAnonymement = true
+end
+
+Service -> ZoneService : determinerZone(latitude, longitude, zoneChoisie si nécessaire)
+alt Coordonnées couvertes par une limite administrative connue
+    ZoneService --> Service : ZoneGeographique déterminée automatiquement
+else Détermination automatique impossible
+    ZoneService --> Service : Demander une sélection manuelle
+    Service --> Controller : demanderSelectionZone()
+    Controller --> View : afficherChoixZone()
+    View --> User : Choisir la zone administrative
+    User -> View : Confirmer la zone
+    View -> Controller : zoneChoisie
+    Controller -> Service : confirmerZoneChoisie(zoneChoisie)
+    Service -> ZoneService : validerZonePourCoordonnees(zoneChoisie, latitude, longitude)
+    ZoneService --> Service : ZoneGeographique validée ou erreur
+    break Zone invalide ou non confirmée
+        opt Photos préparées et idTentative créée
+            Service -> PJService : abandonnerTentativeApresEchecValidation(idTentative)
+            PJService -> PJService : Arrêter le heartbeat et libérer le verrou fichier
+            PJService -> Files : Supprimer tmp/idTentative/ puis le manifeste si nettoyage confirmé
+            alt Nettoyage incomplet ou incertain
+                Files --> PJService : Erreur / état incertain
+                PJService -> Files : Conserver le manifeste pour réconciliation
+            end
+        end
+        Service --> Controller : ResultatCreation(erreurZone)
+        Controller --> View : afficherErreurZone()
+        View --> User : Corriger la localisation ou choisir une zone valide
+    end
+end
+
+note over Service, QuestionnaireService
+  L'idempotence et la validation générale précèdent cette étape.
+  La même définition/version du questionnaire, chargée une seule fois pour cette demande,
+  est utilisée pour valider les réponses et calculer la priorité suggérée.
+  Une modification concurrente de la définition ne change pas le référentiel en cours.
+end note
+Service -> QuestionnaireService : calculerPrioriteSuggeree(reponsesQuestionnaire, definitionQuestionnaire)
+QuestionnaireService --> Service : prioriteSuggeree
+
+== Construction du signalement ==
+Service -> Service : Construire Signalement (idOperation, zone, citoyenLie, creeAnonymement, prioriteSuggeree, priorite finale = null, statut EN_ATTENTE_VALIDATION)
+Service -> Service : Generer reference ; normaliser codeSuivi recu du client si anonyme
+Service -> Service : empreinteCode = SHA-256(codeSuivi normalise) ; stocker l empreinte uniquement (si anonyme)
+note right of Service
+  SPECIFICATION V10 (a implementer et tester) :
+  - Le client JavaFX genere une seule fois un code aleatoire avec SecureRandom
+    (CSPRNG), independant de idOperation ; entropie cible : 100 bits, 20 caracteres Base32.
+  - Le client conserve ce code dans l etat de la demande en attente et renvoie exactement
+    le meme code avec le meme idOperation lors d un rejeu tant que la demande n est pas confirmee.
+  - Le Service calcule SHA-256(codeSuivi normalise) et ne stocke que l empreinte ;
+    le code en clair ne doit jamais etre journalise ni persiste en base.
+  - idOperation est une cle d idempotence UUID v4, PAS un secret et jamais une entree
+    de derivation du codeSuivi. Aucun HMAC base sur idOperation.
+  - Le code doit transiter sur un canal protege (TLS) et etre compare en temps constant.
+  - Si le client perd le code apres un COMMIT reussi, l empreinte seule ne permet pas
+    de le restituer. La rotation exige une verification independante du proprietaire ;
+    aucun parcours anonyme de recuperation n est pretendu implemente ici.
+  - Les comptes authentifies doivent egalement etre autorises avant de reveler le dossier.
+  Schema : Signalement.idOperation avec contrainte UNIQUE.
+end note
+
+== Connexion et transaction ==
+Service -> DBFactory : getConnection()
+break Echec connexion MySQL
+    DBFactory --> Service : SQLException
+    opt Fichiers temporaires existants
+        Service -> PJService : supprimerFichiersTemporaires(idTentative)
+        PJService -> Files : Supprimer tmp/idTentative/ et manifeste
+    end
+    Service --> Controller : ResultatCreation(erreurConnexion)
+    Controller --> View : afficherErreurTechnique()
+    View --> User : Creation impossible, aucun enregistrement confirme. Vous pouvez reessayer.
+end
+DBFactory --> Service : Conn
+
+Service -> Conn : setAutoCommit(false)
+break Echec de setAutoCommit(false)
+    Conn --> Service : SQLException
+    note right of Service
+      Aucune transaction ouverte : pas de rollback a faire.
+      Ne JAMAIS continuer en autocommit : chaque INSERT serait valide
+      isolement et l'operation ne serait plus atomique.
+    end note
+    Service -> Conn : close() (meilleur effort, erreur journalisee puis ignoree)
+    opt Fichiers temporaires existants
+        Service -> PJService : supprimerFichiersTemporaires(idTentative)
+        PJService -> Files : Supprimer tmp/idTentative/ et manifeste
+    end
+    Service --> Controller : ResultatCreation(echecTransaction)
+    Controller --> View : afficherErreurTechnique()
+    View --> User : Creation impossible, aucun enregistrement confirme. Vous pouvez reessayer.
+end
+
+== Verrou de tentative MySQL (barriere d'exclusion avec la reconciliation) ==
+opt Photos jointes et idTentative cree
+    Service -> Conn : SELECT GET_LOCK(nomVerrou(idTentative), 0)
+    break Verrou non obtenu (reconciliation en cours) ou erreur
+        Conn --> Service : 0 / NULL / SQLException
+        ref over Service, Conn : annulerTransaction(verrouTentativeIndisponible, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
+        Service -> PJService : abandonnerTentative(idTentative)
+        PJService -> PJService : Arreter le heartbeat et liberer le verrou fichier ; ne rien supprimer (la reconciliation en a la charge)
+        Service --> Controller : ResultatCreation(echecStockageFichier)
+        Controller --> View : afficherErreurTechnique()
+        View --> User : Creation annulee. Vous pouvez reessayer.
+    end
+    Conn --> Service : 1 (verrou de session obtenu)
+    Service -> PJService : verifierLeaseAvantCommit(idTentative) (apres obtention du verrou)
+    PJService -> Files : Relire le manifeste : present, etat attendu, lease et verrou d'execution detenus ?
+    break Manifeste absent, lease perdue ou verification impossible
+        Files --> PJService : Absent / Lease perdue / Exception
+        ref over Service, Conn : annulerTransaction(leasePerdue, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
+        PJService -> PJService : Arreter le heartbeat et liberer le verrou fichier ; ne rien supprimer
+        Service --> Controller : ResultatCreation(echecStockageFichier)
+        Controller --> View : afficherErreurTechnique()
+        View --> User : Creation annulee. Vous pouvez reessayer.
+    end
+    note right of Service
+      Le verrou est lie a la session MySQL qui porte la transaction : tant qu'un COMMIT est
+      possible, il est detenu. nomVerrou(idTentative) = "civitrack:tent:" + idTentative
+      (51 caracteres, limite MySQL 64). Aucun verrou si pas de photos (rien a reconcilier).
+      La reconciliation ne peut donc pas conclure "aucun Signalement" ni supprimer des
+      fichiers pendant qu'un COMMIT reste possible. Toute sortie (COMMIT, rollback, abort)
+      libere le verrou ; une connexion abortee le libere a la fin de la session cote serveur.
+      Jamais de connexion rendue au pool avec un verrou detenu.
+    end note
+end
+
+== INSERT Signalement ==
+Service -> SDAO : enregistrer(signalement, Conn)
+SDAO -> DB : INSERT Signalement
+break Echec INSERT Signalement
+    DB --> SDAO : SQLException
+    SDAO --> Service : Exception
+    ref over Service, Conn : annulerTransaction(echecSignalement, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
+    Service -> Service : Analyser l'erreur (SQLState 23000 / code 1062 sur idOperation ?)
+    alt Violation UNIQUE(idOperation) : requete concurrente ou rejeu
+        opt Photos jointes et idTentative cree
+            Service -> PJService : supprimerFichiersTemporaires(idTentative)
+            PJService -> Files : Supprimer tmp/idTentative/ et manifeste (fichiers de CETTE tentative seulement)
+        end
+        Service -> SDAO : trouverParIdOperation(idOperation) (nouvelle lecture, hors transaction)
+        alt Signalement existant retrouve
+            SDAO --> Service : Signalement existant
+            alt Signalement anonyme
+                Service -> Service : Verifier SHA-256(codeSuivi fourni) en temps constant
+                alt Empreinte correspondante
+                    Service -> PJService : completerPromotionSiNecessaire(idOperation)
+                    Service --> Controller : ResultatCreation(succes, reference existante)
+                    Controller --> View : afficherConfirmation(resultat)
+                    View --> User : Afficher confirmation ; le client conserve son code
+                else Code absent ou incorrect
+                    Service --> Controller : ResultatCreation(accesNonConfirme) sans divulgation
+                    Controller --> View : afficherErreurAcces()
+                    View --> User : Impossible de confirmer l acces avec les informations fournies
+                end
+            else Signalement rattache a un compte
+                Service -> Service : Verifier authentification et autorisation du proprietaire
+                Service -> PJService : completerPromotionSiNecessaire(idOperation)
+                Service --> Controller : ResultatCreation(succes, reference existante)
+                Controller --> View : afficherConfirmation(resultat)
+                View --> User : Afficher la confirmation (aucun doublon cree)
+            end
+        else Lecture impossible ou aucun resultat
+            SDAO --> Service : Exception ou resultat vide
+            Service --> Controller : ResultatCreation(resultatIncertain, idOperation)
+            Controller --> View : afficherErreurEtReessai()
+            View --> User : Resultat incertain ; reessayer avec la meme demande
+        end
+    else Autre erreur
+        opt Fichiers temporaires existants
+            Service -> PJService : supprimerFichiersTemporaires(idTentative)
+            PJService -> Files : Supprimer tmp/idTentative/ et manifeste
+        end
+        Service --> Controller : ResultatCreation(echecSignalement)
+        Controller --> View : afficherErreurTechnique()
+        View --> User : Creation echouee. Vous pouvez reessayer.
+    end
+end
+DB --> SDAO : idSignalement
+SDAO --> Service : Signalement enregistre
+
+newpage CiviTrack - Creation d'un signalement (page 4/5 : historique, pieces jointes, promotion, lease)
+== INSERT ReponseQuestionnaire ==
+Service -> RDAO : enregistrerToutes(reponsesQuestionnaire, idSignalement, Conn)
+RDAO -> DB : INSERT ReponseQuestionnaire
+break Echec INSERT des réponses
+    DB --> RDAO : SQLException
+    RDAO --> Service : Exception
+    ref over Service, Conn : annulerTransaction(echecReponsesQuestionnaire, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
+    opt Photos temporaires préparées
+        Service -> PJService : abandonnerTentativeApresEchecTransaction(idTentative)
+        PJService -> PJService : Arrêter le heartbeat et libérer le verrou fichier
+        PJService -> Files : Supprimer tmp/idTentative/ puis le manifeste si nettoyage confirmé
+        alt Nettoyage incomplet ou incertain
+            Files --> PJService : Erreur / état incertain
+            PJService -> Files : Conserver le manifeste pour réconciliation
+        end
+    end
+    Service --> Controller : ResultatCreation(echecQuestionnaire)
+    Controller --> View : afficherErreurTechnique()
+    View --> User : Création annulée ; aucune réponse ni Signalement partiel n'est conservé.
+end
+DB --> RDAO : Confirmation
+RDAO --> Service : OK
+
+== INSERT HistoriqueStatut initial ==
+Service -> Service : Construire historiqueInitial (ancienStatut = null, nouveauStatut = EN_ATTENTE_VALIDATION, date = dateCreation, acteur = Citoyen authentifié ou null si anonyme)
+Service -> HDAO : enregistrer(historiqueInitial, Conn)
+HDAO -> DB : INSERT HistoriqueStatut
+break Echec INSERT HistoriqueStatut
+    DB --> HDAO : SQLException
+    HDAO --> Service : Exception
+    ref over Service, Conn : annulerTransaction(echecHistorique, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
+    opt Fichiers temporaires existants
+        Service -> PJService : supprimerFichiersTemporaires(idTentative)
+        PJService -> Files : Supprimer tmp/idTentative/ et manifeste
+    end
+    Service --> Controller : ResultatCreation(echecHistorique)
+    Controller --> View : afficherErreurTechnique()
+    View --> User : Creation annulee. Vous pouvez reessayer.
+end
+DB --> HDAO : Confirmation
+HDAO --> Service : OK
+
+== Pieces jointes : metadonnees puis promotion des fichiers ==
+opt Photos jointes
+    Service -> PJDAO : enregistrerMetadonnees(cheminsFinaux, categorie = AVANT_INTERVENTION, Conn)
+    PJDAO -> DB : INSERT PieceJointe
+    break Echec INSERT PieceJointe
+        DB --> PJDAO : SQLException
+        PJDAO --> Service : Exception
+        ref over Service, Conn : annulerTransaction(echecPieceJointe, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
+        opt Photos jointes et idTentative cree
+            Service -> PJService : supprimerFichiersTemporaires(idTentative)
+            PJService -> Files : Supprimer tmp/idTentative/ et manifeste
+        end
+        Service --> Controller : ResultatCreation(echecPieceJointe)
+        Controller --> View : afficherErreurTechnique()
+        View --> User : Creation annulee. Vous pouvez reessayer.
+    end
+    DB --> PJDAO : Confirmation
+    PJDAO --> Service : OK
+
+    Service -> PJService : promouvoirFichiers(idTentative, temporaires, destinations finales)
+    PJService -> Files : Mettre a jour le manifeste (etat PROMOTION_EN_COURS, ecriture atomique)
+    alt Mise a jour du manifeste confirmee
+        Files --> PJService : Confirmation
+        loop Pour chaque photo
+            PJService -> Files : Deplacer vers final/idTentative/ (atomique, idempotent)
+            Files --> PJService : Resultat du deplacement
+        end
+    else Echec ou resultat incertain de mise a jour
+        Files --> PJService : Erreur ecriture manifeste
+        ref over Service, Conn : annulerTransaction(echecManifestPromotion, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
+        Service -> PJService : Nettoyer fichiers temporaires de cette tentative
+        PJService -> Files : Supprimer fichiers ; conserver manifeste si nettoyage incertain
+        Service --> Controller : ResultatCreation(echecStockageFichier)
+        Controller --> View : afficherErreurTechnique()
+        View --> User : Creation annulee ; vous pouvez reessayer
+        break Fin apres echec du manifeste de promotion
+        end
+    end
+    note over PJService, Files
+      CRASH PENDANT LE DEPLACEMENT
+      - MySQL : pas de COMMIT emis, la connexion tombe, le serveur annule la transaction.
+      - Fichiers : repartis entre tmp/ et final/, manifeste en etat PROMOTION_EN_COURS.
+      - Recuperation : ReconciliationService (V6_3_Reconciliation) lit le manifeste,
+        constate que la base ne contient pas l'operation, et supprime temp + finaux.
+    end note
+    break Echec de deplacement
+        PJService --> Service : ErreurStockage
+        ref over Service, Conn : annulerTransaction(echecStockageFichier, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
+        Service -> PJService : supprimerTemporairesEtFinalsCrees(idTentative)
+        PJService -> Files : Nettoyer les fichiers de cette tentative (liste du manifeste)
+        Service --> Controller : ResultatCreation(echecStockageFichier)
+        Controller --> View : afficherErreurTechnique()
+        View --> User : Creation annulee. Vous pouvez reessayer.
+    end
+    PJService --> Service : Promotion reussie
+end
+
+== Controle de lease avant COMMIT (abandon anticipe ; l'exclusion repose sur le verrou MySQL) ==
+opt Photos jointes
+    Service -> PJService : verifierLeaseAvantCommit(idTentative)
+    PJService -> Files : Relire le manifeste ; lease et verrou d'execution toujours detenus ?
+    break Lease perdue ou verification impossible
+        Files --> PJService : Lease perdue / Exception
+        PJService -> PJService : Arreter le heartbeat et liberer le verrou fichier ; ne rien supprimer
+        PJService --> Service : ErreurLease
+        ref over Service, Conn : annulerTransaction(leasePerdue, exceptionOrigine)\n(voir V6_2_AnnulerTransaction)
+        note right of Service
+          Aucun COMMIT emis. Les fichiers ne sont PAS supprimes ici :
+          la reconciliation (V6_3) traitera cette tentative apres la fin de la session MySQL.
+          Elle supprimera temp + finaux car la base ne contient pas l'operation.
+        end note
+        Service --> Controller : ResultatCreation(echecStockageFichier)
+        Controller --> View : afficherErreurTechnique()
+        View --> User : Creation annulee. Vous pouvez reessayer.
+    end
+end
+
+newpage CiviTrack - Creation d'un signalement (page 5/5 : COMMIT et resultat incertain)
+== COMMIT ==
+Service -> Conn : commit()
+alt COMMIT confirme
+    Conn --> Service : Confirmation
+    Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu
+    alt RELEASE_LOCK confirme
+        Conn --> Service : 1
+        Service -> Conn : close()
+    else RELEASE_LOCK en erreur ou resultat inconnu
+        Conn --> Service : SQLException / NULL
+        Service -> Conn : abort() / invalider la connexion ; ne jamais la rendre au pool
+        Service -> Service : Journaliser ; la fermeture de session libere le verrou cote MySQL
+    end
+    opt Photos jointes
+        Service -> PJService : finaliserOperation(idTentative)
+        PJService -> Files : Supprimer tmp/idTentative/ et manifeste
+        note right of PJService
+          Echec ignore : l'operation est deja validee.
+          La reconciliation supprimera le manifeste restant.
+        end note
+    end
+    Service --> Controller : ResultatCreation(succes, reference)
+    Controller --> View : afficherConfirmation(resultat)
+    View --> User : Afficher confirmation et le code deja conserve dans le formulaire
+else COMMIT en erreur ou resultat incertain
+    Conn --> Service : SQLException / resultat inconnu
+    opt Photos jointes
+        Service -> PJService : marquerManifeste(idTentative, COMMIT_INCERTAIN) AVANT liberation du verrou MySQL
+        PJService -> Files : Mettre a jour le manifeste
+        note right of PJService
+          Cette mise a jour doit preceder RELEASE_LOCK :
+          sinon la reconciliation pourrait obtenir le verrou,
+          traiter/supprimer le manifeste, puis une ecriture tardive
+          pourrait recreer un manifeste deja traite.
+          En cas d'echec de mise a jour, journaliser ; la reconciliation
+          doit toujours verifier l'etat SQL sous le verrou avant toute suppression.
+        end note
+    end
+    Service -> Conn : rollback() (meilleur effort)
+    opt Echec du rollback
+        Service -> Conn : abort() : connexion invalidee, jamais remise au pool
+        Service -> Service : Journaliser l'echec du rollback (empreinte SHA-256 d'idOperation) ; ne masque pas l'exception du COMMIT
+    end
+    alt Connexion deja abortee
+        Service -> Service : Attendre la fermeture effective de la session MySQL ; ne pas reutiliser la connexion
+    else Connexion encore utilisable
+        Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu
+        alt RELEASE_LOCK confirme
+        Conn --> Service : 1
+        Service -> Conn : close()
+    else RELEASE_LOCK en erreur ou resultat inconnu
+        Conn --> Service : SQLException / NULL
+        Service -> Conn : abort() / invalider la connexion ; ne jamais la rendre au pool
+        Service -> Log : ERREUR ; fermeture de session necessaire pour liberer le verrou
+        end
+    end
+    note right of Service
+      Ne pas supprimer les fichiers finaux a l'aveugle :
+      le COMMIT a peut-etre ete valide cote serveur.
+    end note
+    Service -> SDAO : trouverParIdOperation(idOperation) (nouvelle connexion)
+    alt Signalement retrouve : le COMMIT avait bien abouti
+        SDAO --> Service : Signalement existant
+        opt Photos jointes
+            Service -> PJService : finaliserOperation(idTentative)
+            PJService -> Files : Supprimer tmp/idTentative/ et manifeste
+        end
+        Service --> Controller : ResultatCreation(succes, reference)
+        Controller --> View : afficherConfirmation(resultat)
+        View --> User : Afficher confirmation et le code deja conserve dans le formulaire
+    else Signalement absent ou verification impossible
+        SDAO --> Service : Vide / Exception
+        Service --> Controller : ResultatCreation(resultatIncertain, idOperation)
+        Controller --> View : afficherErreurEtReessai()
+        View --> User : Resultat incertain. Vous pouvez reessayer : la meme demande ne creera pas de doublon.
+        note right of View
+          Le bouton de reessai reutilise le MEME idOperation.
+          La contrainte UNIQUE garantit un seul Signalement,
+          meme si un COMMIT tardif arrive apres le reessai.
+        end note
+    end
+end
+
+deactivate Service
+
+note over Service, Files
+  Invariants métier de création : idempotence contrôlée avant toute validation métier dépendante du payload ;
+  pour une nouvelle demande, validation générale puis validation questionnaire avant préparation des fichiers ;
+  une seule définition/version du questionnaire est utilisée pour valider et calculer la priorité suggérée.
+  Une ZoneGeographique est déterminée et associée avant INSERT ;
+  les réponses questionnaire et leur priorité suggérée sont persistées avec le Signalement ;
+  la priorité finale reste non définie jusqu'à la validation par l'Administrateur central ;
+  le citoyen lié provient uniquement du contexte authentifié Backend ; la création anonyme
+  conserve citoyenLie = null et creeAnonymement = true.
+  L HistoriqueStatut initial est obligatoire et est inséré dans la même transaction.
+  MySQL et filesystem ne partagent pas une transaction ACID.
+  Avant COMMIT : rollback SQL + suppression compensatoire des fichiers de la tentative.
+  Apres crash ou COMMIT incertain : reconciliation avant tout nettoyage (V6_3_Reconciliation).
+  Idempotence : idOperation + contrainte UNIQUE en base = au plus un Signalement par demande.
+end note
+@enduml
+
+
+@startuml CiviTrack_V6_2_AnnulerTransaction
+title CiviTrack - Sous-sequence annulerTransaction(cause, exceptionOrigine) - echec de rollback inclus
+hide footbox
+autonumber
+
+control "SignalementService" as Service
+participant "JDBC Connection" as Conn
+participant "Journal technique" as Log
+participant "Supervision" as Ops
+
+Service -> Conn : rollback()
+alt rollback reussi
+    Conn --> Service : OK
+else rollback en erreur (connexion coupee, timeout, etat inconnu)
+    Conn --> Service : SQLException
+    Service -> Service : Calculer empreinteOperation = SHA-256(idOperation)
+    Service -> Log : ERREUR CRITIQUE (cause, exceptionOrigine, exceptionRollback, empreinteOperation, idTentative)
+    Service -> Conn : abort() / invalider la connexion
+    note right of Service
+      Ne jamais rendre cette connexion au pool.
+      Ne pas journaliser idOperation en clair : utiliser son empreinte
+      (SHA-256) comme identifiant de correlation.
+      Apres abort(), le serveur libere le verrou de session a la fin de la session.
+    exceptionRollback est rattachee a exceptionOrigine (suppressed) et ne la remplace jamais :
+    c'est exceptionOrigine qui determine le ResultatCreation renvoye a l'appelant.
+    Aucun COMMIT n'a ete emis (cette sous-sequence n'est jamais appelee apres l'envoi du
+    COMMIT : voir V6_1, section COMMIT) : abandonner la connexion fait annuler
+      la transaction par MySQL (rollback implicite a la deconnexion).
+      L'operation reste donc "non validee" et le nettoyage des fichiers
+      de la tentative reste sur.
+      Limite : si la connexion est bloquee, les verrous peuvent persister
+      jusqu'au timeout serveur ; un reessai peut alors attendre
+      puis echouer proprement, sans creer de doublon.
+    end note
+    opt Echecs de rollback repetes
+        Service -> Ops : Alerte (probleme de connexion ou de base)
+    end
+end
+
+alt Connexion deja abortee
+    Service -> Service : Attendre la fermeture effective de la session MySQL ; ne pas reutiliser la connexion
+else Connexion encore utilisable
+    Service -> Conn : RELEASE_LOCK(nomVerrou) si verrou detenu
+    alt RELEASE_LOCK confirme
+    Conn --> Service : 1
+    Service -> Conn : close()
+    alt close confirme
+        Conn --> Service : OK
+    else close en erreur
+        Conn --> Service : SQLException
+        Service -> Conn : abort() / invalider ; ne pas remettre au pool
+        Service -> Log : ERREUR ; connexion dediee invalidee
+    end
+else RELEASE_LOCK en erreur ou resultat inconnu
+    Conn --> Service : SQLException / NULL
+    Service -> Conn : abort() / invalider ; ne pas remettre au pool
+    Service -> Log : ERREUR ; fermeture de session necessaire pour liberer le verrou
+    end
+end
+
+note over Service
+  Dans tous les cas, l'appelant applique la politique de nettoyage adaptee :
+  nettoyage immediat uniquement si l'absence de COMMIT est certaine ;
+  sinon conservation du manifeste et reconciliation apres verification SQL.
+  L'echec du rollback ne remplace jamais l'exception d'origine.
+end note
+@enduml
+
+
+@startuml CiviTrack_V6_3_Reconciliation
+title CiviTrack - Reconciliation des photos apres crash (demarrage + traitement periodique, V10)
+hide footbox
+autonumber
+participant "Planificateur" as Cron
+control "ReconciliationService" as Recon
+participant "Stockage fichiers" as Files
+participant "SignalementDAO" as SDAO
+participant "PieceJointeDAO" as PJDAO
+database "MySQL primaire" as DB
+participant "Connexion JDBC dediee de reconciliation" as ReconConn
+participant "Journal technique" as Log
+Cron -> Recon : reconcilier() au demarrage puis periodiquement
+Recon -> Files : Lister les manifestes
+Files --> Recon : Manifestes (idOperation, idTentative, chemins, etat, lease, heartbeat)
+loop Pour chaque manifeste
+    alt Lease active OU verrou d execution fichier detenu
+        Recon -> Recon : Ignorer ; aucune suppression
+    else Lease expiree et verrou fichier libre
+        Recon -> Files : Acquerir verrou exclusif de reconciliation(idTentative)
+        alt Verrou fichier indisponible
+            Files --> Recon : Refuse
+            Recon -> Recon : Ignorer ; prochain passage
+        else Verrou fichier acquis
+            Files --> Recon : Acquis
+            Recon -> Files : Relire manifeste et lease sous verrou
+            alt Manifeste absent ou lease renouvelee
+                Files --> Recon : Ne plus traiter
+            else Erreur lecture manifeste
+                Files --> Recon : Erreur
+                Recon -> Log : AVERTISSEMENT ; conserver les fichiers, ne pas ouvrir de nettoyage SQL
+            else Tentative toujours candidate
+                Files --> Recon : Manifeste stable
+                Recon -> Recon : Ouvrir connexion JDBC dediee vers la base primaire
+                alt Connexion primaire ouverte
+                Recon -> ReconConn : GET_LOCK(nomVerrou(idTentative), 0)
+                ReconConn -> DB : GET_LOCK(nomVerrou(idTentative), 0)
+                alt GET_LOCK retourne 1
+                    DB --> ReconConn : 1
+                    ReconConn --> Recon : Verrou MySQL acquis
+                    Recon -> SDAO : trouverParIdOperation(idOperation, ReconConn)
+                    SDAO -> ReconConn : SELECT Signalement WHERE idOperation = ?
+                    ReconConn -> DB : SELECT Signalement WHERE idOperation = ?
+                    alt Lecture Signalement impossible
+                        DB --> ReconConn : SQLException
+                        ReconConn --> SDAO : Erreur
+                        SDAO --> Recon : Exception
+                        Recon -> Log : AVERTISSEMENT ; aucun fichier ni manifeste supprime
+                    else Aucun Signalement sur la base primaire
+                        DB --> ReconConn : Aucun resultat
+                        ReconConn --> SDAO : Vide
+                        SDAO --> Recon : Aucun Signalement
+                        Recon -> Files : Supprimer fichiers temp + finaux de cette tentative
+                        alt Nettoyage fichiers confirme
+                            Files --> Recon : Nettoyage confirme
+                            Recon -> Files : Supprimer le manifeste
+                        else Nettoyage partiel ou incertain
+                            Files --> Recon : Erreur
+                            Recon -> Log : AVERTISSEMENT ; conserver le manifeste pour nouvel essai
+                        end
+                    else Signalement existant
+                        DB --> ReconConn : Ligne Signalement
+                        ReconConn --> SDAO : Ligne
+                        SDAO --> Recon : Signalement
+                        Recon -> PJDAO : lireCheminsFinaux(idSignalement, ReconConn)
+                        PJDAO -> ReconConn : SELECT PieceJointe WHERE idSignalement = ?
+                        ReconConn -> DB : SELECT PieceJointe WHERE idSignalement = ?
+                        alt Lecture des metadonnees impossible
+                            DB --> ReconConn : SQLException
+                            ReconConn --> PJDAO : Erreur
+                            PJDAO --> Recon : Exception
+                            Recon -> Log : AVERTISSEMENT ; conserver fichiers et manifeste
+                        else Metadonnees lues
+                            DB --> ReconConn : Chemins en base
+                            ReconConn --> PJDAO : Chemins
+                            PJDAO --> Recon : Chemins
+                            alt Chemins du manifeste identiques aux chemins en base
+                                loop Pour chaque piece jointe
+                                    alt Fichier final present
+                                        Recon -> Recon : Rien a faire
+                                    else Fichier temporaire present
+                                        Recon -> Files : Deplacer temp vers final (atomique et idempotent)
+                                        alt Deplacement confirme
+                                            Files --> Recon : Fichier final present
+                                        else Echec deplacement
+                                            Files --> Recon : Erreur
+                                            Recon -> Log : ALERTE ; promotion incomplete
+                                        end
+                                    else Aucun fichier present
+                                        Recon -> Log : ALERTE ; piece jointe referencee mais absente ; promotion incomplete
+                                    end
+                                end
+                                alt Toutes les pieces sont presentes en final
+                                    Recon -> Files : Supprimer dossier temporaire puis manifeste apres verification
+                                else Au moins une piece manque ou deplacement incertain
+                                    Recon -> Log : Conserver manifeste et retenter ; aucune suppression du manifeste
+                                end
+                            else Chemins en base differents et ne referencent aucun fichier de cette tentative
+                                Recon -> Files : Supprimer uniquement les fichiers propres a cette tentative
+                                alt Nettoyage confirme
+                                    Files --> Recon : Nettoyage confirme
+                                    Recon -> Files : Supprimer manifeste
+                                else Nettoyage partiel ou incertain
+                                    Files --> Recon : Erreur
+                                    Recon -> Log : Conserver manifeste et retenter ; aucun autre fichier supprime
+                                end
+                            else Correspondance ambigue ou incoherente
+                                Recon -> Log : ALERTE ; aucune suppression automatique
+                                Recon -> Recon : Conserver fichiers et manifeste pour intervention
+                            end
+                        end
+                    end
+                    Recon -> ReconConn : RELEASE_LOCK(nomVerrou(idTentative)) dans finally
+                    ReconConn -> DB : RELEASE_LOCK(nomVerrou(idTentative))
+                    alt RELEASE_LOCK en erreur
+                        Recon -> Log : ERREUR ; invalider/aborter la connexion dediee, ne pas la remettre au pool
+                    else RELEASE_LOCK confirme
+                        DB --> ReconConn : 1
+                    end
+                else GET_LOCK retourne 0, NULL ou erreur
+                    DB --> ReconConn : 0 / NULL / SQLException
+                    ReconConn --> Recon : Verrou non acquis
+                    Recon -> Log : INFO/AVERTISSEMENT ; ne rien supprimer et retenter plus tard
+                end
+                Recon -> ReconConn : close() ; si fermeture incertaine, invalider la connexion dediee
+                else Echec ouverture connexion primaire
+                    Recon -> Log : AVERTISSEMENT ; aucun nettoyage, retenter plus tard
+                end
+            end
+            Recon -> Files : Liberer le verrou fichier de reconciliation dans finally
+            alt Echec liberation verrou fichier
+                Recon -> Log : ERREUR ; signaler verrou bloque et intervention exploitation
+            else Verrou fichier libere
+                Files --> Recon : OK
+            end
+        end
+    end
+end
+note over Recon, Files
+  Invariants de securite :
+  - La lease/heartbeat detecte une tentative potentiellement abandonnee ; elle n autorise jamais seule une suppression.
+  - Le verrou fichier de reconciliation exclut deux workers de nettoyage concurrents.
+  - Le GET_LOCK MySQL est obtenu sur une connexion dediee et la meme session reste utilisee
+    pour SELECT Signalement, SELECT PieceJointe et RELEASE_LOCK.
+  - Le processus de creation doit detenir le meme GET_LOCK sur la connexion qui porte sa transaction,
+    avant les INSERT et jusqu au COMMIT ou a l abandon de la transaction.
+  - GET_LOCK refuse ou en erreur : aucune lecture decisive ni suppression.
+  - Lecture SQL impossible, metadata ambigue ou nettoyage incertain : conserver le manifeste et retenter.
+  - La source de verite est la base primaire ; aucune replica potentiellement en retard.
+  - Les chemins finaux sont uniques par idTentative ; ne supprimer que les chemins enumeres dans
+    le manifeste et jamais un chemin reference par une autre ligne PieceJointe.
+  - La connexion de reconciliation est dediee : si RELEASE_LOCK/close echoue, l invalider ;
+    ne jamais la rendre au pool avec un verrou de session potentiellement detenu.
+  - Les parametres lease, heartbeat, periode, timeouts et version MySQL restent a definir
+    a partir de l environnement reel ; aucune valeur arbitraire n est imposee.
+end note
+@enduml

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/24"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tn.civitrack.presentation.admin.AgentsManagementController"
+      spacing="14">
+    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="card">
+        <Label text="Gestion des agents municipaux" styleClass="heading-xl"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Actualiser" onAction="#loadAgents" styleClass="btn-primary"/>
+    </HBox>
+
+    <VBox styleClass="card" spacing="10" VBox.vgrow="ALWAYS">
+        <Label fx:id="statusLabel" text="Chargement..." style="-fx-text-fill: #475569;"/>
+        <ListView fx:id="agentsListView" VBox.vgrow="ALWAYS"/>
+    </VBox>
+</VBox>

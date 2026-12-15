@@ -1,0 +1,186 @@
+package tn.civitrack.dao;
+
+import java.sql.CallableStatement;
+import java.sql.Connection;
+import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import tn.civitrack.model.Administrateur;
+import tn.civitrack.model.Agent;
+import tn.civitrack.model.Citoyen;
+import tn.civitrack.model.Utilisateur;
+
+public class JdbcUtilisateurDAO implements UtilisateurDAO {
+    @Override
+    public Optional<Utilisateur> trouverParEmail(String email, Connection conn) throws SQLException {
+        String sql = """
+            SELECT u.id_utilisateur, u.nom, u.prenom, u.email, u.telephone, u.mot_de_passe, u.actif,
+                   c.adresse, c.points, c.rayon_notification, c.notifications_in_app, c.notifications_email, c.notifications_sms,
+                   e.matricule, e.fonction, e.date_recrutement, e.id_service, e.type_employe
+            FROM utilisateur u
+            LEFT JOIN citoyen c ON c.id_utilisateur = u.id_utilisateur
+            LEFT JOIN employe e ON e.id_utilisateur = u.id_utilisateur
+            WHERE u.email = ?
+            """;
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, email);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapUser(rs)) : Optional.empty();
+            }
+        }
+    }
+
+    @Override
+    public Optional<Utilisateur> trouverParId(long id, Connection conn) throws SQLException {
+        String sql = """
+            SELECT u.id_utilisateur, u.nom, u.prenom, u.email, u.telephone, u.mot_de_passe, u.actif,
+                   c.adresse, c.points, c.rayon_notification, c.notifications_in_app, c.notifications_email, c.notifications_sms,
+                   e.matricule, e.fonction, e.date_recrutement, e.id_service, e.type_employe
+            FROM utilisateur u
+            LEFT JOIN citoyen c ON c.id_utilisateur = u.id_utilisateur
+            LEFT JOIN employe e ON e.id_utilisateur = u.id_utilisateur
+            WHERE u.id_utilisateur = ?
+            """;
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapUser(rs)) : Optional.empty();
+            }
+        }
+    }
+
+    private Utilisateur mapUser(ResultSet rs) throws SQLException {
+        String typeEmp = rs.getString("type_employe");
+        Utilisateur u;
+        if ("ADMINISTRATEUR".equals(typeEmp)) {
+            Administrateur adm = new Administrateur();
+            adm.setMatricule(rs.getString("matricule"));
+            adm.setFonction(rs.getString("fonction"));
+            Date dr = rs.getDate("date_recrutement");
+            if (dr != null) adm.setDateRecrutement(dr.toLocalDate());
+            long idSrv = rs.getLong("id_service");
+            adm.setIdService(rs.wasNull() ? null : idSrv);
+            u = adm;
+        } else if ("AGENT".equals(typeEmp)) {
+            Agent agt = new Agent();
+            agt.setMatricule(rs.getString("matricule"));
+            agt.setFonction(rs.getString("fonction"));
+            Date dr = rs.getDate("date_recrutement");
+            if (dr != null) agt.setDateRecrutement(dr.toLocalDate());
+            agt.setIdService(rs.getLong("id_service"));
+            u = agt;
+        } else {
+            Citoyen cit = new Citoyen();
+            cit.setAdresse(rs.getString("adresse"));
+            cit.setPoints(rs.getInt("points"));
+            cit.modifierPreferences(
+                rs.getBoolean("notifications_in_app"),
+                rs.getBoolean("notifications_email"),
+                rs.getBoolean("notifications_sms"),
+                rs.getDouble("rayon_notification")
+            );
+            u = cit;
+        }
+        u.setId(rs.getLong("id_utilisateur"));
+        u.setNom(rs.getString("nom"));
+        u.setPrenom(rs.getString("prenom"));
+        u.setEmail(rs.getString("email"));
+        u.setTelephone(rs.getString("telephone"));
+        u.setMotDePasseHash(rs.getString("mot_de_passe"));
+        u.setActif(rs.getBoolean("actif"));
+        return u;
+    }
+
+    @Override
+    public long creerCitoyen(Citoyen c, Connection conn) throws SQLException {
+        String sqlU = "INSERT INTO utilisateur (nom, prenom, email, telephone, mot_de_passe) VALUES (?, ?, ?, ?, ?)";
+        long id;
+        try (PreparedStatement ps = conn.prepareStatement(sqlU, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, c.getNom());
+            ps.setString(2, c.getPrenom());
+            ps.setString(3, c.getEmail());
+            ps.setString(4, c.getTelephone());
+            ps.setString(5, c.getMotDePasseHash());
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (!rs.next()) throw new SQLException("Echec création utilisateur");
+                id = rs.getLong(1);
+            }
+        }
+        String sqlC = "INSERT INTO citoyen (id_utilisateur, adresse, rayon_notification, notifications_in_app, notifications_email, notifications_sms) VALUES (?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sqlC)) {
+            ps.setLong(1, id);
+            ps.setString(2, c.getAdresse());
+            ps.setDouble(3, c.getRayonNotification());
+            ps.setBoolean(4, c.isNotificationsInApp());
+            ps.setBoolean(5, c.isNotificationsEmail());
+            ps.setBoolean(6, c.isNotificationsSMS());
+            ps.executeUpdate();
+        }
+        c.setId(id);
+        return id;
+    }
+
+    @Override
+    public long creerEmployeViaProcedure(Agent agent, String motDePasseHash, Connection conn) throws SQLException {
+        String call = "{CALL creer_employe(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}";
+        try (CallableStatement cs = conn.prepareCall(call)) {
+            cs.setString(1, agent.getNom());
+            cs.setString(2, agent.getPrenom());
+            cs.setString(3, agent.getEmail());
+            cs.setString(4, agent.getTelephone());
+            cs.setString(5, motDePasseHash);
+            cs.setString(6, agent.getMatricule());
+            cs.setString(7, agent.getFonction());
+            cs.setDate(8, Date.valueOf(agent.getDateRecrutement()));
+            if (agent.getIdService() == null) cs.setNull(9, Types.BIGINT);
+            else cs.setLong(9, agent.getIdService());
+            cs.setString(10, agent.getTypeEmploye().name());
+            try (ResultSet rs = cs.executeQuery()) {
+                if (rs.next()) {
+                    long id = rs.getLong("id_utilisateur_cree");
+                    agent.setId(id);
+                    return id;
+                }
+            }
+        }
+        throw new SQLException("creer_employe n'a pas retourné d'identifiant");
+    }
+
+    @Override
+    public List<Agent> listerAgents(Connection conn) throws SQLException {
+        String sql = """
+            SELECT u.id_utilisateur, u.nom, u.prenom, u.email, u.telephone, u.mot_de_passe, u.actif,
+                   e.matricule, e.fonction, e.date_recrutement, e.id_service
+            FROM utilisateur u
+            JOIN employe e ON e.id_utilisateur = u.id_utilisateur
+            JOIN agent a ON a.id_employe = e.id_utilisateur
+            ORDER BY u.nom, u.prenom
+            """;
+        try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            List<Agent> list = new ArrayList<>();
+            while (rs.next()) {
+                Agent agt = new Agent();
+                agt.setId(rs.getLong("id_utilisateur"));
+                agt.setNom(rs.getString("nom"));
+                agt.setPrenom(rs.getString("prenom"));
+                agt.setEmail(rs.getString("email"));
+                agt.setTelephone(rs.getString("telephone"));
+                agt.setActif(rs.getBoolean("actif"));
+                agt.setMatricule(rs.getString("matricule"));
+                agt.setFonction(rs.getString("fonction"));
+                Date dr = rs.getDate("date_recrutement");
+                if (dr != null) agt.setDateRecrutement(dr.toLocalDate());
+                agt.setIdService(rs.getLong("id_service"));
+                list.add(agt);
+            }
+            return list;
+        }
+    }
+}

@@ -1,0 +1,91 @@
+name: CiviTrack PlantUML validation
+
+on:
+  push:
+    branches:
+      - main
+      - civitrack-architecture-audit-v11
+      - civitrack-uml-consolidation-v16
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y graphviz
+
+      - name: Download PlantUML
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/plantuml/plantuml/releases/latest/download/plantuml.jar \
+            --output plantuml.jar
+          java -jar plantuml.jar -version
+
+      - name: Diagnose each CiviTrack diagram
+        id: diagnose
+        continue-on-error: true
+        run: |
+          files=(
+            PUML/CiviTrack_Architecture_V2.puml
+            PUML/CiviTrack_Diagramme_Classes_V14.puml
+            PUML/CiviTrack_Use_Case_Diagramme_General_V13.puml
+            PUML/CiviTrack_Control_Flow_V12.puml
+          )
+          failed=0
+          for file in "${files[@]}"; do
+            echo "::group::Checking $file"
+            if java -jar plantuml.jar -checkonly -verbose "$file"; then
+              echo "PASS: $file"
+            else
+              echo "FAIL: $file"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+          exit "$failed"
+
+      - name: Render diagnostic SVGs, including error diagrams
+        if: always()
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/plantuml-rendered"
+          for file in \
+            PUML/CiviTrack_Architecture_V2.puml \
+            PUML/CiviTrack_Diagramme_Classes_V14.puml \
+            PUML/CiviTrack_Use_Case_Diagramme_General_V13.puml \
+            PUML/CiviTrack_Control_Flow_V12.puml; do
+            echo "::group::Rendering $file"
+            java -jar plantuml.jar -tsvg -o "$GITHUB_WORKSPACE/plantuml-rendered" "$file" || true
+            echo "::endgroup::"
+          done
+          find "$GITHUB_WORKSPACE/plantuml-rendered" -maxdepth 1 -type f -print
+
+      - name: Upload SVG diagnostic artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: civitrack-plantuml-diagnostics
+          path: ${{ github.workspace }}/plantuml-rendered/*
+          if-no-files-found: warn
+
+      - name: Enforce successful validation and rendering
+        if: always()
+        run: |
+          test "${{ steps.diagnose.outputs.failed }}" = "0"
+          # 3 standalone SVGs + 7 SVG pages generated from the Control Flow source (including page splits).
+          test "$(find "$GITHUB_WORKSPACE/plantuml-rendered" -maxdepth 1 -name '*.svg' | wc -l)" -eq 10

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/24"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tn.civitrack.presentation.citizen.MyReportsController"
+      spacing="14">
+    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="card">
+        <Label text="Mes signalements" styleClass="heading-xl"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Actualiser" onAction="#loadReports" styleClass="btn-primary"/>
+        <Button text="Ouvrir le détail" onAction="#openSelected" styleClass="btn-teal"/>
+    </HBox>
+
+    <VBox styleClass="card" spacing="10" VBox.vgrow="ALWAYS">
+        <Label fx:id="statusLabel" text="Chargement..." style="-fx-text-fill: #475569;"/>
+        <ListView fx:id="reportsListView" VBox.vgrow="ALWAYS"/>
+    </VBox>
+</VBox>

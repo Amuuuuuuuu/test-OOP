@@ -1,0 +1,77 @@
+package tn.civitrack.service;
+
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import tn.civitrack.dao.AffectationDAO;
+import tn.civitrack.dao.ServiceDAO;
+import tn.civitrack.dao.SignalementDAO;
+import tn.civitrack.dao.TransactionManager;
+import tn.civitrack.model.Affectation;
+import tn.civitrack.model.HistoriqueStatut;
+import tn.civitrack.model.Service;
+import tn.civitrack.model.Signalement;
+import tn.civitrack.model.Utilisateur;
+import tn.civitrack.model.enums.StatutSignalement;
+
+public class AffectationService {
+    private final SignalementDAO signalementDAO;
+    private final ServiceDAO serviceDAO;
+    private final AffectationDAO affectationDAO;
+    private final TransactionManager tx;
+
+    public AffectationService(SignalementDAO signalementDAO, ServiceDAO serviceDAO, AffectationDAO affectationDAO, TransactionManager tx) {
+        this.signalementDAO = signalementDAO;
+        this.serviceDAO = serviceDAO;
+        this.affectationDAO = affectationDAO;
+        this.tx = tx;
+    }
+
+    public Affectation affecterAuService(long idSignalement, long idService, String commentaire, Utilisateur admin) throws SQLException {
+        if (admin == null || !"ADMINISTRATEUR".equals(admin.getRole())) {
+            throw new SecurityException("Seul l'Administrateur central peut affecter un signalement");
+        }
+        return tx.inTransaction(conn -> {
+            Signalement sig = signalementDAO.trouverParId(idSignalement, conn)
+                .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
+            Service srv = serviceDAO.trouverParId(idService, conn)
+                .orElseThrow(() -> new IllegalArgumentException("Service introuvable"));
+
+            if (!srv.isActif()) throw new IllegalStateException("Service inactif");
+            if (!srv.getCompetences().contains(sig.getTypeProbleme())) {
+                throw new IllegalStateException("Compétence manquante pour " + sig.getTypeProbleme());
+            }
+            if (!srv.getZoneIds().contains(sig.getIdZone())) {
+                throw new IllegalStateException("Zone non couverte par ce service");
+            }
+            if (sig.getStatut() != StatutSignalement.VALIDE && sig.getStatut() != StatutSignalement.AFFECTE_AU_SERVICE_COMPETENT) {
+                throw new IllegalStateException("Statut incompatible avec l'affectation : " + sig.getStatut());
+            }
+
+            var active = affectationDAO.trouverActiveParSignalement(sig.getId(), conn);
+            if (active.isPresent()) {
+                affectationDAO.cloturer(active.get().getId(), Timestamp.valueOf(LocalDateTime.now()), conn);
+            }
+
+            Affectation aff = new Affectation();
+            aff.setIdSignalement(sig.getId());
+            aff.setIdService(srv.getId());
+            aff.setIdAdministrateur(admin.getId());
+            aff.modifierCommentaire(commentaire);
+            affectationDAO.creer(aff, conn);
+
+            StatutSignalement ancien = sig.getStatut();
+            sig.changerStatut(StatutSignalement.AFFECTE_AU_SERVICE_COMPETENT);
+            signalementDAO.mettreAJourStatutEtPriorite(sig, conn);
+
+            HistoriqueStatut h = new HistoriqueStatut();
+            h.setIdSignalement(sig.getId());
+            h.setIdUtilisateur(admin.getId());
+            h.setAncienStatut(ancien);
+            h.setNouveauStatut(StatutSignalement.AFFECTE_AU_SERVICE_COMPETENT);
+            h.setCommentaire(commentaire != null ? commentaire : "Affecté à " + srv.getNom());
+            signalementDAO.enregistrerHistorique(h, conn);
+            return aff;
+        });
+    }
+}

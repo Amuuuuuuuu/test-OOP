@@ -1,0 +1,67 @@
+name: MySQL 8.4 DDL Validation
+
+on:
+  push:
+    branches:
+      - database/civitrack-mysql-ddl
+    paths:
+      - "Database/01_CiviTrack_Schema_MySQL.sql"
+      - ".github/workflows/mysql-ddl-validation.yml"
+  pull_request:
+    paths:
+      - "Database/01_CiviTrack_Schema_MySQL.sql"
+      - ".github/workflows/mysql-ddl-validation.yml"
+
+jobs:
+  validate-schema:
+    name: Create schema on MySQL 8.4
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Execute DDL
+        run: |
+          mysql --protocol=tcp --host=127.0.0.1 --port=3306 --user=root --password=root \
+            < Database/01_CiviTrack_Schema_MySQL.sql
+
+      - name: Verify created objects
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TABLES=$(mysql --protocol=tcp -h127.0.0.1 -P3306 -uroot -proot -Nse \
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='civitrack' AND table_type='BASE TABLE';")
+
+          TRIGGERS=$(mysql --protocol=tcp -h127.0.0.1 -P3306 -uroot -proot -Nse \
+            "SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='civitrack';")
+
+          PROCEDURES=$(mysql --protocol=tcp -h127.0.0.1 -P3306 -uroot -proot -Nse \
+            "SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='civitrack' AND routine_type='PROCEDURE';")
+
+          echo "Tables: $TABLES"
+          echo "Triggers: $TRIGGERS"
+          echo "Procedures: $PROCEDURES"
+
+          test "$TABLES" -eq 19
+          test "$TRIGGERS" -eq 11
+          test "$PROCEDURES" -eq 1
+
+      - name: Show schema summary
+        run: |
+          mysql --protocol=tcp -h127.0.0.1 -P3306 -uroot -proot -e \
+            "SELECT table_name FROM information_schema.tables WHERE table_schema='civitrack' ORDER BY table_name;"

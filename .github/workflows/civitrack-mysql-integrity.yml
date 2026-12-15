@@ -1,0 +1,40 @@
+name: CiviTrack MySQL Integrity Tests
+
+on:
+  push:
+    branches:
+      - test
+    paths:
+      - "Database/**"
+      - ".github/workflows/civitrack-mysql-integrity.yml"
+  pull_request:
+    paths:
+      - "Database/**"
+      - ".github/workflows/civitrack-mysql-integrity.yml"
+
+jobs:
+  integrity:
+    name: MySQL 8.4 integrity constraints
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Create isolated schema
+        run: |
+          mysql --protocol=tcp -h127.0.0.1 -P3306 -uroot -proot < Database/01_CiviTrack_Schema_MySQL.sql
+      - name: Run integrity tests
+        run: |
+          chmod +x Database/tests/mysql-integrity-tests.sh
+          Database/tests/mysql-integrity-tests.sh

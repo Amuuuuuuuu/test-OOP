@@ -1,0 +1,485 @@
+package tn.civitrack.backend;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.sql.SQLException;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.Executors;
+import tn.civitrack.config.AppConfig;
+import tn.civitrack.dao.AffectationDAO;
+import tn.civitrack.dao.ContestationDAO;
+import tn.civitrack.dao.InterventionDAO;
+import tn.civitrack.dao.JdbcSignalementDAO;
+import tn.civitrack.dao.JdbcUtilisateurDAO;
+import tn.civitrack.dao.NotificationDAO;
+import tn.civitrack.dao.ServiceDAO;
+import tn.civitrack.dao.TransactionManager;
+import tn.civitrack.dao.ZoneGeographiqueDAO;
+import tn.civitrack.model.Agent;
+import tn.civitrack.model.Contestation;
+import tn.civitrack.model.ReponseQuestionnaire;
+import tn.civitrack.model.Service;
+import tn.civitrack.model.Signalement;
+import tn.civitrack.model.Utilisateur;
+import tn.civitrack.model.enums.Priorite;
+import tn.civitrack.model.enums.TypeProbleme;
+import tn.civitrack.service.AffectationService;
+import tn.civitrack.service.AuthService;
+import tn.civitrack.service.InterventionService;
+import tn.civitrack.service.QuestionnaireService;
+import tn.civitrack.service.SignalementService;
+import tn.civitrack.service.StatistiquesService;
+
+public class CiviTrackHttpServer {
+    private final HttpServer server;
+    private final ObjectMapper mapper;
+    private final AuthService authService;
+    private final SignalementService signalementService;
+    private final QuestionnaireService questionnaireService;
+    private final AffectationService affectationService;
+    private final InterventionService interventionService;
+    private final StatistiquesService statistiquesService;
+    private final JdbcSignalementDAO signalementDAO = new JdbcSignalementDAO();
+    private final JdbcUtilisateurDAO utilisateurDAO = new JdbcUtilisateurDAO();
+    private final ServiceDAO serviceDAO = new ServiceDAO();
+    private final ZoneGeographiqueDAO zoneDAO = new ZoneGeographiqueDAO();
+    private final NotificationDAO notificationDAO = new NotificationDAO();
+    private final InterventionDAO interventionDAO = new InterventionDAO();
+    private final ContestationDAO contestationDAO = new ContestationDAO();
+    private final TransactionManager tx = new TransactionManager();
+
+    public CiviTrackHttpServer(int port) throws IOException {
+        this.mapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        this.authService = new AuthService(utilisateurDAO, tx);
+        this.questionnaireService = new QuestionnaireService();
+        this.signalementService = new SignalementService(signalementDAO, questionnaireService, tx);
+        AffectationDAO affDAO = new AffectationDAO();
+        this.affectationService = new AffectationService(signalementDAO, serviceDAO, affDAO, tx);
+        this.interventionService = new InterventionService(signalementDAO, affDAO, interventionDAO, tx);
+        this.statistiquesService = new StatistiquesService(signalementDAO, tx);
+
+        this.server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        this.server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        registerRoutes();
+    }
+
+    private void registerRoutes() {
+        server.createContext("/api/auth/login", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Map<?, ?> body = readJson(ex, Map.class);
+            var res = authService.login(str(body, "email"), str(body, "password"));
+            sendJson(ex, 200, Map.of("token", res.token(), "role", res.utilisateur().getRole(), "user", res.utilisateur()));
+        }));
+
+        server.createContext("/api/auth/register", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Map<?, ?> body = readJson(ex, Map.class);
+            var res = authService.registerCitoyen(
+                str(body, "nom"), str(body, "prenom"), str(body, "email"),
+                str(body, "telephone"), str(body, "adresse"), str(body, "password")
+            );
+            sendJson(ex, 201, Map.of("token", res.token(), "role", res.utilisateur().getRole(), "user", res.utilisateur()));
+        }));
+
+        server.createContext("/api/auth/me", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            Utilisateur u = requireAuth(ex);
+            sendJson(ex, 200, u);
+        }));
+
+        server.createContext("/api/questionnaire/active", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            sendJson(ex, 200, questionnaireService.chargerDefinitionActive());
+        }));
+
+        server.createContext("/api/signalements/public", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            List<Signalement> items = tx.inTransaction(signalementDAO::listerPublics);
+            sendJson(ex, 200, items);
+        }));
+
+        server.createContext("/api/signalements/suivi-anonyme", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST"); // POST only: never put codeSuivi in URL
+            Map<?, ?> body = readJson(ex, Map.class);
+            Signalement s = signalementService.suivreAnonyme(str(body, "reference"), str(body, "codeSuivi"));
+            sendJson(ex, 200, s);
+        }));
+
+        server.createContext("/api/signalements/lier-anonyme", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Utilisateur citoyen = requireRole(ex, "CITOYEN");
+            Map<?, ?> body = readJson(ex, Map.class);
+            Signalement s = signalementService.lierSignalementAnonyme(str(body, "reference"), str(body, "codeSuivi"), citoyen);
+            sendJson(ex, 200, s);
+        }));
+
+        server.createContext("/api/signalements/mine", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            Utilisateur u = requireRole(ex, "CITOYEN");
+            sendJson(ex, 200, tx.inTransaction(conn -> signalementDAO.listerParCitoyen(u.getId(), conn)));
+        }));
+
+        server.createContext("/api/signalements/service", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            Agent agt = (Agent) requireRole(ex, "AGENT");
+            sendJson(ex, 200, tx.inTransaction(conn -> signalementDAO.listerParService(agt.getIdService(), conn)));
+        }));
+
+        server.createContext("/api/signalements/historique", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            long idSig = queryLong(ex, "idSignalement");
+            sendJson(ex, 200, tx.inTransaction(conn -> signalementDAO.listerHistorique(idSig, conn)));
+        }));
+
+        server.createContext("/api/signalements/confirmer", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Utilisateur citoyen = requireRole(ex, "CITOYEN");
+            Map<?, ?> body = readJson(ex, Map.class);
+            long idSig = Long.parseLong(String.valueOf(body.get("idSignalement")));
+            String commentaire = str(body, "commentaire");
+            tx.inTransaction(conn -> {
+                signalementDAO.ajouterConfirmation(idSig, citoyen.getId(), commentaire, conn);
+                return null;
+            });
+            sendJson(ex, 201, Map.of("status", "confirmed"));
+        }));
+
+        server.createContext("/api/signalements/commenter", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Utilisateur u = requireAuth(ex);
+            Map<?, ?> body = readJson(ex, Map.class);
+            long idSig = Long.parseLong(String.valueOf(body.get("idSignalement")));
+            String contenu = str(body, "contenu");
+            if (contenu == null || contenu.isBlank()) throw new IllegalArgumentException("Contenu obligatoire");
+            tx.inTransaction(conn -> {
+                signalementDAO.ajouterCommentaire(idSig, u.getId(), contenu.trim(), conn);
+                return null;
+            });
+            sendJson(ex, 201, Map.of("status", "commented"));
+        }));
+
+        server.createContext("/api/signalements", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Optional<Utilisateur> u = resolveUser(ex);
+            Map<?, ?> body = readJson(ex, Map.class);
+            @SuppressWarnings("unchecked")
+            List<Map<String, String>> rawResp = (List<Map<String, String>>) body.get("reponsesQuestionnaire");
+            List<ReponseQuestionnaire> reponses = rawResp == null ? List.of() : rawResp.stream()
+                .map(m -> new ReponseQuestionnaire(m.get("codeQuestion"), m.get("valeurReponse")))
+                .toList();
+            Signalement s = signalementService.creerSignalement(
+                UUID.fromString(str(body, "idOperation")),
+                str(body, "titre"),
+                str(body, "description"),
+                TypeProbleme.valueOf(str(body, "typeProbleme")),
+                Double.parseDouble(String.valueOf(body.get("latitude"))),
+                Double.parseDouble(String.valueOf(body.get("longitude"))),
+                str(body, "adresse"),
+                Long.parseLong(String.valueOf(body.get("idZone"))),
+                Boolean.TRUE.equals(body.get("creeAnonymement")),
+                str(body, "codeSuivi"),
+                reponses,
+                u.orElse(null)
+            );
+            sendJson(ex, 201, s);
+        }));
+
+        server.createContext("/api/interventions/service", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            Agent agt = (Agent) requireRole(ex, "AGENT");
+            sendJson(ex, 200, tx.inTransaction(conn -> interventionDAO.listerParService(agt.getIdService(), conn)));
+        }));
+
+        server.createContext("/api/interventions/signalement", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            requireAuth(ex);
+            long idSig = queryLong(ex, "idSignalement");
+            sendJson(ex, 200, tx.inTransaction(conn -> interventionDAO.listerParSignalement(idSig, conn)));
+        }));
+
+        server.createContext("/api/interventions/action", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Agent agt = (Agent) requireRole(ex, "AGENT");
+            Map<?, ?> body = readJson(ex, Map.class);
+            long idSig = Long.parseLong(String.valueOf(body.get("idSignalement")));
+            long idInt = Long.parseLong(String.valueOf(body.get("idIntervention")));
+            String action = str(body, "action");
+            switch (action != null ? action : "") {
+                case "DEMARRER" -> interventionService.demarrerIntervention(idSig, idInt, agt);
+                case "REPORTER" -> {
+                    String dt = str(body, "nouvelleDate");
+                    LocalDateTime nouvelleDate = (dt != null && !dt.isBlank()) ? LocalDateTime.parse(dt) : LocalDateTime.now().plusDays(1);
+                    interventionService.reporterIntervention(idSig, idInt, nouvelleDate, str(body, "motif"), agt);
+                }
+                case "ANNULER" -> interventionService.annulerIntervention(idSig, idInt, str(body, "motif"), str(body, "travauxPartiels"), agt);
+                case "TERMINER" -> interventionService.terminerIntervention(idSig, idInt, str(body, "descriptionTravaux"), str(body, "observation"), agt);
+                default -> throw new IllegalArgumentException("Action intervention inconnue");
+            }
+            sendJson(ex, 200, Map.of("status", "ok"));
+        }));
+
+        server.createContext("/api/interventions", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Agent agt = (Agent) requireRole(ex, "AGENT");
+            Map<?, ?> body = readJson(ex, Map.class);
+            long idSig = Long.parseLong(String.valueOf(body.get("idSignalement")));
+            int duree = Integer.parseInt(String.valueOf(body.get("dureeEstimee")));
+            String dt = str(body, "dateProgrammation");
+            LocalDateTime dateProg = (dt != null && !dt.isBlank()) ? LocalDateTime.parse(dt) : LocalDateTime.now().plusDays(1);
+            var created = interventionService.programmerIntervention(
+                idSig, dateProg, duree, str(body, "nomEquipe"), str(body, "observation"), agt
+            );
+            sendJson(ex, 201, created);
+        }));
+
+        server.createContext("/api/contestations", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Utilisateur citoyen = requireRole(ex, "CITOYEN");
+            Map<?, ?> body = readJson(ex, Map.class);
+            Contestation c = new Contestation();
+            c.setIdSignalement(Long.parseLong(String.valueOf(body.get("idSignalement"))));
+            c.setIdCitoyen(citoyen.getId());
+            String motif = str(body, "motif");
+            if (motif == null || motif.isBlank()) throw new IllegalArgumentException("Motif obligatoire");
+            c.setMotif(motif.trim());
+            tx.inTransaction(conn -> {
+                contestationDAO.creer(c, conn);
+                return null;
+            });
+            sendJson(ex, 201, c);
+        }));
+
+        server.createContext("/api/admin/stats", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            requireRole(ex, "ADMINISTRATEUR");
+            sendJson(ex, 200, statistiquesService.calculerGlobales());
+        }));
+
+        server.createContext("/api/admin/signalements", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            requireRole(ex, "ADMINISTRATEUR");
+            sendJson(ex, 200, tx.inTransaction(signalementDAO::listerTous));
+        }));
+
+        server.createContext("/api/admin/valider", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Utilisateur admin = requireRole(ex, "ADMINISTRATEUR");
+            Map<?, ?> body = readJson(ex, Map.class);
+            Signalement s = signalementService.validerParAdmin(
+                Long.parseLong(String.valueOf(body.get("idSignalement"))),
+                Priorite.valueOf(str(body, "priorite")),
+                str(body, "commentaire"),
+                admin
+            );
+            sendJson(ex, 200, s);
+        }));
+
+        server.createContext("/api/admin/resoudre", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Utilisateur admin = requireRole(ex, "ADMINISTRATEUR");
+            Map<?, ?> body = readJson(ex, Map.class);
+            Signalement s = signalementService.deciderResolutionParAdmin(
+                Long.parseLong(String.valueOf(body.get("idSignalement"))),
+                str(body, "commentaire"),
+                admin,
+                interventionDAO
+            );
+            sendJson(ex, 200, s);
+        }));
+
+        server.createContext("/api/admin/affecter", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Utilisateur admin = requireRole(ex, "ADMINISTRATEUR");
+            Map<?, ?> body = readJson(ex, Map.class);
+            var aff = affectationService.affecterAuService(
+                Long.parseLong(String.valueOf(body.get("idSignalement"))),
+                Long.parseLong(String.valueOf(body.get("idService"))),
+                str(body, "commentaire"),
+                admin
+            );
+            sendJson(ex, 200, aff);
+        }));
+
+        server.createContext("/api/admin/contestations/decision", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Utilisateur admin = requireRole(ex, "ADMINISTRATEUR");
+            Map<?, ?> body = readJson(ex, Map.class);
+            long idCont = Long.parseLong(String.valueOf(body.get("idContestation")));
+            boolean accepter = Boolean.TRUE.equals(body.get("accepter"));
+            String decision = str(body, "decision");
+            Contestation updated = tx.inTransaction(conn -> {
+                Contestation c = contestationDAO.trouverParId(idCont, conn)
+                    .orElseThrow(() -> new IllegalArgumentException("Contestation introuvable"));
+                if (accepter) c.accepter(decision, admin.getId());
+                else c.rejeter(decision, admin.getId());
+                contestationDAO.enregistrerDecision(c, conn);
+                return c;
+            });
+            sendJson(ex, 200, updated);
+        }));
+
+        server.createContext("/api/admin/contestations", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            requireRole(ex, "ADMINISTRATEUR");
+            sendJson(ex, 200, tx.inTransaction(contestationDAO::listerToutes));
+        }));
+
+        server.createContext("/api/admin/agents", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            requireRole(ex, "ADMINISTRATEUR");
+            sendJson(ex, 200, tx.inTransaction(utilisateurDAO::listerAgents));
+        }));
+
+        server.createContext("/api/admin/services", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            requireRole(ex, "ADMINISTRATEUR");
+            Map<?, ?> body = readJson(ex, Map.class);
+            Service srv = new Service();
+            String nom = str(body, "nom");
+            if (nom == null || nom.isBlank()) throw new IllegalArgumentException("Nom du service obligatoire");
+            srv.setNom(nom.trim());
+            srv.setDescription(str(body, "description"));
+            srv.setEmail(str(body, "email"));
+            srv.setTelephone(str(body, "telephone"));
+            srv.setActif(true);
+            tx.inTransaction(conn -> serviceDAO.creer(srv, conn));
+            sendJson(ex, 201, srv);
+        }));
+
+        server.createContext("/api/zones", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            sendJson(ex, 200, tx.inTransaction(zoneDAO::listerToutes));
+        }));
+
+        server.createContext("/api/services", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            sendJson(ex, 200, tx.inTransaction(serviceDAO::listerTous));
+        }));
+
+        server.createContext("/api/notifications/lire", ex -> handle(ex, () -> {
+            requireMethod(ex, "POST");
+            Utilisateur u = requireAuth(ex);
+            Map<?, ?> body = readJson(ex, Map.class);
+            long idNotif = Long.parseLong(String.valueOf(body.get("idNotification")));
+            tx.inTransaction(conn -> {
+                notificationDAO.marquerLue(idNotif, u.getId(), conn);
+                return null;
+            });
+            sendJson(ex, 200, Map.of("status", "read"));
+        }));
+
+        server.createContext("/api/notifications", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            Utilisateur u = requireAuth(ex);
+            sendJson(ex, 200, tx.inTransaction(conn -> notificationDAO.listerPourUtilisateur(u.getId(), conn)));
+        }));
+    }
+
+    public void start() {
+        server.start();
+    }
+
+    public void stop() {
+        server.stop(0);
+    }
+
+    @FunctionalInterface
+    private interface HandlerAction {
+        void run() throws Exception;
+    }
+
+    private void handle(HttpExchange ex, HandlerAction action) throws IOException {
+        try {
+            action.run();
+        } catch (SecurityException se) {
+            sendJson(ex, 403, Map.of("error", se.getMessage()));
+        } catch (IllegalArgumentException iae) {
+            sendJson(ex, 400, Map.of("error", iae.getMessage()));
+        } catch (IllegalStateException ise) {
+            sendJson(ex, 409, Map.of("error", ise.getMessage()));
+        } catch (SQLException sqle) {
+            sendJson(ex, 500, Map.of("error", "Erreur base de données"));
+        } catch (Exception e) {
+            sendJson(ex, 500, Map.of("error", "Erreur interne serveur"));
+        }
+    }
+
+    private long queryLong(HttpExchange ex, String param) {
+        String query = ex.getRequestURI().getQuery();
+        if (query != null) {
+            for (String pair : query.split("&")) {
+                String[] kv = pair.split("=", 2);
+                if (kv.length == 2 && kv[0].equals(param)) {
+                    return Long.parseLong(kv[1]);
+                }
+            }
+        }
+        throw new IllegalArgumentException("Paramètre requis : " + param);
+    }
+
+    private Optional<Utilisateur> resolveUser(HttpExchange ex) throws SQLException {
+        String auth = ex.getRequestHeaders().getFirst("Authorization");
+        if (auth != null && auth.startsWith("Bearer ")) {
+            return authService.resolveSession(auth.substring(7).trim());
+        }
+        return Optional.empty();
+    }
+
+    private Utilisateur requireAuth(HttpExchange ex) throws SQLException {
+        return resolveUser(ex).orElseThrow(() -> new SecurityException("Authentification requise"));
+    }
+
+    private Utilisateur requireRole(HttpExchange ex, String role) throws SQLException {
+        Utilisateur u = requireAuth(ex);
+        if (!role.equals(u.getRole())) {
+            throw new SecurityException("Rôle insuffisant : " + role + " requis");
+        }
+        return u;
+    }
+
+    private void requireMethod(HttpExchange ex, String method) {
+        if (!method.equalsIgnoreCase(ex.getRequestMethod())) {
+            throw new IllegalArgumentException("Méthode HTTP non supportée");
+        }
+    }
+
+    private <T> T readJson(HttpExchange ex, Class<T> type) throws IOException {
+        try (InputStream is = ex.getRequestBody()) {
+            return mapper.readValue(is, type);
+        }
+    }
+
+    private String str(Map<?, ?> m, String key) {
+        Object v = m.get(key);
+        return v == null ? null : String.valueOf(v);
+    }
+
+    private void sendJson(HttpExchange ex, int status, Object payload) throws IOException {
+        byte[] bytes = mapper.writeValueAsBytes(payload);
+        ex.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
+        ex.sendResponseHeaders(status, bytes.length);
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(bytes);
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        int port = AppConfig.getBackendPort();
+        CiviTrackHttpServer http = new CiviTrackHttpServer(port);
+        http.start();
+        System.out.println("CiviTrack HTTP Backend démarré sur le port " + port);
+    }
+}

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.web.WebView?>
+
+<VBox xmlns="http://javafx.com/javafx/24"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tn.civitrack.presentation.publicspace.PublicMapController"
+      spacing="14">
+    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="card">
+        <Label text="Carte publique des signalements validés" styleClass="heading-md"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <ComboBox fx:id="statutFilterCombo" promptText="Filtrer par statut"/>
+        <Button text="Actualiser" onAction="#loadPublicReports" styleClass="btn-primary"/>
+    </HBox>
+
+    <HBox spacing="14" VBox.vgrow="ALWAYS">
+        <VBox styleClass="card" HBox.hgrow="ALWAYS" prefWidth="700">
+            <WebView fx:id="mapWebView" VBox.vgrow="ALWAYS"/>
+        </VBox>
+        <VBox styleClass="card" prefWidth="360" spacing="10">
+            <Label text="Signalements publics" styleClass="heading-md"/>
+            <Label fx:id="statusLabel" text="Chargement..." style="-fx-text-fill: #475569; -fx-font-size: 12px;"/>
+            <ListView fx:id="reportsListView" VBox.vgrow="ALWAYS"/>
+            <Button text="Voir détails publics" onAction="#openSelectedDetail" maxWidth="Infinity" styleClass="btn-teal"/>
+        </VBox>
+    </HBox>
+</VBox>

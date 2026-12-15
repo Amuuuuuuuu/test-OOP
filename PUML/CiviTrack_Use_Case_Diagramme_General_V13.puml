@@ -1,0 +1,278 @@
+@startuml CiviTrack_Use_Case_General_V13
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  ArrowColor #475569
+}
+skinparam rectangle {
+  BorderColor #64748B
+}
+
+' =========================
+' ACTEURS
+' =========================
+actor Visiteur as Visitor
+actor Citoyen as Citizen
+actor Administrateur as Admin
+actor Agent
+
+' Acteurs secondaires : services externes prévus dans l'architecture cible
+actor "Service Email" as EmailService
+actor "Passerelle SMS" as SmsGateway
+actor "Service de tuiles OpenStreetMap" as OSMService
+
+' Le citoyen possède les capacités publiques du visiteur.
+Citizen --|> Visitor
+
+rectangle "CiviTrack" {
+
+  package "Espace public" {
+    usecase "Consulter la carte\npublique" as UC01
+    usecase "Filtrer les\nsignalements" as UC02
+    usecase "Consulter les détails\nd'un signalement" as UC03
+    usecase "Créer un\nsignalement" as UC04
+    usecase "Localiser le\nproblème" as UC05
+    usecase "Confirmer\nl'envoi" as UC06
+    usecase "Ajouter des photos" as UC07
+    usecase "Répondre au\nquestionnaire" as UC08
+    usecase "Suivre un signalement\nanonyme" as UC09
+    usecase "Vérifier la référence et le code\nde suivi anonyme" as UC10
+  }
+
+  package "Espace citoyen" {
+    usecase "S'inscrire" as UC11
+    usecase "Se connecter" as UC12
+    usecase "Gérer son profil" as UC13
+    usecase "Gérer ses préférences\nde notification" as UC14
+    usecase "Consulter son\nhistorique" as UC15
+    usecase "Lier un signalement\nanonyme à son compte" as UC16
+    usecase "Ajouter un commentaire" as UC17
+    usecase "Confirmer la persistance\nd'un problème" as UC18
+    usecase "Contester la résolution\nd'un signalement" as UC19
+    usecase "Ajouter une photo\nactualisée" as UC20
+    usecase "Consulter ses\nnotifications" as UC21
+  }
+
+  package "Espace administrateur" {
+    usecase "Consulter les signalements\nen attente" as UC22
+    usecase "Valider un\nsignalement" as UC23
+    usecase "Définir la priorité" as UC24
+    usecase "Rejeter un\nsignalement" as UC25
+    usecase "Déclarer un doublon" as UC26
+    usecase "Affecter un signalement\nà un service" as UC27
+    usecase "Gérer les services" as UC28
+    usecase "Gérer les agents" as UC29
+    usecase "Gérer les compétences\ndes services" as UC30
+    usecase "Gérer les zones\ngéographiques" as UC31
+    usecase "Traiter une\ncontestation" as UC32
+    usecase "Consulter le tableau\nde bord global" as UC33
+    usecase "Examiner le résultat\nd’une intervention" as UC47
+    usecase "Décider de la résolution\nd’un signalement" as UC48
+  }
+
+  package "Espace agent" {
+    usecase "Consulter les signalements\nde son service" as UC34
+    usecase "Programmer une\nintervention" as UC35
+    usecase "Démarrer une\nintervention" as UC36
+    usecase "Reporter une\nintervention" as UC37
+    usecase "Annuler une\nintervention" as UC38
+    usecase "Terminer une\nintervention" as UC39
+    usecase "Enregistrer les\ntravaux réalisés" as UC40
+    usecase "Ajouter des photos\naprès intervention" as UC41
+    usecase "Consulter les statistiques\nde son service" as UC42
+  }
+
+  package "Notifications et intégrations externes" {
+    usecase "Envoyer une notification" as UC43
+    usecase "Envoyer une notification\npar email" as UC44
+    usecase "Envoyer une notification\npar SMS" as UC45
+    usecase "Charger les données\ncartographiques" as UC46
+  }
+}
+
+' =========================
+' ASSOCIATIONS ACTEURS / USE CASES
+' =========================
+Visitor -- UC01
+Visitor -- UC03
+Visitor -- UC04
+Visitor -- UC09
+Visitor -- UC11
+
+Citizen -- UC12
+Citizen -- UC13
+Citizen -- UC14
+Citizen -- UC15
+Citizen -- UC16
+Citizen -- UC17
+Citizen -- UC18
+Citizen -- UC19
+Citizen -- UC20
+Citizen -- UC21
+
+Admin -- UC12
+Admin -- UC22
+Admin -- UC23
+Admin -- UC25
+Admin -- UC26
+Admin -- UC27
+Admin -- UC28
+Admin -- UC29
+Admin -- UC30
+Admin -- UC31
+Admin -- UC32
+Admin -- UC33
+Admin -- UC48
+Admin -- UC21
+
+Agent -- UC12
+Agent -- UC34
+Agent -- UC35
+Agent -- UC36
+Agent -- UC37
+Agent -- UC38
+Agent -- UC39
+Agent -- UC40
+Agent -- UC41
+Agent -- UC42
+Agent -- UC21
+
+' =========================
+' INCLUDE : comportement obligatoire / réutilisé
+' =========================
+UC04 ..> UC05 : <<include>>
+UC04 ..> UC06 : <<include>>
+UC09 ..> UC10 : <<include>>
+' La liaison d'un signalement anonyme exige la vérification référence + code secret.
+UC16 ..> UC10 : <<include>>
+UC23 ..> UC24 : <<include>>
+UC04 ..> UC08 : <<include>>\n[réponses utilisées pour suggérer la sévérité]
+' La décision de résolution exige l'examen préalable du résultat de l'intervention.
+UC48 ..> UC47 : <<include>>
+UC01 ..> UC46 : <<include>>
+UC05 ..> UC46 : <<include>>
+
+' =========================
+' EXTEND : comportement conditionnel / optionnel
+' =========================
+UC07 ..> UC04 : <<extend>>\n[photos facultatives]
+UC02 ..> UC01 : <<extend>>\n[si l'utilisateur filtre]
+UC17 ..> UC03 : <<extend>>\n[si le citoyen commente]
+UC18 ..> UC03 : <<extend>>\n[si le citoyen confirme la persistance]
+UC19 ..> UC03 : <<extend>>\n[si statut = RESOLU]
+UC20 ..> UC03 : <<extend>>\n[si une photo actualisée est ajoutée]
+UC39 ..> UC40 : <<include>>\n[enregistrement des travaux réalisés]
+UC41 ..> UC39 : <<extend>>\n[photos après intervention facultatives]
+
+' Intégrations externes : les canaux email/SMS sont conditionnels.
+UC44 ..> UC43 : <<extend>>\n[canal email activé et accepté]
+UC45 ..> UC43 : <<extend>>\n[canal SMS activé et accepté]
+
+EmailService -- UC44
+SmsGateway -- UC45
+OSMService -- UC46
+
+note bottom of UC01
+  La carte publique affiche uniquement les signalements validés.
+  Les fonds de carte sont chargés depuis le service de tuiles OSM.
+end note
+
+note bottom of UC05
+  Les coordonnées servent à déterminer la ZoneGeographique administrative via les limites géographiques.
+  Si la détermination automatique échoue, une sélection manuelle validée est demandée.
+  Les tuiles OSM servent à afficher la carte et ne déterminent pas l'appartenance administrative.
+end note
+
+note bottom of UC46
+  Intégration prévue avec les tuiles OpenStreetMap,
+  affichées dans Leaflet au sein de JavaFX WebView.
+end note
+
+note bottom of UC22
+  Les signalements en attente de validation sont réservés à l’administration.
+end note
+
+note bottom of UC08
+  Les réponses au questionnaire sont conservées avec le Signalement.
+  L'application calcule une priorité suggérée à partir des réponses.
+  Cette suggestion n'est pas la décision finale.
+end note
+
+note bottom of UC24
+  L'administrateur central fixe la priorité finale pendant la validation.
+  Il peut confirmer ou modifier la priorité suggérée par l'application.
+end note
+
+note bottom of UC16
+  Le rattachement exige la vérification de la référence et du code secret.
+  Le lien Citoyen est créé côté Backend après authentification ; creeAnonymement reste vrai.
+end note
+
+note bottom of UC23
+  La priorité finale est décidée
+  par l'administrateur lors de la validation.
+end note
+
+note bottom of UC19
+  Précondition : le signalement
+  doit être au statut RESOLU.
+end note
+
+note bottom of UC32
+  Contestation acceptée : le signalement passe de RESOLU à VALIDE
+  (jamais RESOLU automatiquement ; aucun nouveau statut).
+  L ancienne Affectation active est cloturee avant la creation d une nouvelle.
+  La priorite precedente est conservee par defaut ; l administrateur peut la reevaluer
+  si les circonstances ont change. La reaffectation suit VALIDE -> AFFECTE_AU_SERVICE_COMPETENT.
+  Acceptation, changement de statut et HistoriqueStatut sont enregistres dans une meme transaction.
+  Changement de statut trace dans HistoriqueStatut (acteur = Administrateur central).
+end note
+
+note bottom of UC35
+  L'agent ne peut intervenir que
+  sur les dossiers affectés à son service.
+end note
+
+note bottom of UC37
+  Reporter conserve la même Intervention, met à jour sa date et conserve le statut REPORTEE jusqu'au démarrage.
+  Le Signalement reste INTERVENTION_PROGRAMMEE.
+end note
+
+note bottom of UC38
+  Annuler conserve l'Intervention avec le statut ANNULEE.
+  Si aucune autre Intervention n'est planifiée ou en cours, le Signalement revient à AFFECTE_AU_SERVICE_COMPETENT.
+  Une nouvelle programmation après annulation crée une nouvelle Intervention sur la même Affectation.
+end note
+
+note bottom of UC40
+  La description des travaux est obligatoire avant de terminer l'Intervention.
+  L'observation est facultative.
+end note
+
+note bottom of UC39
+  Terminer une intervention ne fait pas passer
+  automatiquement le signalement à RESOLU.
+  L'agent ne peut pas marquer un signalement RESOLU :
+  la résolution est une décision distincte de l'administrateur central.
+end note
+
+note bottom of UC48
+  Réservé à l'Administrateur central.
+  Décision enregistrée dans HistoriqueStatut
+  (administrateur responsable + date) ; le citoyen est notifié.
+  Si le problème n'est pas traité ou les preuves sont
+  insuffisantes, le signalement n'est pas marqué RESOLU.
+end note
+
+note bottom of UC43
+  L'envoi est déclenché par les événements métier.
+  La notification in-app reste gérée par CiviTrack.
+  Email et SMS sont des canaux externes conditionnels,
+  utilisés seulement si le canal est activé et accepté.
+end note
+
+@enduml

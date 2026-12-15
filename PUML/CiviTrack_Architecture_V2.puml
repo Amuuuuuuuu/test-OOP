@@ -1,0 +1,86 @@
+@startuml CiviTrack_Architecture_V2
+title CiviTrack - Architecture cible (3 couches) - V2
+left to right direction
+skinparam componentStyle rectangle
+skinparam packageStyle rectangle
+skinparam shadowing false
+
+actor "Visiteur / Citoyen" as User
+actor "Administrateur / Agent" as Staff
+
+package "Poste utilisateur - zone non fiable" {
+  component "Application JavaFX\nViews + Controllers" as Client
+  database "Stockage local temporaire\ncode de suivi en attente" as Local
+}
+package "Serveur applicatif - zone de confiance" {
+  component "API Backend Java\nHTTPS / TLS" as API
+  component "Authentification\n& Autorisation" as Auth
+  component "Services métier\nSignalementService\nQuestionnaireService\nAffectationService\nInterventionService\nStatistiquesService\nNotificationService\nZoneGeographiqueService" as Services
+  component "DAO / JDBC" as DAO
+  component "Gestion des pièces jointes\nManifeste + réconciliation" as FilesService
+}
+package "Infrastructure privée" {
+  database "MySQL primaire" as DB
+  folder "Stockage fichiers\nprivé" as Files
+}
+cloud "Services externes" {
+  component "Tuiles OpenStreetMap" as OSM
+  component "Passerelle Email" as Email
+  component "Passerelle SMS" as SMS
+}
+
+User --> Client
+Staff --> Client
+Client <--> Local : conserver codeSuivi\net idOperation pendant retry
+Client <--> API : HTTPS / TLS\nAPI REST
+API --> Auth
+API --> Services
+Services --> DAO
+
+note right of Services
+  Responsabilités métier :
+  - InterventionService : programmer, reporter, annuler et terminer les interventions.
+  - StatistiquesService : agréger les données globales et par Service.
+  - NotificationService : créer les notifications et orchestrer les canaux.
+  - ZoneGeographiqueService : déterminer la zone administrative depuis les coordonnées
+    et les limites géographiques; proposer une sélection manuelle validée en secours.
+  Les passerelles Email/SMS assurent le transport, pas la logique métier.
+end note
+DAO --> DB : JDBC prive
+Services --> FilesService
+FilesService --> Files
+Services --> Email
+Services --> SMS
+Client --> OSM : chargement des tuiles
+
+note right of Client
+  Client non fiable :
+  - aucun identifiant MySQL
+  - aucun secret serveur
+  - aucune autorisation decisive
+  - ne jamais journaliser codeSuivi
+end note
+
+note right of API
+  Frontiere de securite :
+  - authentifier chaque requete protegee
+  - autoriser chaque action selon le role
+  - valider toutes les entrees
+  - TLS obligatoire
+end note
+
+note bottom of DB
+  Source de verite : base primaire.
+  Empreinte SHA-256 du code anonyme,
+  jamais le code en clair.
+  idOperation est UNIQUE et sert
+  uniquement a l'idempotence.
+end note
+
+note bottom of Files
+  Acces uniquement via Backend.
+  Manifeste durable, chemins controles,
+  verrous et reconciliation.
+end note
+
+@enduml

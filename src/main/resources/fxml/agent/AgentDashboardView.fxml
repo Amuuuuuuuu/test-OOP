@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/24"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tn.civitrack.presentation.agent.AgentDashboardController"
+      spacing="14">
+    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="card">
+        <Label text="Tableau de bord Agent municipal" styleClass="heading-xl"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Signalements du service" onAction="#openServiceReports" styleClass="btn-primary"/>
+        <Button text="Interventions" onAction="#openInterventions" styleClass="btn-teal"/>
+    </HBox>
+
+    <HBox spacing="14">
+        <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="Signalements affectés au service" style="-fx-text-fill: #475569;"/>
+            <Label fx:id="reportsCountLabel" text="0" styleClass="heading-xl mono-metric"/>
+        </VBox>
+        <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="Interventions actives" style="-fx-text-fill: #475569;"/>
+            <Label fx:id="activeInterventionsLabel" text="0" styleClass="heading-xl mono-metric"/>
+        </VBox>
+        <VBox styleClass="card" HBox.hgrow="ALWAYS" spacing="6">
+            <Label text="Interventions terminées" style="-fx-text-fill: #475569;"/>
+            <Label fx:id="completedInterventionsLabel" text="0" styleClass="heading-xl mono-metric"/>
+        </VBox>
+    </HBox>
+
+    <Label fx:id="statusLabel" style="-fx-text-fill: #475569;"/>
+</VBox>

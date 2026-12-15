@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/24"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="tn.civitrack.presentation.citizen.CitizenReportDetailController"
+      spacing="14">
+    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="card">
+        <Button text="← Retour" onAction="#handleBack"/>
+        <Label fx:id="titleLabel" text="Détail signalement" styleClass="heading-xl"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Label fx:id="statusBadgeLabel" styleClass="mono-metric"/>
+    </HBox>
+
+    <HBox spacing="14" VBox.vgrow="ALWAYS">
+        <VBox styleClass="card" spacing="10" HBox.hgrow="ALWAYS">
+            <Label fx:id="metaLabel" style="-fx-text-fill: #475569;" wrapText="true"/>
+            <Label fx:id="descriptionLabel" wrapText="true"/>
+            <Separator/>
+            <Label text="Historique des transitions" styleClass="heading-md"/>
+            <ListView fx:id="historyListView" VBox.vgrow="ALWAYS"/>
+        </VBox>
+        <VBox styleClass="card" prefWidth="360" spacing="10">
+            <Label text="Contestation / Commentaire" styleClass="heading-md"/>
+            <TextArea fx:id="contestationMotifArea" promptText="Motif de contestation (si rejeté ou résolution contestée)..." prefRowCount="3" wrapText="true"/>
+            <Button text="Soumettre une contestation" onAction="#handleSubmitContestation" maxWidth="Infinity" styleClass="btn-primary"/>
+            <Separator/>
+            <TextArea fx:id="commentArea" promptText="Ajouter un commentaire citoyen..." prefRowCount="2" wrapText="true"/>
+            <Button text="Commenter" onAction="#handleComment" maxWidth="Infinity" styleClass="btn-teal"/>
+            <Label fx:id="feedbackLabel" wrapText="true" style="-fx-text-fill: #475569;"/>
+        </VBox>
+    </HBox>
+</VBox>
