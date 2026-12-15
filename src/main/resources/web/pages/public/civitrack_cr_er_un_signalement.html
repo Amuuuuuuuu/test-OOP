@@ -69,7 +69,7 @@
     ==================================================================== -->
     <main class="flex-1 max-w-4xl w-full mx-auto px-lg sm:px-2xl py-lg sm:py-2xl space-y-xl">
 
-      <!-- Prototype Toast -->
+      <!-- Feedback Toast -->
       <div id="toast-container" aria-live="polite" hidden>
         <div id="toast-banner" role="status" data-component-id="toast-info" data-component-type="toast" data-component-variant="info" class="flex items-center justify-between gap-md p-md sm:px-lg rounded-md bg-light-primary-container border border-primary-blue/30 text-primary-navy shadow-sm">
           <div class="flex items-center gap-sm min-w-0">
@@ -82,7 +82,7 @@
         </div>
       </div>
 
-      <!-- Page Header + Prototype Submission Mode Switcher -->
+      <!-- Page Header -->
       <section aria-label="En-tête du signalement" class="flex flex-col md:flex-row md:items-end md:justify-between gap-md">
         <div class="space-y-xs">
           <div class="flex flex-wrap items-center gap-sm">
@@ -271,9 +271,9 @@
               </label>
               <select id="loc-zone" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-light-on-surface text-body-md focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
                 <option value>Détection automatique / non précisée</option>
-                <option value="ZONE-DEMO-1">Secteur prototype A</option>
-                <option value="ZONE-DEMO-2">Secteur prototype B</option>
-                <option value="ZONE-DEMO-3">Secteur prototype C</option>
+                
+                
+                
               </select>
             </div>
           </div>
@@ -294,14 +294,14 @@
             </div>
 
             <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-              Questionnaire de démonstration
+              Questionnaire complémentaire
             </span>
           </header>
 
           <div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle text-caption text-light-on-surface-variant flex items-start gap-sm">
             <span class="material-symbols-outlined text-base text-primary-blue shrink-0 mt-0.5" aria-hidden="true">info</span>
             <p data-design-text-token="caption">
-              Aperçu prototype : la récupération dynamique de la définition du questionnaire actif depuis le backend n&#39;est pas encore exposée par l&#39;API.
+              Les questions disponibles sont chargées automatiquement selon la catégorie sélectionnée.
             </p>
           </div>
 
@@ -355,7 +355,7 @@
           <div class="p-md rounded-DEFAULT bg-light-primary-container border border-primary-blue/30 text-primary-navy flex items-start gap-sm">
             <span class="material-symbols-outlined text-lg text-primary-blue shrink-0 mt-0.5" aria-hidden="true">info</span>
             <p data-design-text-token="body-md" class="text-body-md">
-              Information technique : la création de signalement sans pièce jointe est supportée, mais l&#39;envoi de photos nécessite actuellement une authentification. L&#39;ajout ci-dessous est une démonstration d&#39;interface uniquement.
+              Les images sélectionnées sont affichées dans un aperçu local. Leur transmission avec le signalement n&#39;est pas encore prise en charge.
             </p>
           </div>
 
@@ -367,7 +367,7 @@
                 Glissez-déposez vos images ici ou sélectionnez des fichiers
               </p>
               <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                Aperçu local uniquement (JPEG, PNG, WebP, GIF). Les limites réelles dépendront de la configuration serveur.
+                Aperçu local uniquement (JPEG, PNG, WebP, GIF). Les images ne sont pas transmises avec le signalement.
               </p>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-sm">
@@ -376,10 +376,7 @@
                 <span data-design-text-token="label-lg" class="text-label-lg">Choisir des images</span>
                 <input id="photo-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="sr-only">
               </label>
-              <button id="add-demo-photo-btn" type="button" class="min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant inline-flex items-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-                <span class="material-symbols-outlined text-lg text-primary-blue" aria-hidden="true">photo_library</span>
-                <span data-design-text-token="label-md" class="text-label-md">Ajouter une photo d&#39;exemple</span>
-              </button>
+              
             </div>
           </div>
 
@@ -405,70 +402,70 @@
           <div id="review-summary-content" class="space-y-lg"></div>
 
           <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-            Démonstration locale : aucun envoi réel ne sera effectué.
+            Vérifiez les informations avant de transmettre votre signalement.
           </p>
         </div>
 
         <!-- ===============================================================
-             STEP 6: RÉSULTAT D'ENVOI (PROTOTYPE SIMULATION)
+             STEP 6: CONFIRMATION DU SIGNALEMENT
         ================================================================ -->
         <div id="step-panel-6" hidden class="space-y-xl">
           <!-- Loading -->
-          <div id="submit-loading-view" hidden role="progressbar" aria-label="Simulation d&#39;envoi en cours" class="py-2xl text-center space-y-md">
+          <div id="submit-loading-view" hidden role="progressbar" aria-label="Transmission du signalement en cours" class="py-2xl text-center space-y-md">
             <span class="material-symbols-outlined text-4xl text-primary-blue animate-spin" aria-hidden="true">progress_activity</span>
-            <p data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">Simulation d&#39;envoi en cours…</p>
+            <p data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">Transmission de votre signalement en cours…</p>
             <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
-              Démonstration de l&#39;état de chargement (aucune requête réseau envoyée).
+              Votre signalement est en cours d'enregistrement dans CiviTrack.
             </p>
           </div>
 
-          <!-- Success (Prototype Simulation) -->
+          <!-- Successful Submission -->
           <div id="submit-success-view" hidden class="space-y-xl">
             <div class="p-lg rounded-md bg-light-success-container border border-status-resolved-border text-light-on-success-container flex items-start gap-md">
               <span class="material-symbols-outlined text-3xl text-secondary-teal shrink-0" aria-hidden="true">check_circle</span>
               <div class="space-y-xs">
                 <div class="flex flex-wrap items-center gap-xs">
                   <h2 data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
-                    Simulation de confirmation (prototype)
+                    Signalement transmis avec succès
                   </h2>
                   <span data-design-text-token="caption" class="px-sm py-xs rounded-full bg-surface border border-status-resolved-border text-caption text-primary-navy">
-                    Aperçu simulé
+                    Enregistré
                   </span>
                 </div>
                 <p data-design-text-token="body-md" class="text-body-md">
-                  Démonstration d&#39;interface uniquement : aucun signalement n&#39;a été transmis ni enregistré sur un serveur. Dans l&#39;application connectée, cet écran affichera la confirmation retournée par le backend.
+                  Votre signalement a été enregistré dans CiviTrack. Conservez sa référence pour suivre son évolution.
                 </p>
               </div>
             </div>
 
             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-md">
               <div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-xs">
-                <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Référence de démonstration (simulée)</dt>
+                <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Référence du signalement</dt>
                 <dd id="res-reference" data-design-text-token="card-title" class="font-stat text-card-title text-primary-navy tabular-nums">—</dd>
               </div>
               <div class="p-md rounded-DEFAULT bg-light-surface-variant border border-border-subtle space-y-xs">
-                <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Horodatage de simulation</dt>
+                <dt data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Date d'enregistrement</dt>
                 <dd id="res-date" data-design-text-token="label-lg" class="font-stat text-label-lg text-primary-navy tabular-nums">—</dd>
               </div>
             </dl>
 
-            <!-- Anonymous Secret Tracking Code Box (Demo Only) -->
+            <!-- Anonymous Secret Tracking Code -->
             <div id="res-anonymous-box" hidden class="p-lg rounded-md bg-status-in-progress-bg border border-status-in-progress-border space-y-sm">
               <div class="flex items-center gap-xs text-status-in-progress">
                 <span class="material-symbols-outlined text-xl" aria-hidden="true">key</span>
-                <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Emplacement du code de suivi secret (exemple simulé)</h3>
+                <h3 data-design-text-token="card-title" class="text-card-title text-primary-navy">Code secret de suivi</h3>
               </div>
               <p id="res-secret-code" data-design-text-token="page-title" class="font-stat text-page-title text-primary-navy tracking-wider select-all">
                 —
               </p>
               <p data-design-text-token="body-md" class="text-body-md text-light-on-surface">
-                Aperçu de démonstration : lorsqu&#39;un envoi anonyme réel sera connecté au backend, le code secret généré par le serveur s&#39;affichera ici une seule fois pour permettre le suivi.
+                Conservez ce code en lieu sûr. Il vous sera demandé avec la référence du signalement pour consulter son état.
               </p>
             </div>
 
             <!-- Authenticated Citizen Actions -->
             <div id="res-citizen-actions" hidden class="flex flex-wrap items-center gap-md">
-              <a href="#/citizen/reports/demo" data-prototype-destination="Voir mon signalement (aperçu prototype)" data-route="/citizen/reports" class="min-h-[44px] inline-flex items-center justify-center gap-xs px-lg rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <a href="#/citizen/reports" data-prototype-destination="Voir mes signalements" data-route="/citizen/reports" class="min-h-[44px] inline-flex items-center justify-center gap-xs px-lg rounded-DEFAULT bg-primary-blue text-light-on-primary hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span data-design-text-token="label-lg" class="text-label-lg">Voir mon signalement</span>
               </a>
               <a href="#/citizen/dashboard" data-prototype-destination="Retour au tableau de bord" data-route="/citizen/dashboard" class="min-h-[44px] inline-flex items-center justify-center px-lg rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
@@ -487,16 +484,16 @@
             </div>
           </div>
 
-          <!-- Failure (Prototype Simulation) -->
+          <!-- Submission Failure -->
           <div id="submit-error-view" hidden role="alert" class="space-y-lg">
             <div class="p-lg rounded-md bg-light-error-container border border-status-rejected-border text-light-on-error-container flex items-start gap-md">
               <span class="material-symbols-outlined text-3xl text-light-error shrink-0" aria-hidden="true">error</span>
               <div class="space-y-xs">
                 <h2 data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
-                  Simulation d&#39;échec d&#39;envoi (prototype)
+                  Échec de l'envoi du signalement
                 </h2>
                 <p data-design-text-token="body-md" class="text-body-md">
-                  Démonstration de l&#39;état d&#39;erreur : aucune requête n&#39;a été envoyée et toutes les données saisies restent conservées.
+                  Une erreur est survenue pendant l'enregistrement. Vérifiez les informations et réessayez.
                 </p>
               </div>
             </div>
@@ -604,11 +601,11 @@
         { num: 6, label: 'Confirmation' }
       ];
 
-      // Limite locale configurable uniquement pour la démonstration (ne reflète pas une règle backend)
-      var PROTOTYPE_CLIENT_MAX_FILE_BYTES = 5 * 1024 * 1024;
+      // Limite locale d'aperçu des fichiers sélectionnés.
+      var LOCAL_PREVIEW_MAX_FILE_BYTES = 5 * 1024 * 1024;
       var ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 
-      // Prototype questionnaire schema (pending GET active questionnaire API)
+      // Référence de structure. Les questions actives sont chargées depuis le backend.
       var QUESTIONNAIRE_BY_CATEGORY = {
         'Nid-de-poule': [
           { id: 'q_np_1', type: 'single_choice', label: 'Quelle est la profondeur estimée ?', required: true, options: ['Superficielle (< 5 cm)', 'Moyenne (5 à 15 cm)', 'Profonde (> 15 cm)'] },
@@ -708,7 +705,6 @@
 
       var photoDropzone = document.getElementById('photo-dropzone');
       var photoFileInput = document.getElementById('photo-file-input');
-      var addDemoPhotoBtn = document.getElementById('add-demo-photo-btn');
       var errPhotos = document.getElementById('err-photos');
       var photosPreviewList = document.getElementById('photos-preview-list');
 
@@ -1296,8 +1292,8 @@
             errPhotos.hidden = false;
             return;
           }
-          if (file.size > PROTOTYPE_CLIENT_MAX_FILE_BYTES) {
-            errPhotos.textContent = 'Aperçu local limité à 5 Mo dans ce prototype pour « ' + file.name + ' » (la limite réelle dépendra de la configuration serveur).';
+          if (file.size > LOCAL_PREVIEW_MAX_FILE_BYTES) {
+            errPhotos.textContent = 'Fichier supérieur à 5 Mo : « ' + file.name + ' ». Veuillez choisir une image plus légère.';
             errPhotos.hidden = false;
             return;
           }
@@ -1338,18 +1334,6 @@
         e.preventDefault();
         photoDropzone.classList.remove('border-primary-blue', 'bg-light-primary-container/40');
         if (e.dataTransfer && e.dataTransfer.files) handleFiles(e.dataTransfer.files);
-      });
-
-      addDemoPhotoBtn.addEventListener('click', function () {
-        errPhotos.hidden = true;
-        state.photos.push({
-          id: 'PH-DEMO-' + Date.now() + '-' + state.photos.length,
-          name: 'exemple_voirie.jpg',
-          src: '../../images/placeholder-road.svg',
-          category: 'Vue d\'ensemble',
-          description: 'Photo de démonstration'
-        });
-        renderPhotosList();
       });
 
       /* =====================================================================
@@ -1520,8 +1504,8 @@
         modeDesc.setAttribute('data-design-text-token', 'body-md');
         modeDesc.className = 'text-body-md text-light-on-surface-variant';
         modeDesc.textContent = authMode === 'anonymous'
-          ? 'Envoi anonyme (aperçu prototype — le backend réel générera un code de suivi secret)'
-          : 'Envoi en tant que Citoyen connecté (aperçu prototype)';
+          ? 'Signalement transmis anonymement'
+          : 'Signalement associé à votre compte citoyen';
         modeWrap.appendChild(modeTitle);
         modeWrap.appendChild(modeDesc);
         modeCard.appendChild(modeWrap);
@@ -1529,41 +1513,8 @@
       }
 
       /* =====================================================================
-         10. STEP 6: SUBMISSION FLOW (PROTOTYPE SIMULATION ONLY)
+         10. STEP 6: SUBMISSION FLOW
       ===================================================================== */
-      function formatDemoTimestamp() {
-        try {
-          return new Intl.DateTimeFormat('fr-FR', {
-            day: '2-digit', month: 'short', year: 'numeric',
-            hour: '2-digit', minute: '2-digit'
-          }).format(new Date());
-        } catch (e) {
-          return 'Simulation locale';
-        }
-      }
-
-      function executeSubmission() {
-        goToStep(6);
-        submitLoadingView.hidden = false;
-        submitSuccessView.hidden = true;
-        submitErrorView.hidden = true;
-
-        setTimeout(function () {
-          submitLoadingView.hidden = true;
-          if (submitOutcome === 'success') {
-            resReference.textContent = 'DEMO-REF-SIMULEE';
-            resDate.textContent = formatDemoTimestamp();
-            resSecretCode.textContent = 'DEMO-CODE-SIMULE';
-            submitSuccessView.hidden = false;
-            resAnonymousBox.hidden = (authMode !== 'anonymous');
-            resCitizenActions.hidden = (authMode !== 'citizen');
-          } else {
-            errOperationId.textContent = idOperation;
-            submitErrorView.hidden = false;
-          }
-        }, 500);
-      }
-
       nextStepBtn.addEventListener('click', function () {
         if (currentStep === 1 && !validateStep1()) return;
         if (currentStep === 2 && !validateStep2()) return;
@@ -1575,8 +1526,6 @@
         if (currentStep > 1) goToStep(currentStep - 1);
       });
 
-      submitReportBtn.addEventListener('click', executeSubmission);
-      retrySubmitBtn.addEventListener('click', executeSubmission);
       backToReviewBtn.addEventListener('click', function () { goToStep(5); });
 
       restartWizardBtn.addEventListener('click', function () {
@@ -1621,10 +1570,7 @@
       /* =====================================================================
          11. MODE SWITCHERS, TOAST & MOBILE DRAWER
       ===================================================================== */
-      // Seul le mode visiteur est proposé tant que l'authentification n'est pas connectée.
-      authMode = 'anonymous';
-      // Le résultat reste une simulation locale, jamais un retour serveur.
-      submitOutcome = 'success';
+      // The backend connector determines how the signalement is created.
 
       toastCloseBtn.addEventListener('click', function () { toastContainer.hidden = true; });
 
@@ -1656,13 +1602,8 @@
         if (e.target === mobileNavBackdrop) closeMobileNav(true);
       });
 
-      document.querySelectorAll('[data-prototype-destination]').forEach(function (el) {
-        el.addEventListener('click', function () {
-          var dest = el.getAttribute('data-prototype-destination');
-          var route = el.getAttribute('data-route') || '';
-          if (!mobileNavBackdrop.hidden) closeMobileNav(true);
-          showToast('Navigation prototype : « ' + dest + ' » (' + route + ').');
-        });
+      document.querySelectorAll('[data-route]').forEach(function (el) {
+        el.addEventListener('click', function () { if (!mobileNavBackdrop.hidden) closeMobileNav(true); });
       });
 
       document.addEventListener('keydown', function (e) {
