@@ -21,7 +21,7 @@
 
 .shell-logo-box {
     -fx-background-color: #FFFFFF;
-    -fx-background-radius: 8px;
+    -fx-background-radius: 0px;
     -fx-pref-width: 36px;
     -fx-pref-height: 36px;
     -fx-min-width: 36px;
@@ -47,7 +47,7 @@
 .shell-collapse-btn {
     -fx-background-color: transparent;
     -fx-text-fill: #EAF1FF;
-    -fx-background-radius: 8px;
+    -fx-background-radius: 0px;
     -fx-alignment: CENTER;
     -fx-pref-width: 36px;
     -fx-pref-height: 36px;
@@ -76,7 +76,7 @@
     -fx-border-color: #FFFFFF;
     -fx-border-width: 1px;
     -fx-border-insets: -1px;
-    -fx-border-radius: 8px;
+    -fx-border-radius: 0px;
 }
 
 .shell-nav-scroll {
@@ -98,7 +98,7 @@
     -fx-pref-height: 40px;
     -fx-min-height: 40px;
     -fx-padding: 8 12 8 12;
-    -fx-background-radius: 8px;
+    -fx-background-radius: 0px;
     -fx-cursor: hand;
     -fx-font-family: "Lato", sans-serif;
     -fx-font-size: 14px;
@@ -154,7 +154,7 @@
     -fx-border-color: #FFFFFF;
     -fx-border-width: 1px;
     -fx-border-insets: -1px;
-    -fx-border-radius: 8px;
+    -fx-border-radius: 0px;
 }
 
 .shell-sidebar-footer {
