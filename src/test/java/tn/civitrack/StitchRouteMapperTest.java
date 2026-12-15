@@ -4,8 +4,8 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import tn.civitrack.navigation.Route;
-import tn.civitrack.presentation.hybrid.StitchRouteMapper;
 import tn.civitrack.session.SessionContext;
+import tn.civitrack.views.hybrid.StitchRouteMapper;
 
 import static org.junit.jupiter.api.Assertions.*;
 

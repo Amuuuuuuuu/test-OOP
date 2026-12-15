@@ -9,7 +9,7 @@ import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
-import tn.civitrack.presentation.shared.AppShellController;
+import tn.civitrack.views.shared.AppShellController;
 
 public class CiviTrackApplication extends Application {
     private static final List<String> BUNDLED_FONTS = List.of(

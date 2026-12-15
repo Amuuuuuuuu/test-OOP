@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import tn.civitrack.navigation.Route;
-import tn.civitrack.presentation.components.IconManager;
+import tn.civitrack.views.components.IconManager;
 
 import static org.junit.jupiter.api.Assertions.*;
 
