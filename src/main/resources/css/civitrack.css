@@ -50,9 +50,17 @@
     -fx-padding: 0;
 }
 
+.shell-collapse-btn .svg-icon-path {
+    -fx-fill: #EAF1FF;
+}
+
 .shell-collapse-btn:hover {
     -fx-background-color: #1D3C66;
     -fx-text-fill: #FFFFFF;
+}
+
+.shell-collapse-btn:hover .svg-icon-path {
+    -fx-fill: #FFFFFF;
 }
 
 .shell-collapse-btn:focused {
@@ -87,8 +95,10 @@
     -fx-graphic-text-gap: 12px;
 }
 
-.nav-button .material-icon {
+.nav-button .material-icon,
+.nav-button .svg-icon-path {
     -fx-text-fill: #CBD5E1;
+    -fx-fill: #CBD5E1;
 }
 
 .nav-button:hover {
@@ -96,8 +106,10 @@
     -fx-text-fill: #FFFFFF;
 }
 
-.nav-button:hover .material-icon {
+.nav-button:hover .material-icon,
+.nav-button:hover .svg-icon-path {
     -fx-text-fill: #FFFFFF;
+    -fx-fill: #FFFFFF;
 }
 
 .nav-button-active {
@@ -105,8 +117,14 @@
     -fx-text-fill: #FFFFFF;
 }
 
-.nav-button-active .material-icon {
+.nav-button-active .material-icon,
+.nav-button-active .svg-icon-path {
     -fx-text-fill: #FFFFFF;
+    -fx-fill: #FFFFFF;
+}
+
+.nav-button:disabled {
+    -fx-opacity: 0.45;
 }
 
 .nav-button-collapsed {
@@ -155,6 +173,10 @@
     -fx-text-fill: #142D4E;
 }
 
+.breadcrumb-icon .svg-icon-path {
+    -fx-fill: #475569;
+}
+
 .topbar-icon-btn {
     -fx-background-color: #FFFFFF;
     -fx-border-color: #CBD5E1;
@@ -170,8 +192,16 @@
     -fx-padding: 0;
 }
 
+.topbar-icon-btn .svg-icon-path {
+    -fx-fill: #142D4E;
+}
+
 .topbar-icon-btn:hover {
     -fx-background-color: #F8FAFC;
+}
+
+.topbar-icon-btn:hover .svg-icon-path {
+    -fx-fill: #2878C8;
 }
 
 .topbar-icon-btn:focused {
@@ -234,7 +264,12 @@
     -fx-font-family: "Lato", sans-serif;
     -fx-font-size: 14px;
     -fx-font-weight: bold;
+    -fx-graphic-text-gap: 8px;
     -fx-cursor: hand;
+}
+
+.btn-primary .svg-icon-path {
+    -fx-fill: #FFFFFF;
 }
 
 .btn-primary:hover {
@@ -257,7 +292,12 @@
     -fx-font-family: "Lato", sans-serif;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
+    -fx-graphic-text-gap: 8px;
     -fx-cursor: hand;
+}
+
+.btn-secondary .svg-icon-path {
+    -fx-fill: #142D4E;
 }
 
 .btn-secondary:hover {
@@ -271,7 +311,12 @@
     -fx-min-height: 40px;
     -fx-padding: 8 16 8 16;
     -fx-font-weight: bold;
+    -fx-graphic-text-gap: 8px;
     -fx-cursor: hand;
+}
+
+.btn-teal .svg-icon-path {
+    -fx-fill: #FFFFFF;
 }
 
 .card {

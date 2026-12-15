@@ -17,6 +17,7 @@ import tn.civitrack.client.CiviTrackApiClient;
 import tn.civitrack.model.Notification;
 import tn.civitrack.navigation.Navigator;
 import tn.civitrack.navigation.Route;
+import tn.civitrack.presentation.components.IconManager;
 import tn.civitrack.presentation.hybrid.StitchWebViewHost;
 import tn.civitrack.session.SessionContext;
 
@@ -26,16 +27,19 @@ public class AppShellController {
     @FXML private VBox brandTextContainer;
     @FXML private Label sidebarRoleSubtitle;
     @FXML private Button sidebarCollapseButton;
-    @FXML private Label collapseIconLabel;
+    @FXML private StackPane collapseIconSlot;
     @FXML private VBox navContainer;
     @FXML private Label sidebarFooterRoleLabel;
 
+    @FXML private StackPane breadcrumbChevron1;
     @FXML private Label breadcrumbRoleLabel;
+    @FXML private StackPane breadcrumbChevron2;
     @FXML private Label breadcrumbPageLabel;
     @FXML private Label topbarTitleLabel;
     @FXML private Button quickReportButton;
     @FXML private StackPane notificationWrap;
     @FXML private Button notificationButton;
+    @FXML private StackPane notificationIconSlot;
     @FXML private Label notificationBadgeLabel;
     @FXML private Button profileButton;
     @FXML private Label avatarInitialsLabel;
@@ -53,11 +57,21 @@ public class AppShellController {
     @FXML
     public void initialize() {
         loadLogo();
+        initShellIcons();
         navigator.setRouteHandler(this::renderRoute);
         SessionContext.getInstance().setNavigator(navigator);
         SessionContext.getInstance().setOnAuthChanged(() -> Platform.runLater(this::refreshShellChrome));
         refreshShellChrome();
         navigator.navigateTo(Route.PUBLIC_MAP);
+    }
+
+    private void initShellIcons() {
+        IconManager.applyIcon(collapseIconSlot, "menu_open", IconManager.SIZE_MD);
+        IconManager.applyIcon(breadcrumbChevron1, "chevron_right", IconManager.SIZE_XS);
+        IconManager.applyIcon(breadcrumbChevron2, "chevron_right", IconManager.SIZE_XS);
+        IconManager.applyIcon(notificationIconSlot, "notifications", IconManager.SIZE_MD);
+        IconManager.applyIcon(quickReportButton, "add_circle", 18.0);
+        IconManager.applyIcon(authActionButton, "lock", 18.0);
     }
 
     public Navigator getNavigator() {
@@ -95,10 +109,10 @@ public class AppShellController {
             if (!sidebarPane.getStyleClass().contains("shell-sidebar-collapsed")) {
                 sidebarPane.getStyleClass().add("shell-sidebar-collapsed");
             }
-            collapseIconLabel.setText("menu");
+            IconManager.applyIcon(collapseIconSlot, "menu", IconManager.SIZE_MD);
         } else {
             sidebarPane.getStyleClass().remove("shell-sidebar-collapsed");
-            collapseIconLabel.setText("menu_open");
+            IconManager.applyIcon(collapseIconSlot, "menu_open", IconManager.SIZE_MD);
         }
         brandTextContainer.setVisible(!collapsed);
         brandTextContainer.setManaged(!collapsed);
@@ -131,9 +145,11 @@ public class AppShellController {
             userRoleBadgeLabel.setText(roleLabel);
             avatarInitialsLabel.setText(computeInitials(ctx.getDisplayName()));
             authActionButton.setText("Déconnexion");
+            IconManager.applyIcon(authActionButton, "logout", 18.0);
             refreshUnreadNotificationsCount();
         } else {
             authActionButton.setText("Connexion");
+            IconManager.applyIcon(authActionButton, "lock", 18.0);
             updateNotificationBadge(0);
         }
 
@@ -169,8 +185,7 @@ public class AppShellController {
 
         for (Route r : visibleRoutes) {
             if (!r.isAllowedForRole(role)) continue;
-            Label icon = new Label(r.getMaterialIcon());
-            icon.getStyleClass().add("material-icon");
+            StackPane icon = IconManager.createIcon(r.getIconName(), IconManager.SIZE_MD);
 
             Button btn = new Button(sidebarCollapsed ? "" : r.getTitle(), icon);
             btn.setMaxWidth(Double.MAX_VALUE);
@@ -207,6 +222,7 @@ public class AppShellController {
             navigator.navigateTo(route);
         } catch (SecurityException se) {
             Alert alert = new Alert(Alert.AlertType.WARNING, se.getMessage());
+            alert.setGraphic(IconManager.createIcon("warning", IconManager.SIZE_LG, "#B45309"));
             alert.showAndWait();
         }
     }
@@ -225,6 +241,11 @@ public class AppShellController {
         notificationBadgeLabel.setVisible(show);
         notificationBadgeLabel.setManaged(show);
         notificationBadgeLabel.setText(unread > 99 ? "99+" : String.valueOf(unread));
+        IconManager.applyIcon(
+            notificationIconSlot,
+            show ? "notifications_active" : "notifications",
+            IconManager.SIZE_MD
+        );
     }
 
     private void loadLogo() {

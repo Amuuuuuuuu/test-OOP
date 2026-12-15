@@ -7,6 +7,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.web.WebEngine;
@@ -14,6 +15,7 @@ import javafx.scene.web.WebView;
 import netscape.javascript.JSObject;
 import tn.civitrack.client.CiviTrackApiClient;
 import tn.civitrack.navigation.Route;
+import tn.civitrack.presentation.components.IconManager;
 
 /**
  * Reusable JavaFX WebView host rendering bundled Google Stitch HTML pages with controlled
@@ -45,13 +47,16 @@ public class StitchWebViewHost extends StackPane {
 
         Label errTitle = new Label("Impossible d'afficher l'écran");
         errTitle.getStyleClass().add("heading-section");
+        HBox errHeader = new HBox(10, IconManager.createIcon("error_outline", IconManager.SIZE_LG, "#B91C1C"), errTitle);
+        errHeader.setAlignment(Pos.CENTER_LEFT);
         this.errorDetailLabel = new Label();
         this.errorDetailLabel.setWrapText(true);
         this.errorDetailLabel.setStyle("-fx-text-fill: #475569;");
         Button retryBtn = new Button("Réessayer");
         retryBtn.getStyleClass().add("btn-primary");
+        IconManager.applyIcon(retryBtn, "refresh", IconManager.SIZE_SM);
         retryBtn.setOnAction(e -> reload());
-        VBox errCard = new VBox(12, errTitle, errorDetailLabel, retryBtn);
+        VBox errCard = new VBox(12, errHeader, errorDetailLabel, retryBtn);
         errCard.getStyleClass().add("card");
         errCard.setMaxWidth(460);
         errCard.setAlignment(Pos.CENTER_LEFT);

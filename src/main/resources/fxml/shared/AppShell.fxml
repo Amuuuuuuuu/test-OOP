@@ -23,7 +23,7 @@
                 <Button fx:id="sidebarCollapseButton" onAction="#toggleSidebar" styleClass="shell-collapse-btn"
                         mnemonicParsing="false" accessibleText="Réduire la barre latérale">
                     <graphic>
-                        <Label fx:id="collapseIconLabel" text="menu_open" styleClass="material-icon"/>
+                        <StackPane fx:id="collapseIconSlot" prefWidth="20" prefHeight="20"/>
                     </graphic>
                 </Button>
             </HBox>
@@ -47,9 +47,9 @@
                 <VBox alignment="CENTER_LEFT" spacing="2" HBox.hgrow="ALWAYS">
                     <HBox alignment="CENTER_LEFT" spacing="4">
                         <Label text="CiviTrack" styleClass="breadcrumb-muted"/>
-                        <Label text="chevron_right" styleClass="material-icon-sm breadcrumb-muted"/>
+                        <StackPane fx:id="breadcrumbChevron1" prefWidth="14" prefHeight="14" styleClass="breadcrumb-icon"/>
                         <Label fx:id="breadcrumbRoleLabel" text="Visiteur" styleClass="breadcrumb-muted"/>
-                        <Label text="chevron_right" styleClass="material-icon-sm breadcrumb-muted"/>
+                        <StackPane fx:id="breadcrumbChevron2" prefWidth="14" prefHeight="14" styleClass="breadcrumb-icon"/>
                         <Label fx:id="breadcrumbPageLabel" text="Carte publique" styleClass="breadcrumb-current"/>
                     </HBox>
                     <Label fx:id="topbarTitleLabel" text="Carte des signalements" styleClass="heading-section"/>
@@ -63,7 +63,7 @@
                         <Button fx:id="notificationButton" onAction="#handleOpenNotifications"
                                 styleClass="topbar-icon-btn" accessibleText="Centre de notifications">
                             <graphic>
-                                <Label text="notifications" styleClass="material-icon"/>
+                                <StackPane fx:id="notificationIconSlot" prefWidth="20" prefHeight="20"/>
                             </graphic>
                         </Button>
                         <Label fx:id="notificationBadgeLabel" text="0" styleClass="notif-badge"

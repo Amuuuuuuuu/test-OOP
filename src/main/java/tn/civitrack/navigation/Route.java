@@ -9,7 +9,7 @@ public enum Route {
         "/fxml/publicspace/LoginView.fxml",
         "/web/pages/public/civitrack_connexion.html",
         "/login",
-        "login",
+        "lock",
         Set.of("VISITOR", "CITOYEN", "AGENT", "ADMINISTRATEUR")
     ),
     REGISTER(
@@ -125,7 +125,7 @@ public enum Route {
         "/fxml/agent/InterventionDetailView.fxml",
         "/web/pages/agent/civitrack_d_tails_de_l_intervention_agent.html",
         "/agent/interventions/detail",
-        "build_circle",
+        "engineering",
         Set.of("AGENT")
     ),
     SERVICE_STATS(
@@ -175,7 +175,7 @@ public enum Route {
         "/fxml/admin/ServicesManagementView.fxml",
         "/web/pages/admin/civitrack_services_d6.html",
         "/admin/services",
-        "miscellaneous_services",
+        "settings",
         Set.of("ADMINISTRATEUR")
     ),
     AGENTS_MGMT(
@@ -199,7 +199,7 @@ public enum Route {
         "/fxml/admin/GlobalStatsView.fxml",
         "/web/pages/admin/global_statistics_d9.html",
         "/admin/statistics",
-        "insights",
+        "analytics",
         Set.of("ADMINISTRATEUR")
     );
 
@@ -231,6 +231,7 @@ public enum Route {
     public String getWebResourcePath() { return webResourcePath; }
     public String getRoutePath() { return routePath; }
     public String getMaterialIcon() { return materialIcon; }
+    public String getIconName() { return materialIcon; }
     public boolean isAllowedForRole(String role) {
         return role != null && allowedRoles.contains(role);
     }

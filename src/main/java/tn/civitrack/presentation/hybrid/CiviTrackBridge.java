@@ -11,6 +11,7 @@ import javafx.application.Platform;
 import javafx.scene.web.WebEngine;
 import tn.civitrack.client.CiviTrackApiClient;
 import tn.civitrack.navigation.Route;
+import tn.civitrack.presentation.components.IconManager;
 import tn.civitrack.session.SessionContext;
 
 /**
@@ -38,6 +39,18 @@ public class CiviTrackBridge {
     public String buildInitialContextJson() {
         try {
             return mapper.writeValueAsString(buildSessionSnapshot());
+        } catch (Exception e) {
+            return "{}";
+        }
+    }
+
+    public String getIconPathsJson(String namesJson) {
+        if (disposed || namesJson == null || namesJson.isBlank()) {
+            return "{}";
+        }
+        try {
+            java.util.List<String> names = mapper.readValue(namesJson, new TypeReference<>() {});
+            return mapper.writeValueAsString(IconManager.loadPathMap(names));
         } catch (Exception e) {
             return "{}";
         }

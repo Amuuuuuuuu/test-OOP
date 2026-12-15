@@ -914,7 +914,7 @@
               (canConfirm
                 ? '<button id="live-confirm-public-btn" type="button" ' + (hasConfirmed ? 'disabled ' : '') +
                   'class="min-h-[44px] px-lg rounded-DEFAULT bg-secondary-teal text-light-on-primary text-button disabled:opacity-60 inline-flex items-center gap-xs">' +
-                  '<span class="material-symbols-outlined text-lg" aria-hidden="true">thumb_up</span>' +
+                  '<span class="material-symbols-outlined text-lg" aria-hidden="true">task_alt</span>' +
                   '<span>' + (hasConfirmed ? 'Déjà confirmé' : 'Confirmer ce problème') + '</span></button>'
                 : '') +
             '</div>' +

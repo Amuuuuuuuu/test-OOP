@@ -13,10 +13,147 @@
     }
   }
 
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var iconPathCache = Object.create(null);
+  var hydrating = false;
+  var hydrateScheduled = false;
+  var iconObserver = null;
+
+  function collectPendingIconSpans(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var nodes = scope.querySelectorAll ? scope.querySelectorAll('.material-symbols-outlined') : [];
+    var items = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      var existingSvg = el.querySelector ? el.querySelector('svg.ct-svg-icon') : null;
+      if (existingSvg) {
+        continue;
+      }
+      var raw = (el.textContent || '').trim();
+      if (!raw && el.getAttribute) {
+        raw = (el.getAttribute('data-ct-icon') || '').trim();
+      }
+      if (!raw || !/^[a-z0-9_.-]+$/i.test(raw)) {
+        continue;
+      }
+      items.push({ el: el, name: raw });
+    }
+    return items;
+  }
+
+  function fetchMissingIconPaths(names) {
+    if (!names.length || !window.civitrackHost || typeof window.civitrackHost.getIconPathsJson !== 'function') {
+      return;
+    }
+    try {
+      var rawJson = window.civitrackHost.getIconPathsJson(JSON.stringify(names));
+      var map = rawJson ? JSON.parse(rawJson) : {};
+      for (var i = 0; i < names.length; i++) {
+        var key = names[i];
+        iconPathCache[key] = (map && typeof map[key] === 'string' && map[key]) ? map[key] : null;
+      }
+    } catch (_) {
+      // Keep font fallback intact if bridge lookup fails
+    }
+  }
+
+  function hydrateIcons(root) {
+    if (hydrating || !document.body) return;
+    if (!window.civitrackHost || typeof window.civitrackHost.getIconPathsJson !== 'function') return;
+
+    var items = collectPendingIconSpans(root || document);
+    if (!items.length) return;
+
+    var missingMap = Object.create(null);
+    var missingList = [];
+    for (var i = 0; i < items.length; i++) {
+      var iconName = items[i].name;
+      if (!Object.prototype.hasOwnProperty.call(iconPathCache, iconName) && !missingMap[iconName]) {
+        missingMap[iconName] = true;
+        missingList.push(iconName);
+      }
+    }
+    if (missingList.length) {
+      fetchMissingIconPaths(missingList);
+    }
+
+    hydrating = true;
+    try {
+      for (var j = 0; j < items.length; j++) {
+        var entry = items[j];
+        var d = iconPathCache[entry.name];
+        if (!d) continue;
+
+        var span = entry.el;
+        var svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('class', 'ct-svg-icon');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'currentColor');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+
+        var path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('d', d);
+        svg.appendChild(path);
+
+        span.setAttribute('data-ct-icon', entry.name);
+        span.classList.add('ct-svg-hydrated');
+        while (span.firstChild) {
+          span.removeChild(span.firstChild);
+        }
+        span.appendChild(svg);
+      }
+    } finally {
+      hydrating = false;
+    }
+  }
+
+  function scheduleHydrateIcons() {
+    if (hydrateScheduled || hydrating) return;
+    hydrateScheduled = true;
+    var runner = function () {
+      hydrateScheduled = false;
+      hydrateIcons(document);
+    };
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(runner);
+    } else {
+      window.setTimeout(runner, 0);
+    }
+  }
+
+  function startIconObserver() {
+    if (iconObserver || !document.body || typeof MutationObserver === 'undefined') return;
+    iconObserver = new MutationObserver(function (mutations) {
+      if (hydrating) return;
+      for (var i = 0; i < mutations.length; i++) {
+        var m = mutations[i];
+        if (m.type === 'childList' && (m.addedNodes.length > 0 || (m.target && m.target.classList && m.target.classList.contains('material-symbols-outlined')))) {
+          scheduleHydrateIcons();
+          return;
+        }
+        if (m.type === 'characterData') {
+          var p = m.target && m.target.parentElement;
+          if (p && p.classList && p.classList.contains('material-symbols-outlined')) {
+            scheduleHydrateIcons();
+            return;
+          }
+        }
+      }
+    });
+    iconObserver.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ensureEmbeddedClass);
+    document.addEventListener('DOMContentLoaded', function () {
+      ensureEmbeddedClass();
+      startIconObserver();
+      hydrateIcons(document);
+    });
   } else {
     ensureEmbeddedClass();
+    startIconObserver();
+    hydrateIcons(document);
   }
 
   function flushReady() {
@@ -33,6 +170,8 @@
 
   window.__onCiviTrackHostReady = function (contextJson) {
     ensureEmbeddedClass();
+    startIconObserver();
+    hydrateIcons(document);
     try {
       initialContext = typeof contextJson === 'string' ? JSON.parse(contextJson) : (contextJson || {});
     } catch (_) {
@@ -40,6 +179,7 @@
     }
     hostReady = true;
     flushReady();
+    scheduleHydrateIcons();
   };
 
   window.__civitrackResolve = function (reqId, payloadJson) {
@@ -137,6 +277,7 @@
     call: call,
     navigate: navigate,
     onReady: onReady,
+    hydrateIcons: hydrateIcons,
     getContext: function () { return initialContext || {}; }
   };
 })();

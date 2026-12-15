@@ -74,6 +74,21 @@
   vertical-align: middle;
   -webkit-font-smoothing: antialiased;
 }
+.material-symbols-outlined.ct-svg-hydrated {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  font-family: inherit;
+  overflow: visible;
+}
+.material-symbols-outlined.ct-svg-hydrated > svg.ct-svg-icon {
+  width: 1em;
+  height: 1em;
+  display: block;
+  flex-shrink: 0;
+  fill: currentColor;
+}
 [hidden] { display: none !important; }
 dialog::backdrop { background: rgba(20, 45, 78, 0.55); }
 @media (prefers-reduced-motion: reduce) {
