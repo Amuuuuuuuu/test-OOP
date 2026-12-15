@@ -32,4 +32,16 @@ public interface SignalementDAO {
     default List<Signalement> listerParStatut(StatutSignalement statut, Connection conn) throws SQLException {
         return listerTous(conn).stream().filter(s -> s.getStatut() == statut).toList();
     }
+    default List<java.util.Map<String, Object>> listerCommentairesDetail(long idSignalement, Connection conn) throws SQLException {
+        return List.of();
+    }
+    default int compterConfirmationsActives(long idSignalement, Connection conn) throws SQLException {
+        return 0;
+    }
+    default boolean citoyenAConfirme(long idSignalement, long idCitoyen, Connection conn) throws SQLException {
+        return false;
+    }
+    default List<ReponseQuestionnaire> listerReponses(long idSignalement, Connection conn) throws SQLException {
+        return List.of();
+    }
 }

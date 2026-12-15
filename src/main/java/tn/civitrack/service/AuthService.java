@@ -1,14 +1,15 @@
 package tn.civitrack.service;
 
-import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import tn.civitrack.dao.TransactionManager;
 import tn.civitrack.dao.UtilisateurDAO;
+import tn.civitrack.model.Agent;
 import tn.civitrack.model.Citoyen;
 import tn.civitrack.model.Utilisateur;
 
@@ -58,6 +59,104 @@ public class AuthService {
             String token = UUID.randomUUID().toString() + "-" + UUID.randomUUID();
             sessions.put(token, new SessionInfo(citoyen.getId(), citoyen.getRole(), Instant.now().plusSeconds(8 * 3600)));
             return new AuthResult(token, citoyen);
+        });
+    }
+
+    public Utilisateur updateProfile(
+        Utilisateur user,
+        String nom,
+        String prenom,
+        String telephone,
+        String adresse,
+        Boolean notificationsInApp,
+        Boolean notificationsEmail,
+        Boolean notificationsSms,
+        Double rayonNotification
+    ) throws SQLException {
+        if (user == null) throw new SecurityException("Authentification requise");
+        return tx.inTransaction(conn -> {
+            Utilisateur u = utilisateurDAO.trouverParId(user.getId(), conn)
+                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable"));
+            u.modifierProfil(nom, prenom, telephone);
+            if (u instanceof Citoyen c) {
+                if (adresse != null) c.setAdresse(adresse.trim());
+                boolean inApp = notificationsInApp != null ? notificationsInApp : c.isNotificationsInApp();
+                boolean mail = notificationsEmail != null ? notificationsEmail : c.isNotificationsEmail();
+                boolean sms = notificationsSms != null ? notificationsSms : c.isNotificationsSMS();
+                double rayon = rayonNotification != null ? rayonNotification : c.getRayonNotification();
+                c.modifierPreferences(inApp, mail, sms, rayon);
+            }
+            utilisateurDAO.mettreAJourProfil(u, conn);
+            return u;
+        });
+    }
+
+    public void changePassword(Utilisateur user, String currentPassword, String newPassword) throws SQLException {
+        if (user == null) throw new SecurityException("Authentification requise");
+        if (currentPassword == null || newPassword == null) {
+            throw new IllegalArgumentException("Mot de passe actuel et nouveau mot de passe requis");
+        }
+        tx.inTransaction(conn -> {
+            Utilisateur u = utilisateurDAO.trouverParId(user.getId(), conn)
+                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable"));
+            if (!SecurityUtil.verifyPassword(currentPassword, u.getMotDePasseHash())) {
+                throw new SecurityException("Mot de passe actuel incorrect");
+            }
+            String newHash = SecurityUtil.hashPassword(newPassword);
+            u.changerMotDePasse(newHash);
+            utilisateurDAO.mettreAJourMotDePasse(u.getId(), newHash, conn);
+            return null;
+        });
+    }
+
+    public Agent createAgentByAdmin(
+        Utilisateur admin,
+        String nom,
+        String prenom,
+        String email,
+        String telephone,
+        String matricule,
+        String fonction,
+        long idService,
+        String rawPassword
+    ) throws SQLException {
+        if (admin == null || !"ADMINISTRATEUR".equals(admin.getRole())) {
+            throw new SecurityException("Seul l'Administrateur central peut créer un agent");
+        }
+        if (nom == null || nom.isBlank() || prenom == null || prenom.isBlank() || email == null || email.isBlank()) {
+            throw new IllegalArgumentException("Nom, prénom et email obligatoires");
+        }
+        Agent agent = new Agent();
+        agent.setNom(nom.trim());
+        agent.setPrenom(prenom.trim());
+        agent.setEmail(email.trim().toLowerCase());
+        agent.setTelephone(telephone != null ? telephone.trim() : null);
+        agent.setMatricule((matricule != null && !matricule.isBlank()) ? matricule.trim() : "AGT-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase());
+        agent.setFonction((fonction != null && !fonction.isBlank()) ? fonction.trim() : "Agent de terrain");
+        agent.setDateRecrutement(LocalDate.now());
+        agent.setIdService(idService);
+        String hash = SecurityUtil.hashPassword((rawPassword != null && !rawPassword.isBlank()) ? rawPassword : UUID.randomUUID().toString());
+        return tx.inTransaction(conn -> {
+            if (utilisateurDAO.trouverParEmail(agent.getEmail(), conn).isPresent()) {
+                throw new IllegalStateException("Un compte existe déjà avec cet email");
+            }
+            utilisateurDAO.creerEmployeViaProcedure(agent, hash, conn);
+            return agent;
+        });
+    }
+
+    public void setUserActiveByAdmin(Utilisateur admin, long idUtilisateur, boolean actif) throws SQLException {
+        if (admin == null || !"ADMINISTRATEUR".equals(admin.getRole())) {
+            throw new SecurityException("Seul l'Administrateur central peut modifier le statut d'un agent");
+        }
+        if (admin.getId() == idUtilisateur && !actif) {
+            throw new IllegalStateException("Impossible de désactiver votre propre compte administrateur");
+        }
+        tx.inTransaction(conn -> {
+            utilisateurDAO.trouverParId(idUtilisateur, conn)
+                .orElseThrow(() -> new IllegalArgumentException("Utilisateur introuvable"));
+            utilisateurDAO.definirActif(idUtilisateur, actif, conn);
+            return null;
         });
     }
 

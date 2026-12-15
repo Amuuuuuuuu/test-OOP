@@ -1,0 +1,21 @@
+# Build artifacts
+target/
+bin/
+build/
+dist/
+out/
+
+# Node / Web prototype dependencies
+node_modules/
+.npm/
+
+# Private local storage & logs
+private-storage/
+*.log
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

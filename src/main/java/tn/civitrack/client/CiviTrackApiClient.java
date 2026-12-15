@@ -53,12 +53,28 @@ public class CiviTrackApiClient {
         return getAsync("/api/auth/me", new TypeReference<>() {});
     }
 
+    public CompletableFuture<Map<String, Object>> logoutAsync() {
+        return postAsync("/api/auth/logout", Map.of(), new TypeReference<>() {});
+    }
+
+    public CompletableFuture<Map<String, Object>> updateProfileAsync(Map<String, Object> payload) {
+        return postAsync("/api/auth/profile", payload, new TypeReference<>() {});
+    }
+
+    public CompletableFuture<Map<String, Object>> changePasswordAsync(String currentPassword, String newPassword) {
+        return postAsync("/api/auth/password", Map.of("currentPassword", currentPassword, "newPassword", newPassword), new TypeReference<>() {});
+    }
+
     public CompletableFuture<Map<String, Object>> getActiveQuestionnaireAsync() {
         return getAsync("/api/questionnaire/active", new TypeReference<>() {});
     }
 
     public CompletableFuture<List<Signalement>> getPublicSignalementsAsync() {
         return getAsync("/api/signalements/public", new TypeReference<>() {});
+    }
+
+    public CompletableFuture<Map<String, Object>> getSignalementDetailAsync(long idSignalement) {
+        return getAsync("/api/signalements/detail?idSignalement=" + idSignalement, new TypeReference<>() {});
     }
 
     public CompletableFuture<List<Signalement>> getMySignalementsAsync() {
@@ -133,6 +149,25 @@ public class CiviTrackApiClient {
         ), new TypeReference<>() {});
     }
 
+    public CompletableFuture<Signalement> rejeterSignalementAdminAsync(long idSignalement, String motif) {
+        return postAsync("/api/admin/rejeter", Map.of(
+            "idSignalement", idSignalement,
+            "motif", motif != null ? motif : ""
+        ), new TypeReference<>() {});
+    }
+
+    public CompletableFuture<Signalement> marquerDoublonAdminAsync(long idSignalement, long idOriginal, String commentaire) {
+        return postAsync("/api/admin/doublon", Map.of(
+            "idSignalement", idSignalement,
+            "idOriginal", idOriginal,
+            "commentaire", commentaire != null ? commentaire : ""
+        ), new TypeReference<>() {});
+    }
+
+    public CompletableFuture<Map<String, Object>> getAgentStatsAsync() {
+        return getAsync("/api/agent/stats", new TypeReference<>() {});
+    }
+
     public CompletableFuture<Map<String, Object>> affecterServiceAdminAsync(long idSignalement, long idService, String commentaire) {
         return postAsync("/api/admin/affecter", Map.of(
             "idSignalement", idSignalement,
@@ -157,6 +192,14 @@ public class CiviTrackApiClient {
         return getAsync("/api/admin/agents", new TypeReference<>() {});
     }
 
+    public CompletableFuture<Agent> createAgentAdminAsync(Map<String, Object> payload) {
+        return postAsync("/api/admin/agents/create", payload, new TypeReference<>() {});
+    }
+
+    public CompletableFuture<Map<String, Object>> toggleAgentAdminAsync(long idAgent, boolean actif) {
+        return postAsync("/api/admin/agents/toggle", Map.of("idAgent", idAgent, "actif", actif), new TypeReference<>() {});
+    }
+
     public CompletableFuture<List<Service>> getServicesAsync() {
         return getAsync("/api/services", new TypeReference<>() {});
     }
@@ -165,8 +208,28 @@ public class CiviTrackApiClient {
         return postAsync("/api/admin/services", payload, new TypeReference<>() {});
     }
 
+    public CompletableFuture<Service> updateServiceAdminAsync(Map<String, Object> payload) {
+        return postAsync("/api/admin/services/update", payload, new TypeReference<>() {});
+    }
+
+    public CompletableFuture<Service> toggleServiceAdminAsync(long idService, boolean actif) {
+        return postAsync("/api/admin/services/toggle", Map.of("idService", idService, "actif", actif), new TypeReference<>() {});
+    }
+
+    public CompletableFuture<Service> updateServiceCompetencesAdminAsync(long idService, List<String> competences) {
+        return postAsync("/api/admin/services/competences", Map.of("idService", idService, "competences", competences), new TypeReference<>() {});
+    }
+
+    public CompletableFuture<Service> updateServiceZonesAdminAsync(long idService, List<Long> zoneIds) {
+        return postAsync("/api/admin/services/zones", Map.of("idService", idService, "zoneIds", zoneIds), new TypeReference<>() {});
+    }
+
     public CompletableFuture<List<ZoneGeographique>> getZonesAsync() {
         return getAsync("/api/zones", new TypeReference<>() {});
+    }
+
+    public CompletableFuture<ZoneGeographique> createZoneAdminAsync(Map<String, Object> payload) {
+        return postAsync("/api/admin/zones", payload, new TypeReference<>() {});
     }
 
     public CompletableFuture<List<Notification>> getNotificationsAsync() {

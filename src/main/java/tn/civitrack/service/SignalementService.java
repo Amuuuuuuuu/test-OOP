@@ -178,4 +178,62 @@ public class SignalementService {
             return s;
         });
     }
+
+    public Signalement rejeterParAdmin(long idSignalement, String motif, Utilisateur admin) throws SQLException {
+        if (admin == null || !"ADMINISTRATEUR".equals(admin.getRole())) {
+            throw new SecurityException("Seul l'Administrateur central peut rejeter un signalement");
+        }
+        if (motif == null || motif.isBlank()) {
+            throw new IllegalArgumentException("Un motif de rejet est obligatoire");
+        }
+        return tx.inTransaction(conn -> {
+            Signalement s = signalementDAO.trouverParId(idSignalement, conn)
+                .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
+            StatutSignalement ancien = s.getStatut();
+            s.rejeter();
+            signalementDAO.mettreAJourStatutEtPriorite(s, conn);
+
+            tn.civitrack.model.HistoriqueStatut h = new tn.civitrack.model.HistoriqueStatut();
+            h.setIdSignalement(s.getId());
+            h.setIdUtilisateur(admin.getId());
+            h.setAncienStatut(ancien);
+            h.setNouveauStatut(StatutSignalement.REJETE);
+            h.setCommentaire(motif.trim());
+            signalementDAO.enregistrerHistorique(h, conn);
+            return s;
+        });
+    }
+
+    public Signalement marquerDoublonParAdmin(long idSignalement, long idOriginal, String commentaire, Utilisateur admin) throws SQLException {
+        if (admin == null || !"ADMINISTRATEUR".equals(admin.getRole())) {
+            throw new SecurityException("Seul l'Administrateur central peut marquer un doublon");
+        }
+        if (idSignalement == idOriginal) {
+            throw new IllegalArgumentException("Un signalement ne peut pas être son propre doublon");
+        }
+        return tx.inTransaction(conn -> {
+            Signalement s = signalementDAO.trouverParId(idSignalement, conn)
+                .orElseThrow(() -> new IllegalArgumentException("Signalement introuvable"));
+            if (!s.peutEtreValide()) {
+                throw new IllegalStateException("Seul un signalement EN_ATTENTE_VALIDATION peut être marqué DOUBLON");
+            }
+            signalementDAO.trouverParId(idOriginal, conn)
+                .orElseThrow(() -> new IllegalArgumentException("Signalement original introuvable"));
+            StatutSignalement ancien = s.getStatut();
+            signalementDAO.marquerDoublon(idSignalement, idOriginal, conn);
+            s.changerStatut(StatutSignalement.DOUBLON);
+            s.setIdSignalementOriginal(idOriginal);
+
+            tn.civitrack.model.HistoriqueStatut h = new tn.civitrack.model.HistoriqueStatut();
+            h.setIdSignalement(s.getId());
+            h.setIdUtilisateur(admin.getId());
+            h.setAncienStatut(ancien);
+            h.setNouveauStatut(StatutSignalement.DOUBLON);
+            h.setCommentaire(commentaire != null && !commentaire.isBlank()
+                ? commentaire.trim()
+                : "Doublon du signalement #" + idOriginal);
+            signalementDAO.enregistrerHistorique(h, conn);
+            return s;
+        });
+    }
 }

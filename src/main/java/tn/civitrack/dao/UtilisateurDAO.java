@@ -14,4 +14,7 @@ public interface UtilisateurDAO {
     long creerCitoyen(Citoyen citoyen, Connection conn) throws SQLException;
     long creerEmployeViaProcedure(Agent agent, String motDePasseHash, Connection conn) throws SQLException;
     List<Agent> listerAgents(Connection conn) throws SQLException;
+    default void mettreAJourProfil(Utilisateur u, Connection conn) throws SQLException {}
+    default void mettreAJourMotDePasse(long idUtilisateur, String nouveauHash, Connection conn) throws SQLException {}
+    default void definirActif(long idUtilisateur, boolean actif, Connection conn) throws SQLException {}
 }

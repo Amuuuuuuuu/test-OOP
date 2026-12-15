@@ -87,4 +87,51 @@ public class ServiceDAO {
         }
         throw new SQLException("Impossible de créer le service");
     }
+
+    public void mettreAJour(Service s, Connection conn) throws SQLException {
+        String sql = "UPDATE service SET nom = ?, description = ?, email = ?, telephone = ?, actif = ? WHERE id_service = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, s.getNom());
+            ps.setString(2, s.getDescription());
+            ps.setString(3, s.getEmail());
+            ps.setString(4, s.getTelephone());
+            ps.setBoolean(5, s.isActif());
+            ps.setLong(6, s.getId());
+            ps.executeUpdate();
+        }
+    }
+
+    public void definirCompetences(long idService, List<TypeProbleme> competences, Connection conn) throws SQLException {
+        try (PreparedStatement del = conn.prepareStatement("DELETE FROM competence_service WHERE id_service = ?")) {
+            del.setLong(1, idService);
+            del.executeUpdate();
+        }
+        if (competences == null || competences.isEmpty()) return;
+        String insSql = "INSERT INTO competence_service (id_service, type_probleme) VALUES (?, ?)";
+        try (PreparedStatement ins = conn.prepareStatement(insSql)) {
+            for (TypeProbleme tp : competences.stream().distinct().toList()) {
+                ins.setLong(1, idService);
+                ins.setString(2, tp.name());
+                ins.addBatch();
+            }
+            ins.executeBatch();
+        }
+    }
+
+    public void definirZones(long idService, List<Long> zoneIds, Connection conn) throws SQLException {
+        try (PreparedStatement del = conn.prepareStatement("DELETE FROM service_zone WHERE id_service = ?")) {
+            del.setLong(1, idService);
+            del.executeUpdate();
+        }
+        if (zoneIds == null || zoneIds.isEmpty()) return;
+        String insSql = "INSERT INTO service_zone (id_service, id_zone) VALUES (?, ?)";
+        try (PreparedStatement ins = conn.prepareStatement(insSql)) {
+            for (Long zid : zoneIds.stream().distinct().toList()) {
+                ins.setLong(1, idService);
+                ins.setLong(2, zid);
+                ins.addBatch();
+            }
+            ins.executeBatch();
+        }
+    }
 }

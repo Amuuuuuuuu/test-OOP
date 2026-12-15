@@ -183,4 +183,51 @@ public class JdbcUtilisateurDAO implements UtilisateurDAO {
             return list;
         }
     }
+
+    @Override
+    public void mettreAJourProfil(Utilisateur u, Connection conn) throws SQLException {
+        String sqlU = "UPDATE utilisateur SET nom = ?, prenom = ?, telephone = ? WHERE id_utilisateur = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sqlU)) {
+            ps.setString(1, u.getNom());
+            ps.setString(2, u.getPrenom());
+            ps.setString(3, u.getTelephone());
+            ps.setLong(4, u.getId());
+            ps.executeUpdate();
+        }
+        if (u instanceof Citoyen c) {
+            String sqlC = """
+                UPDATE citoyen
+                SET adresse = ?, rayon_notification = ?, notifications_in_app = ?,
+                    notifications_email = ?, notifications_sms = ?
+                WHERE id_utilisateur = ?
+                """;
+            try (PreparedStatement ps = conn.prepareStatement(sqlC)) {
+                ps.setString(1, c.getAdresse());
+                ps.setDouble(2, c.getRayonNotification());
+                ps.setBoolean(3, c.isNotificationsInApp());
+                ps.setBoolean(4, c.isNotificationsEmail());
+                ps.setBoolean(5, c.isNotificationsSMS());
+                ps.setLong(6, c.getId());
+                ps.executeUpdate();
+            }
+        }
+    }
+
+    @Override
+    public void mettreAJourMotDePasse(long idUtilisateur, String nouveauHash, Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE utilisateur SET mot_de_passe = ? WHERE id_utilisateur = ?")) {
+            ps.setString(1, nouveauHash);
+            ps.setLong(2, idUtilisateur);
+            ps.executeUpdate();
+        }
+    }
+
+    @Override
+    public void definirActif(long idUtilisateur, boolean actif, Connection conn) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("UPDATE utilisateur SET actif = ? WHERE id_utilisateur = ?")) {
+            ps.setBoolean(1, actif);
+            ps.setLong(2, idUtilisateur);
+            ps.executeUpdate();
+        }
+    }
 }

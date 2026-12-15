@@ -308,4 +308,74 @@ public class JdbcSignalementDAO implements SignalementDAO {
             ps.executeQuery();
         }
     }
+
+    @Override
+    public List<java.util.Map<String, Object>> listerCommentairesDetail(long idSignalement, Connection conn) throws SQLException {
+        String sql = """
+            SELECT c.id_commentaire, c.id_signalement, c.id_utilisateur, c.contenu, c.date_creation,
+                   u.prenom, u.nom, COALESCE(e.type_employe, 'CITOYEN') AS role_auteur
+            FROM commentaire c
+            JOIN utilisateur u ON u.id_utilisateur = c.id_utilisateur
+            LEFT JOIN employe e ON e.id_utilisateur = u.id_utilisateur
+            WHERE c.id_signalement = ?
+            ORDER BY c.date_creation ASC
+            """;
+        List<java.util.Map<String, Object>> list = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, idSignalement);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                    m.put("id", rs.getLong("id_commentaire"));
+                    m.put("idSignalement", rs.getLong("id_signalement"));
+                    m.put("idUtilisateur", rs.getLong("id_utilisateur"));
+                    m.put("contenu", rs.getString("contenu"));
+                    Timestamp ts = rs.getTimestamp("date_creation");
+                    m.put("dateCreation", ts != null ? ts.toLocalDateTime() : null);
+                    m.put("auteurNom", (rs.getString("prenom") + " " + rs.getString("nom")).trim());
+                    m.put("roleAuteur", rs.getString("role_auteur"));
+                    list.add(m);
+                }
+            }
+        }
+        return list;
+    }
+
+    @Override
+    public int compterConfirmationsActives(long idSignalement, Connection conn) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM confirmation WHERE id_signalement = ? AND active = TRUE";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, idSignalement);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    @Override
+    public boolean citoyenAConfirme(long idSignalement, long idCitoyen, Connection conn) throws SQLException {
+        String sql = "SELECT 1 FROM confirmation WHERE id_signalement = ? AND id_citoyen = ? AND active = TRUE LIMIT 1";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, idSignalement);
+            ps.setLong(2, idCitoyen);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
+    @Override
+    public List<ReponseQuestionnaire> listerReponses(long idSignalement, Connection conn) throws SQLException {
+        String sql = "SELECT code_question, valeur_reponse FROM reponse_questionnaire WHERE id_signalement = ? ORDER BY id_reponse ASC";
+        List<ReponseQuestionnaire> list = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setLong(1, idSignalement);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(new ReponseQuestionnaire(rs.getString("code_question"), rs.getString("valeur_reponse")));
+                }
+            }
+        }
+        return list;
+    }
 }

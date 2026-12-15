@@ -1,0 +1,46 @@
+/* CiviTrack Hybrid Desktop Shell Override
+ * Preserves 100% of Stitch page styles, typography, cards, tables, modals, and spacing,
+ * while removing only duplicate outer web chrome (sidebar/topbar) because the Native
+ * JavaFX AppShell provides the single authoritative desktop navigation chrome.
+ */
+html, body {
+  background-color: #F4F7FA;
+  margin: 0;
+  padding: 0;
+}
+
+body.civitrack-hybrid-embedded #app-sidebar,
+body.civitrack-hybrid-embedded #mobile-scrim,
+body.civitrack-hybrid-embedded #mobile-nav-drawer,
+body.civitrack-hybrid-embedded header[data-component-id="topbar-default"],
+body.civitrack-hybrid-embedded > div > header,
+body.civitrack-hybrid-embedded > header {
+  display: none !important;
+}
+
+body.civitrack-hybrid-embedded #app-main-column,
+body.civitrack-hybrid-embedded > div {
+  min-height: 100vh;
+  width: 100%;
+}
+
+body.civitrack-hybrid-embedded main {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Crisp custom scrollbars matching CiviTrack palette inside JavaFX WebKit */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #F4F7FA;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}

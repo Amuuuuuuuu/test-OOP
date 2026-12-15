@@ -1,35 +1,62 @@
 package tn.civitrack.presentation.shared;
 
-import java.io.IOException;
-import java.net.URL;
+import java.io.InputStream;
 import java.util.List;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import tn.civitrack.client.CiviTrackApiClient;
+import tn.civitrack.model.Notification;
 import tn.civitrack.navigation.Navigator;
 import tn.civitrack.navigation.Route;
+import tn.civitrack.presentation.hybrid.StitchWebViewHost;
 import tn.civitrack.session.SessionContext;
 
 public class AppShellController {
+    @FXML private VBox sidebarPane;
+    @FXML private ImageView logoImageView;
+    @FXML private VBox brandTextContainer;
+    @FXML private Label sidebarRoleSubtitle;
+    @FXML private Button sidebarCollapseButton;
+    @FXML private Label collapseIconLabel;
     @FXML private VBox navContainer;
-    @FXML private Label breadcrumbLabel;
-    @FXML private Label userBadgeLabel;
+    @FXML private Label sidebarFooterRoleLabel;
+
+    @FXML private Label breadcrumbRoleLabel;
+    @FXML private Label breadcrumbPageLabel;
+    @FXML private Label topbarTitleLabel;
+    @FXML private Button quickReportButton;
+    @FXML private StackPane notificationWrap;
+    @FXML private Button notificationButton;
+    @FXML private Label notificationBadgeLabel;
+    @FXML private Button profileButton;
+    @FXML private Label avatarInitialsLabel;
+    @FXML private Label userDisplayNameLabel;
+    @FXML private Label userRoleBadgeLabel;
     @FXML private Button authActionButton;
     @FXML private StackPane contentHost;
 
     private final Navigator navigator = new Navigator();
+    private final CiviTrackApiClient apiClient = new CiviTrackApiClient();
+    private StitchWebViewHost activeWebHost;
+    private boolean sidebarCollapsed = false;
+    private boolean manualCollapseOverride = false;
 
     @FXML
     public void initialize() {
+        loadLogo();
         navigator.setRouteHandler(this::renderRoute);
         SessionContext.getInstance().setNavigator(navigator);
-        SessionContext.getInstance().setOnAuthChanged(this::rebuildNavigation);
-        rebuildNavigation();
+        SessionContext.getInstance().setOnAuthChanged(() -> Platform.runLater(this::refreshShellChrome));
+        refreshShellChrome();
         navigator.navigateTo(Route.PUBLIC_MAP);
     }
 
@@ -37,11 +64,85 @@ public class AppShellController {
         return navigator;
     }
 
+    public void bindResponsiveScene(Scene scene) {
+        if (scene == null) return;
+        scene.widthProperty().addListener((obs, oldW, newW) -> {
+            if (!manualCollapseOverride) {
+                boolean shouldCollapse = newW.doubleValue() < 1080.0;
+                if (shouldCollapse != sidebarCollapsed) {
+                    applySidebarCollapse(shouldCollapse);
+                }
+            }
+        });
+    }
+
+    public void shutdown() {
+        if (activeWebHost != null) {
+            activeWebHost.dispose();
+            activeWebHost = null;
+        }
+    }
+
+    @FXML
+    private void toggleSidebar() {
+        manualCollapseOverride = true;
+        applySidebarCollapse(!sidebarCollapsed);
+    }
+
+    private void applySidebarCollapse(boolean collapsed) {
+        this.sidebarCollapsed = collapsed;
+        if (collapsed) {
+            if (!sidebarPane.getStyleClass().contains("shell-sidebar-collapsed")) {
+                sidebarPane.getStyleClass().add("shell-sidebar-collapsed");
+            }
+            collapseIconLabel.setText("menu");
+        } else {
+            sidebarPane.getStyleClass().remove("shell-sidebar-collapsed");
+            collapseIconLabel.setText("menu_open");
+        }
+        brandTextContainer.setVisible(!collapsed);
+        brandTextContainer.setManaged(!collapsed);
+        sidebarFooterRoleLabel.setVisible(!collapsed);
+        sidebarFooterRoleLabel.setManaged(!collapsed);
+        rebuildNavigation();
+    }
+
+    public void refreshShellChrome() {
+        SessionContext ctx = SessionContext.getInstance();
+        String role = ctx.getRole();
+        boolean auth = ctx.isAuthenticated();
+        String roleLabel = formatRoleLabel(role);
+
+        sidebarRoleSubtitle.setText("Espace " + roleLabel);
+        sidebarFooterRoleLabel.setText("Rôle : " + roleLabel);
+        breadcrumbRoleLabel.setText(roleLabel);
+
+        boolean canReport = "VISITOR".equals(role) || "CITOYEN".equals(role);
+        quickReportButton.setVisible(canReport);
+        quickReportButton.setManaged(canReport);
+
+        notificationWrap.setVisible(auth);
+        notificationWrap.setManaged(auth);
+        profileButton.setVisible(auth);
+        profileButton.setManaged(auth);
+
+        if (auth) {
+            userDisplayNameLabel.setText(ctx.getDisplayName());
+            userRoleBadgeLabel.setText(roleLabel);
+            avatarInitialsLabel.setText(computeInitials(ctx.getDisplayName()));
+            authActionButton.setText("Déconnexion");
+            refreshUnreadNotificationsCount();
+        } else {
+            authActionButton.setText("Connexion");
+            updateNotificationBadge(0);
+        }
+
+        rebuildNavigation();
+    }
+
     public void rebuildNavigation() {
         navContainer.getChildren().clear();
         String role = SessionContext.getInstance().getRole();
-        userBadgeLabel.setText(SessionContext.getInstance().getDisplayName() + " (" + role + ")");
-        authActionButton.setText(SessionContext.getInstance().isAuthenticated() ? "Déconnexion" : "Connexion");
 
         List<Route> visibleRoutes = List.of(
             Route.PUBLIC_MAP,
@@ -68,15 +169,37 @@ public class AppShellController {
 
         for (Route r : visibleRoutes) {
             if (!r.isAllowedForRole(role)) continue;
-            Button btn = new Button(r.getTitle());
+            Label icon = new Label(r.getMaterialIcon());
+            icon.getStyleClass().add("material-icon");
+
+            Button btn = new Button(sidebarCollapsed ? "" : r.getTitle(), icon);
             btn.setMaxWidth(Double.MAX_VALUE);
             btn.getStyleClass().add("nav-button");
+            if (sidebarCollapsed) {
+                btn.getStyleClass().add("nav-button-collapsed");
+                btn.setTooltip(new Tooltip(r.getTitle()));
+            }
             if (r == navigator.getCurrentRoute()) {
                 btn.getStyleClass().add("nav-button-active");
             }
             btn.setOnAction(e -> safeNavigate(r));
             navContainer.getChildren().add(btn);
         }
+    }
+
+    private void renderRoute(Route route) {
+        breadcrumbPageLabel.setText(route.getTitle());
+        topbarTitleLabel.setText(route.getTitle());
+        rebuildNavigation();
+
+        if (activeWebHost != null) {
+            activeWebHost.dispose();
+            activeWebHost = null;
+        }
+        StitchWebViewHost host = new StitchWebViewHost(apiClient);
+        this.activeWebHost = host;
+        contentHost.getChildren().setAll(host);
+        host.loadRoute(route);
     }
 
     private void safeNavigate(Route route) {
@@ -88,40 +211,75 @@ public class AppShellController {
         }
     }
 
-    private void renderRoute(Route route) {
-        breadcrumbLabel.setText("CiviTrack / " + route.getTitle());
-        rebuildNavigation();
-        URL fxmlUrl = getClass().getResource(route.getFxmlPath());
-        if (fxmlUrl == null) {
-            contentHost.getChildren().setAll(buildFallbackCard(route, "Fichier FXML introuvable"));
-            return;
-        }
-        try {
-            FXMLLoader loader = new FXMLLoader(fxmlUrl);
-            Node view = loader.load();
-            contentHost.getChildren().setAll(view);
-        } catch (IOException e) {
-            contentHost.getChildren().setAll(buildFallbackCard(route, e.getMessage()));
+    private void refreshUnreadNotificationsCount() {
+        apiClient.getNotificationsAsync()
+            .thenAccept(list -> Platform.runLater(() -> {
+                long unread = list.stream().filter(n -> !n.isLue()).count();
+                updateNotificationBadge(unread);
+            }))
+            .exceptionally(ex -> null);
+    }
+
+    private void updateNotificationBadge(long unread) {
+        boolean show = unread > 0;
+        notificationBadgeLabel.setVisible(show);
+        notificationBadgeLabel.setManaged(show);
+        notificationBadgeLabel.setText(unread > 99 ? "99+" : String.valueOf(unread));
+    }
+
+    private void loadLogo() {
+        try (InputStream is = getClass().getResourceAsStream("/images/civitrack-logo.png")) {
+            if (is != null) {
+                logoImageView.setImage(new Image(is));
+            }
+        } catch (Exception ignored) {
         }
     }
 
-    private Node buildFallbackCard(Route route, String detail) {
-        VBox box = new VBox(8);
-        box.getStyleClass().add("card");
-        Label title = new Label(route.getTitle());
-        title.getStyleClass().add("heading-xl");
-        Label info = new Label("Vue FXML : " + route.getFxmlPath() + (detail != null ? " — " + detail : ""));
-        info.setWrapText(true);
-        info.setStyle("-fx-text-fill: #475569;");
-        box.getChildren().addAll(title, info);
-        return box;
+    private String formatRoleLabel(String role) {
+        return switch (role != null ? role : "VISITOR") {
+            case "CITOYEN" -> "Citoyen";
+            case "AGENT" -> "Agent";
+            case "ADMINISTRATEUR" -> "Administrateur";
+            default -> "Visiteur";
+        };
+    }
+
+    private String computeInitials(String name) {
+        if (name == null || name.isBlank()) return "CT";
+        String[] parts = name.trim().split("\\s+");
+        if (parts.length == 1) {
+            return parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase();
+        }
+        return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1)).toUpperCase();
+    }
+
+    @FXML
+    private void handleQuickReport() {
+        safeNavigate(Route.CREATE_REPORT_WIZARD);
+    }
+
+    @FXML
+    private void handleOpenNotifications() {
+        safeNavigate(Route.NOTIFICATIONS);
+    }
+
+    @FXML
+    private void handleOpenProfile() {
+        safeNavigate(Route.PROFILE);
     }
 
     @FXML
     private void handleAuthAction() {
         if (SessionContext.getInstance().isAuthenticated()) {
-            SessionContext.getInstance().clear();
-            navigator.navigateTo(Route.PUBLIC_MAP);
+            apiClient.logoutAsync()
+                .handle((r, e) -> {
+                    Platform.runLater(() -> {
+                        SessionContext.getInstance().clear();
+                        navigator.navigateTo(Route.PUBLIC_MAP);
+                    });
+                    return null;
+                });
         } else {
             safeNavigate(Route.LOGIN);
         }

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interventions du service — CiviTrack</title>
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    dialog::backdrop { background: rgba(20, 45, 78, 0.55); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <link rel="stylesheet" href="../../css/stitch-fonts.css">
+  <link rel="stylesheet" href="../../css/stitch-tailwind.css">
+  <link rel="stylesheet" href="../../css/stitch-shell-override.css">
+  <script src="../../js/civitrack-bridge-client.js"></script>
+</head>
+<body class="bg-main-background text-light-on-surface font-body antialiased overflow-x-hidden civitrack-hybrid-embedded">
+
+  <div class="min-h-dvh flex bg-main-background">
+    <div id="app-main-column" class="flex-1 min-w-0 flex flex-col">
+      <main class="flex-1 p-lg md:p-xl lg:p-2xl">
+        <div class="max-w-7xl mx-auto space-y-2xl">
+
+          <!-- Toast / Feedback Banner -->
+          <div id="toast-banner" hidden role="status" aria-live="polite" class="p-md sm:px-lg rounded-DEFAULT bg-light-primary-container border border-primary-blue/30 text-primary-navy flex items-center justify-between gap-md">
+            <div class="flex items-center gap-sm min-w-0">
+              <span id="toast-icon" class="material-symbols-outlined text-lg text-primary-blue shrink-0" aria-hidden="true">info</span>
+              <p id="toast-message" data-design-text-token="body-md" class="text-body-md text-primary-navy"></p>
+            </div>
+            <button id="toast-close-btn" type="button" aria-label="Fermer la notification" class="w-11 h-11 rounded-DEFAULT text-primary-navy hover:bg-surface/70 flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
+            </button>
+          </div>
+
+          <!-- 1. PAGE HEADER & ACTIONS -->
+          <section aria-label="En-tête des interventions du service" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
+            <div class="space-y-xs">
+              <h2 data-design-text-token="page-title" class="font-display text-page-title text-primary-navy text-balance">
+                Interventions du service
+              </h2>
+              <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant text-pretty">
+                Planifiez, suivez et clôturez les interventions terrain affectées à votre service technique.
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-sm self-start sm:self-auto">
+              <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-primary-container border border-primary-blue/25 text-primary-navy">
+                <span class="material-symbols-outlined text-base text-primary-blue" aria-hidden="true">apartment</span>
+                <span id="service-badge-label" data-design-text-token="label-md" class="text-label-md">Service affecté</span>
+              </span>
+              <button id="open-programmer-btn" type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-[44px] px-lg py-sm rounded-DEFAULT bg-primary-blue hover:bg-primary-blue-hover text-light-on-primary inline-flex items-center justify-center gap-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-lg" aria-hidden="true">add_task</span>
+                <span data-design-text-token="button" class="text-button">Programmer une intervention</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- 2. SUMMARY KPI CARDS -->
+          <section aria-labelledby="kpi-interventions-heading" class="space-y-md">
+            <h3 id="kpi-interventions-heading" class="sr-only">Indicateurs des interventions du service</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-lg items-stretch">
+              <article data-component-id="card-statistic" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface rounded-md border border-border-subtle p-xl shadow-sm flex flex-col justify-between gap-md">
+                <header class="flex items-center justify-between gap-sm">
+                  <span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Total interventions</span>
+                  <span class="w-10 h-10 rounded-DEFAULT bg-light-primary-container text-primary-navy flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-xl" aria-hidden="true">engineering</span>
+                  </span>
+                </header>
+                <div class="space-y-xs">
+                  <span id="kpi-int-total" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
+                  <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Interventions enregistrées pour le service</span>
+                </div>
+              </article>
+
+              <article data-component-id="card-statistic" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface rounded-md border border-border-subtle p-xl shadow-sm flex flex-col justify-between gap-md">
+                <header class="flex items-center justify-between gap-sm">
+                  <span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Planifiées &amp; reportées</span>
+                  <span class="w-10 h-10 rounded-DEFAULT bg-status-new-bg text-status-new flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-xl" aria-hidden="true">event</span>
+                  </span>
+                </header>
+                <div class="space-y-xs">
+                  <span id="kpi-int-planned" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
+                  <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">En attente de démarrage sur site</span>
+                </div>
+              </article>
+
+              <article data-component-id="card-statistic" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface rounded-md border border-border-subtle p-xl shadow-sm flex flex-col justify-between gap-md">
+                <header class="flex items-center justify-between gap-sm">
+                  <span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">En cours</span>
+                  <span class="w-10 h-10 rounded-DEFAULT bg-status-progress-bg text-status-progress flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-xl" aria-hidden="true">construction</span>
+                  </span>
+                </header>
+                <div class="space-y-xs">
+                  <span id="kpi-int-running" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
+                  <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Équipes mobilisées actuellement</span>
+                </div>
+              </article>
+
+              <article data-component-id="card-statistic" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface rounded-md border border-border-subtle p-xl shadow-sm flex flex-col justify-between gap-md">
+                <header class="flex items-center justify-between gap-sm">
+                  <span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Terminées</span>
+                  <span class="w-10 h-10 rounded-DEFAULT bg-status-resolved-bg text-status-resolved flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-xl" aria-hidden="true">task_alt</span>
+                  </span>
+                </header>
+                <div class="space-y-xs">
+                  <span id="kpi-int-done" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">0</span>
+                  <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Travaux achevés soumis à validation</span>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- 3. INTERVENTIONS LIST & FILTERS -->
+          <section aria-labelledby="interventions-list-heading" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface rounded-md border border-border-subtle shadow-sm overflow-hidden">
+            <header class="p-lg sm:p-2xl border-b border-border-subtle space-y-lg">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-sm">
+                <div>
+                  <h3 id="interventions-list-heading" data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
+                    Liste des interventions
+                  </h3>
+                  <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
+                    Filtrez par équipe, référence ou statut puis ouvrez le détail pour démarrer, reporter ou clôturer.
+                  </p>
+                </div>
+                <span id="interventions-count-label" data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy px-md py-xs rounded-full bg-light-surface-variant border border-border-subtle tabular-nums self-start sm:self-auto">
+                  0 interventions
+                </span>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-md items-end">
+                <div class="sm:col-span-2 lg:col-span-3 space-y-xs">
+                  <label for="filter-search" data-design-text-token="label-md" class="block text-label-md text-primary-navy">
+                    Rechercher (équipe, signalement, observation)
+                  </label>
+                  <div class="relative">
+                    <span class="material-symbols-outlined text-lg text-light-outline absolute left-md top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                    <input id="filter-search" type="search" placeholder="Ex : Équipe Nord, CT-..., Voirie" class="w-full min-h-[44px] pl-3xl pr-md rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface placeholder:text-light-outline focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+                  </div>
+                </div>
+
+                <div class="sm:col-span-2 lg:col-span-2 space-y-xs">
+                  <label for="filter-status" data-design-text-token="label-md" class="block text-label-md text-primary-navy">
+                    Statut d&#39;intervention
+                  </label>
+                  <select id="filter-status" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-primary-blue">
+                    <option value="">Tous les statuts</option>
+                    <option value="PLANIFIEE">Planifiée</option>
+                    <option value="REPORTEE">Reportée</option>
+                    <option value="EN_COURS">En cours</option>
+                    <option value="TERMINEE">Terminée</option>
+                    <option value="ANNULEE">Annulée</option>
+                  </select>
+                </div>
+
+                <div class="flex sm:justify-end">
+                  <button id="clear-filters-btn" type="button" aria-label="Réinitialiser les filtres" class="w-full lg:w-auto min-h-[44px] min-w-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant inline-flex items-center justify-center gap-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-lg text-light-outline" aria-hidden="true">filter_alt_off</span>
+                    <span data-design-text-token="label-md" class="text-label-md lg:hidden">Réinitialiser</span>
+                  </button>
+                </div>
+              </div>
+            </header>
+
+            <!-- Desktop & Tablet Data Table -->
+            <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-light-surface-variant border-b border-border-subtle">
+                  <tr>
+                    <th scope="col" class="px-lg py-md"><span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Intervention</span></th>
+                    <th scope="col" class="px-lg py-md"><span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Signalement lié</span></th>
+                    <th scope="col" class="px-lg py-md"><span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Équipe</span></th>
+                    <th scope="col" class="px-lg py-md"><span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Programmée le</span></th>
+                    <th scope="col" class="px-lg py-md"><span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Durée est.</span></th>
+                    <th scope="col" class="px-lg py-md"><span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Statut</span></th>
+                    <th scope="col" class="px-lg py-md text-right"><span data-design-text-token="label-md" class="text-label-md text-light-on-surface-variant">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody id="interventions-table-body" class="divide-y divide-border-subtle"></tbody>
+              </table>
+            </div>
+
+            <!-- Mobile Cards -->
+            <div id="interventions-mobile-cards" class="md:hidden divide-y divide-border-subtle"></div>
+
+            <!-- Empty State -->
+            <div id="interventions-empty-state" hidden class="p-2xl text-center space-y-sm bg-light-surface-variant/50">
+              <span class="material-symbols-outlined text-3xl text-light-outline" aria-hidden="true">engineering</span>
+              <p data-design-text-token="card-title" class="text-card-title text-primary-navy">Aucune intervention correspondante</p>
+              <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
+                Programmez une nouvelle intervention sur un signalement affecté ou modifiez vos filtres.
+              </p>
+            </div>
+
+            <!-- Pagination Footer -->
+            <footer class="p-md sm:px-2xl border-t border-border-subtle bg-light-surface-variant flex flex-col sm:flex-row sm:items-center sm:justify-between gap-md">
+              <span id="pagination-summary" data-design-text-token="caption" class="font-stat text-caption text-light-on-surface-variant tabular-nums">
+                0 sur 0
+              </span>
+              <nav data-component-id="pagination-default" data-component-type="pagination" data-component-variant="default" aria-label="Pagination des interventions" class="flex items-center gap-xs">
+                <button id="prev-page-btn" type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-primary-container disabled:opacity-50 disabled:cursor-not-allowed">
+                  <span class="material-symbols-outlined text-lg" aria-hidden="true">chevron_left</span>
+                  <span data-design-text-token="label-md" class="text-label-md">Préc.</span>
+                </button>
+                <span id="page-indicator" data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy px-sm tabular-nums">Page 1 / 1</span>
+                <button id="next-page-btn" type="button" class="inline-flex items-center gap-xs min-h-[44px] px-md rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-primary-container disabled:opacity-50 disabled:cursor-not-allowed">
+                  <span data-design-text-token="label-md" class="text-label-md">Suiv.</span>
+                  <span class="material-symbols-outlined text-lg" aria-hidden="true">chevron_right</span>
+                </button>
+              </nav>
+            </footer>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL PROGRAMMER INTERVENTION -->
+  <dialog id="dialog-programmer" aria-labelledby="dialog-programmer-title" class="w-full max-w-lg m-auto bg-surface rounded-md border border-border-default p-2xl shadow-xl space-y-lg">
+    <header class="flex items-start justify-between gap-md">
+      <div>
+        <h3 id="dialog-programmer-title" data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
+          Programmer une intervention
+        </h3>
+        <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
+          Sélectionnez un signalement affecté à votre service et planifiez l&#39;équipe d&#39;intervention.
+        </p>
+      </div>
+      <button id="close-programmer-btn" type="button" aria-label="Fermer" class="w-10 h-10 rounded-DEFAULT text-light-outline hover:bg-light-surface-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <form id="form-programmer" class="space-y-md">
+      <div class="space-y-xs">
+        <label for="prog-signalement-select" class="block text-label-md text-primary-navy">Signalement affecté <span class="text-status-rejected">*</span></label>
+        <select id="prog-signalement-select" required class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface px-md">
+          <option value="">Sélectionner un signalement...</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+        <div class="space-y-xs">
+          <label for="prog-date" class="block text-label-md text-primary-navy">Date d&#39;intervention <span class="text-status-rejected">*</span></label>
+          <input id="prog-date" type="date" required class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface px-md">
+        </div>
+        <div class="space-y-xs">
+          <label for="prog-time" class="block text-label-md text-primary-navy">Heure <span class="text-status-rejected">*</span></label>
+          <input id="prog-time" type="time" value="09:00" required class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface px-md">
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+        <div class="space-y-xs">
+          <label for="prog-equipe" class="block text-label-md text-primary-navy">Nom de l&#39;équipe <span class="text-status-rejected">*</span></label>
+          <input id="prog-equipe" type="text" required placeholder="Ex : Équipe Voirie Nord" class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface px-md">
+        </div>
+        <div class="space-y-xs">
+          <label for="prog-duree" class="block text-label-md text-primary-navy">Durée estimée (minutes) <span class="text-status-rejected">*</span></label>
+          <input id="prog-duree" type="number" min="15" step="15" value="90" required class="w-full min-h-[44px] rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface px-md">
+        </div>
+      </div>
+      <div class="space-y-xs">
+        <label for="prog-observation" class="block text-label-md text-primary-navy">Consignes / Observation</label>
+        <textarea id="prog-observation" rows="3" placeholder="Matériel requis, périmètre de sécurité..." class="w-full rounded-DEFAULT border border-border-default bg-surface text-body-md text-light-on-surface p-md"></textarea>
+      </div>
+      <div class="flex items-center justify-end gap-md pt-md border-t border-border-subtle">
+        <button id="cancel-programmer-btn" type="button" class="min-h-[44px] px-lg rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-button">Annuler</button>
+        <button id="submit-programmer-btn" type="submit" class="min-h-[44px] px-lg rounded-DEFAULT bg-primary-blue hover:bg-primary-blue-hover text-light-on-primary text-button">Confirmer la programmation</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../../js/civitrack-live-connector.js" data-page="agent-interventions"></script>
+</body>
+</html>

@@ -4,6 +4,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -40,5 +42,28 @@ public class ZoneGeographiqueDAO {
             }
         }
         return list;
+    }
+
+    public long creer(ZoneGeographique z, Connection conn) throws SQLException {
+        String sql = "INSERT INTO zone_geographique (id_zone_parent, nom, type_zone, code_postal, description) VALUES (?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            if (z.getZoneParent() != null && z.getZoneParent().getId() > 0) {
+                ps.setLong(1, z.getZoneParent().getId());
+            } else {
+                ps.setNull(1, Types.BIGINT);
+            }
+            ps.setString(2, z.getNom());
+            ps.setString(3, z.getTypeZone().name());
+            ps.setString(4, z.getCodePostal());
+            ps.setString(5, z.getDescription());
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    z.setId(rs.getLong(1));
+                    return z.getId();
+                }
+            }
+        }
+        throw new SQLException("Impossible de créer la zone géographique");
     }
 }

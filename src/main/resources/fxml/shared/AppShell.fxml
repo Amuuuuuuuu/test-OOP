@@ -1,41 +1,94 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.Circle?>
 
 <BorderPane xmlns="http://javafx.com/javafx/24"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="tn.civitrack.presentation.shared.AppShellController"
-            prefWidth="1280" prefHeight="800">
+            prefWidth="1360" prefHeight="840">
     <left>
-        <VBox styleClass="shell-sidebar" spacing="12">
-            <VBox spacing="2" style="-fx-padding: 0 6 12 6;">
-                <Label text="CiviTrack" styleClass="shell-brand"/>
-                <Label text="Gestion Urbaine" style="-fx-text-fill: #94A3B8; -fx-font-size: 11px;"/>
-            </VBox>
-            <Separator style="-fx-opacity: 0.2;"/>
-            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
+        <VBox fx:id="sidebarPane" styleClass="shell-sidebar" spacing="18">
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <HBox alignment="CENTER_LEFT" spacing="12" HBox.hgrow="ALWAYS">
+                    <StackPane styleClass="shell-logo-box">
+                        <ImageView fx:id="logoImageView" fitWidth="28" fitHeight="28" preserveRatio="true"/>
+                    </StackPane>
+                    <VBox fx:id="brandTextContainer" spacing="1">
+                        <Label text="CiviTrack" styleClass="shell-brand"/>
+                        <Label fx:id="sidebarRoleSubtitle" text="Espace Visiteur" styleClass="shell-role-subtitle"/>
+                    </VBox>
+                </HBox>
+                <Button fx:id="sidebarCollapseButton" onAction="#toggleSidebar" styleClass="shell-collapse-btn"
+                        mnemonicParsing="false" accessibleText="Réduire la barre latérale">
+                    <graphic>
+                        <Label fx:id="collapseIconLabel" text="menu_open" styleClass="material-icon"/>
+                    </graphic>
+                </Button>
+            </HBox>
+
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="shell-nav-scroll" VBox.vgrow="ALWAYS">
                 <content>
                     <VBox fx:id="navContainer" spacing="4"/>
                 </content>
             </ScrollPane>
+
+            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="shell-sidebar-footer">
+                <Circle radius="5" styleClass="shell-role-dot"/>
+                <Label fx:id="sidebarFooterRoleLabel" text="Rôle : Visiteur" styleClass="shell-role-subtitle"/>
+            </HBox>
         </VBox>
     </left>
 
     <center>
         <VBox>
-            <HBox styleClass="shell-topbar" alignment="CENTER_LEFT" spacing="12">
-                <Label fx:id="breadcrumbLabel" text="CiviTrack / Carte publique" styleClass="heading-md"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Label fx:id="userBadgeLabel" text="Visiteur" style="-fx-text-fill: #475569; -fx-font-size: 12px;"/>
-                <Button fx:id="authActionButton" text="Connexion" onAction="#handleAuthAction" styleClass="btn-primary"/>
+            <HBox styleClass="shell-topbar" alignment="CENTER_LEFT" spacing="16">
+                <VBox alignment="CENTER_LEFT" spacing="2" HBox.hgrow="ALWAYS">
+                    <HBox alignment="CENTER_LEFT" spacing="4">
+                        <Label text="CiviTrack" styleClass="breadcrumb-muted"/>
+                        <Label text="chevron_right" styleClass="material-icon-sm breadcrumb-muted"/>
+                        <Label fx:id="breadcrumbRoleLabel" text="Visiteur" styleClass="breadcrumb-muted"/>
+                        <Label text="chevron_right" styleClass="material-icon-sm breadcrumb-muted"/>
+                        <Label fx:id="breadcrumbPageLabel" text="Carte publique" styleClass="breadcrumb-current"/>
+                    </HBox>
+                    <Label fx:id="topbarTitleLabel" text="Carte des signalements" styleClass="heading-section"/>
+                </VBox>
+
+                <HBox alignment="CENTER_RIGHT" spacing="12">
+                    <Button fx:id="quickReportButton" text="Signaler un problème" onAction="#handleQuickReport"
+                            styleClass="btn-primary"/>
+
+                    <StackPane fx:id="notificationWrap" visible="false" managed="false">
+                        <Button fx:id="notificationButton" onAction="#handleOpenNotifications"
+                                styleClass="topbar-icon-btn" accessibleText="Centre de notifications">
+                            <graphic>
+                                <Label text="notifications" styleClass="material-icon"/>
+                            </graphic>
+                        </Button>
+                        <Label fx:id="notificationBadgeLabel" text="0" styleClass="notif-badge"
+                               visible="false" managed="false" StackPane.alignment="TOP_RIGHT"
+                               translateX="6" translateY="-6"/>
+                    </StackPane>
+
+                    <Button fx:id="profileButton" onAction="#handleOpenProfile" styleClass="shell-profile-btn"
+                            visible="false" managed="false">
+                        <graphic>
+                            <HBox alignment="CENTER_LEFT" spacing="8">
+                                <Label fx:id="avatarInitialsLabel" text="CT" styleClass="user-avatar-circle"/>
+                                <VBox spacing="0" alignment="CENTER_LEFT">
+                                    <Label fx:id="userDisplayNameLabel" text="Utilisateur" style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #142D4E;"/>
+                                    <Label fx:id="userRoleBadgeLabel" text="Citoyen" style="-fx-font-size: 11px; -fx-text-fill: #475569;"/>
+                                </VBox>
+                            </HBox>
+                        </graphic>
+                    </Button>
+
+                    <Button fx:id="authActionButton" text="Connexion" onAction="#handleAuthAction" styleClass="btn-secondary"/>
+                </HBox>
             </HBox>
 
-            <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS" style="-fx-padding: 20;">
-                <VBox alignment="CENTER" spacing="12" styleClass="card" maxWidth="560">
-                    <Label text="Bienvenue sur CiviTrack (JavaFX)" styleClass="heading-xl"/>
-                    <Label text="Sélectionnez un écran dans la barre latérale ou connectez-vous pour accéder à votre espace." wrapText="true" style="-fx-text-fill: #475569;"/>
-                </VBox>
-            </StackPane>
+            <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS" styleClass="content-canvas"/>
         </VBox>
     </center>
 </BorderPane>
