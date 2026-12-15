@@ -1,0 +1,36 @@
+/* CiviTrack Design System Tokens */
+.root {
+    -fx-font-family: "Lato", "Segoe UI", sans-serif;
+    -fx-background-color: #F4F7FA;
+
+    -ct-navy: #142D4E;
+    -ct-blue: #2878C8;
+    -ct-teal: #20A69A;
+    -ct-bg: #F4F7FA;
+    -ct-white: #FFFFFF;
+    -ct-text-primary: #0F172A;
+    -ct-text-secondary: #475569;
+    -ct-border: #E2E8F0;
+    -ct-danger: #DC2626;
+    -ct-warning: #D97706;
+    -ct-success: #059669;
+}
+
+.heading-xl {
+    -fx-font-family: "Red Hat Display", "Lato", sans-serif;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+}
+
+.heading-md {
+    -fx-font-family: "Red Hat Display", "Lato", sans-serif;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
+}
+
+.mono-metric {
+    -fx-font-family: "Red Hat Mono", "Consolas", monospace;
+    -fx-font-weight: bold;
+}

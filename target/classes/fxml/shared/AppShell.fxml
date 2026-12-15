@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/24"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="tn.civitrack.presentation.shared.AppShellController"
+            prefWidth="1280" prefHeight="800">
+    <left>
+        <VBox styleClass="shell-sidebar" spacing="12">
+            <VBox spacing="2" style="-fx-padding: 0 6 12 6;">
+                <Label text="CiviTrack" styleClass="shell-brand"/>
+                <Label text="Gestion Urbaine" style="-fx-text-fill: #94A3B8; -fx-font-size: 11px;"/>
+            </VBox>
+            <Separator style="-fx-opacity: 0.2;"/>
+            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" style="-fx-background: transparent; -fx-background-color: transparent;" VBox.vgrow="ALWAYS">
+                <content>
+                    <VBox fx:id="navContainer" spacing="4"/>
+                </content>
+            </ScrollPane>
+        </VBox>
+    </left>
+
+    <center>
+        <VBox>
+            <HBox styleClass="shell-topbar" alignment="CENTER_LEFT" spacing="12">
+                <Label fx:id="breadcrumbLabel" text="CiviTrack / Carte publique" styleClass="heading-md"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="userBadgeLabel" text="Visiteur" style="-fx-text-fill: #475569; -fx-font-size: 12px;"/>
+                <Button fx:id="authActionButton" text="Connexion" onAction="#handleAuthAction" styleClass="btn-primary"/>
+            </HBox>
+
+            <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS" style="-fx-padding: 20;">
+                <VBox alignment="CENTER" spacing="12" styleClass="card" maxWidth="560">
+                    <Label text="Bienvenue sur CiviTrack (JavaFX)" styleClass="heading-xl"/>
+                    <Label text="Sélectionnez un écran dans la barre latérale ou connectez-vous pour accéder à votre espace." wrapText="true" style="-fx-text-fill: #475569;"/>
+                </VBox>
+            </StackPane>
+        </VBox>
+    </center>
+</BorderPane>
