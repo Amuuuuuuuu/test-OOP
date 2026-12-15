@@ -1154,11 +1154,13 @@
     var qErr = $('q-error-state');
     var qSubtitle = $('q-category-subtitle');
     var submitBtn = cloneClean($('submit-report-btn'));
+    var retryBtn = cloneClean($('retry-submit-btn'));
     var nextBtn = $('next-step-btn');
     var loadingView = $('submit-loading-view');
     var successView = $('submit-success-view');
     var errorView = $('submit-error-view');
     var resRef = $('res-reference');
+    var errOperationId = $('err-operation-id');
     var resDate = $('res-date');
     var resAnonBox = $('res-anonymous-box');
     var resSecret = $('res-secret-code');
@@ -1304,6 +1306,7 @@
         }).catch(function (err) {
           if (loadingView) loadingView.hidden = true;
           if (errorView) errorView.hidden = false;
+          if (errOperationId) errOperationId.textContent = currentOpId;
           showToast((err && err.message) ? err.message : 'Erreur lors de la création', true);
         }).finally(function () {
           isSubmitting = false;
@@ -1311,6 +1314,9 @@
         });
       });
     }
+    if (retryBtn) retryBtn.addEventListener('click', function () {
+      if (submitBtn) submitBtn.click();
+    });
   };
 
   /* --- SHARED: NOTIFICATIONS --- */
