@@ -6,44 +6,42 @@ import {
   STATUT_SIGNALEMENT_LABELS,
   TYPE_PROBLEME_LABELS,
 } from '../constants';
-import type { Service, SignalementSummary, Utilisateur } from '../types';
+import type { AgentStats, SignalementSummary, Utilisateur } from '../types';
 
 interface AgentWorkspaceProps {
   user: Utilisateur;
   signalements: SignalementSummary[];
-  service: Service | null;
-  stats: {
-    totalAffectes: number;
-    interventionsTerminees: number;
-    interventionsEnCours: number;
-  } | null;
+  stats: AgentStats | null;
   onSelectSignalement: (id: number) => void;
 }
 
 export function AgentWorkspace({
   user,
   signalements,
-  service,
   stats,
   onSelectSignalement,
 }: AgentWorkspaceProps) {
+  const service = stats?.service ?? null;
+
   return (
     <div className="space-y-6">
       <div className="p-5 rounded-xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="text-xs font-semibold uppercase tracking-wider text-amber-700">
-            Espace Agent de Service — {user.matricule}
+            Espace Agent de Service — {user.matricule || `#${user.id}`}
           </div>
           <h2 className="text-lg font-semibold text-slate-900">
             {service?.nom ?? 'Service technique'}
           </h2>
-          <p className="text-xs text-slate-500">{service?.description}</p>
+          {service?.description && (
+            <p className="text-xs text-slate-500">{service.description}</p>
+          )}
         </div>
 
         {stats && (
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             <div className="px-4 py-2 rounded-lg bg-indigo-50 border border-indigo-200 text-center">
-              <div className="text-lg font-bold text-indigo-900">{stats.totalAffectes}</div>
+              <div className="text-lg font-bold text-indigo-900">{stats.totalSignalements}</div>
               <div className="text-[11px] text-indigo-700">Dossiers affectés</div>
             </div>
             <div className="px-4 py-2 rounded-lg bg-orange-50 border border-orange-200 text-center">
@@ -113,11 +111,6 @@ export function AgentWorkspace({
                   <span>{TYPE_PROBLEME_LABELS[s.typeProbleme]}</span>
                   <span>{s.zoneNom}</span>
                 </div>
-                {s.hasTermineeIntervention && s.statut === 'AFFECTE_AU_SERVICE_COMPETENT' && (
-                  <div className="text-[11px] text-emerald-700 font-medium">
-                    Intervention terminée — en attente de validation RESOLU par l’administrateur
-                  </div>
-                )}
               </div>
             ))}
           </div>

@@ -17,7 +17,7 @@ import {
 } from '../constants';
 import type {
   Priorite,
-  SignalementDetail,
+  SignalementSummary,
   TypeProbleme,
   Utilisateur,
   ZoneGeographique,
@@ -51,7 +51,7 @@ interface CreateSignalementModalProps {
   currentUser: Utilisateur | null;
   zones: ZoneGeographique[];
   onClose: () => void;
-  onCreated: (detail: SignalementDetail) => void;
+  onCreated: (created: SignalementSummary) => void;
 }
 
 export function CreateSignalementModal({
@@ -75,39 +75,27 @@ export function CreateSignalementModal({
     lat: 36.8065,
     lng: 10.1815,
   });
-  const [detectedZone, setDetectedZone] = useState<ZoneGeographique | null>(null);
-  const [manualZoneId, setManualZoneId] = useState<number>(zones[0]?.id ?? 2);
+  const [selectedZoneId, setSelectedZoneId] = useState<number>(zones[0]?.id ?? 1);
   const [answers, setAnswers] = useState<Record<string, string>>({
     Q_CIRCULATION: 'RALENTISSEMENT',
     Q_DANGER_IMMEDIAT: 'MODERE',
     Q_PROXIMITE_ETABLISSEMENT: 'AXE_PASSANT',
     Q_ETENDUE: 'MOYENNE',
   });
-  const [photos, setPhotos] = useState<{ nomFichier: string; dataUrl: string }[]>([]);
+  const [photos, setPhotos] = useState<
+    { nomFichier: string; contentType: string; dataUrl: string }[]
+  >([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [createdResult, setCreatedResult] = useState<{
-    signalement: SignalementDetail;
-    idempotentReplay: boolean;
-  } | null>(null);
+  const [uploadWarning, setUploadWarning] = useState<string | null>(null);
+  const [createdResult, setCreatedResult] = useState<SignalementSummary | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
-    let active = true;
-    api
-      .detectZone(coords.lat, coords.lng)
-      .then((res) => {
-        if (!active) return;
-        setDetectedZone(res.zone);
-        if (res.zone) setManualZoneId(res.zone.id);
-      })
-      .catch(() => {
-        if (active) setDetectedZone(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [coords.lat, coords.lng]);
+    if (zones.length > 0 && !zones.some((z) => z.id === selectedZoneId)) {
+      setSelectedZoneId(zones[0].id);
+    }
+  }, [zones, selectedZoneId]);
 
   const previewPriority: Priorite = useMemo(() => {
     let total = 0;
@@ -131,7 +119,11 @@ export function CreateSignalementModal({
         if (typeof reader.result === 'string') {
           setPhotos((prev) => [
             ...prev.slice(0, 3),
-            { nomFichier: file.name, dataUrl: reader.result as string },
+            {
+              nomFichier: file.name,
+              contentType: file.type || 'image/jpeg',
+              dataUrl: reader.result as string,
+            },
           ]);
         }
       };
@@ -142,9 +134,10 @@ export function CreateSignalementModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setUploadWarning(null);
     setSubmitting(true);
     try {
-      const res = await api.createSignalement({
+      const created = await api.createSignalement({
         idOperation,
         titre,
         description,
@@ -152,17 +145,40 @@ export function CreateSignalementModal({
         latitude: coords.lat,
         longitude: coords.lng,
         adresse,
-        idZone: detectedZone ? detectedZone.id : manualZoneId,
+        idZone: selectedZoneId,
         creeAnonymement,
         codeSuivi: creeAnonymement ? clientCodeSuivi : undefined,
         reponsesQuestionnaire: QUESTIONNAIRE_DEFINITION.map((q) => ({
           codeQuestion: q.code,
           valeurReponse: answers[q.code],
         })),
-        piecesJointes: photos,
       });
-      setCreatedResult(res);
-      onCreated(res.signalement);
+
+      const failedPhotos: string[] = [];
+      for (const p of photos) {
+        try {
+          await api.uploadPieceJointe({
+            idSignalement: created.id,
+            categoriePieceJointe: 'AVANT_INTERVENTION',
+            nomFichier: p.nomFichier,
+            contentType: p.contentType,
+            base64Data: p.dataUrl,
+            description: 'Photo initiale du signalement',
+            codeSuivi: created.creeAnonymement ? clientCodeSuivi : undefined,
+          });
+        } catch {
+          failedPhotos.push(p.nomFichier);
+        }
+      }
+
+      if (failedPhotos.length > 0) {
+        setUploadWarning(
+          `Signalement créé (${created.reference}), mais l’envoi de ${failedPhotos.length} photo(s) a échoué : ${failedPhotos.join(', ')}.`
+        );
+      }
+
+      setCreatedResult(created);
+      onCreated(created);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors de la création');
     } finally {
@@ -172,7 +188,7 @@ export function CreateSignalementModal({
 
   const copyTrackingCredentials = async () => {
     if (!createdResult) return;
-    const text = `Référence : ${createdResult.signalement.reference}\nCode de suivi : ${clientCodeSuivi}`;
+    const text = `Référence : ${createdResult.reference}\nCode de suivi : ${clientCodeSuivi}`;
     await navigator.clipboard.writeText(text).catch(() => {});
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2500);
@@ -205,17 +221,24 @@ export function CreateSignalementModal({
               <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
               <div className="space-y-1">
                 <h3 className="font-semibold text-emerald-900">
-                  Signalement enregistré : {createdResult.signalement.reference}
+                  Signalement enregistré : {createdResult.reference}
                 </h3>
                 <p className="text-sm text-emerald-800">
-                  Statut initial : <strong>En attente de validation</strong> par l’administrateur central.
-                  Priorité suggérée par le questionnaire :{' '}
-                  <strong>{PRIORITE_LABELS[createdResult.signalement.prioriteSuggeree]}</strong>.
+                  Statut initial : <strong>En attente de validation</strong> par l’administrateur
+                  central. Priorité suggérée par le questionnaire :{' '}
+                  <strong>{PRIORITE_LABELS[createdResult.prioriteSuggeree]}</strong>.
                 </p>
               </div>
             </div>
 
-            {createdResult.signalement.creeAnonymement && (
+            {uploadWarning && (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{uploadWarning}</span>
+              </div>
+            )}
+
+            {createdResult.creeAnonymement && (
               <div className="p-4 rounded-xl bg-amber-50 border border-amber-300 space-y-3">
                 <div className="flex items-center gap-2 text-amber-900 font-semibold text-sm">
                   <ShieldAlert className="w-5 h-5 text-amber-700" />
@@ -229,7 +252,7 @@ export function CreateSignalementModal({
                   <div>
                     <span className="text-xs text-slate-500 block">Référence</span>
                     <span className="font-mono font-bold text-slate-900">
-                      {createdResult.signalement.reference}
+                      {createdResult.reference}
                     </span>
                   </div>
                   <div>
@@ -272,9 +295,7 @@ export function CreateSignalementModal({
             {/* Mode anonyme / authentifié */}
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-sm font-medium text-slate-900">
-                  Mode de déclaration
-                </div>
+                <div className="text-sm font-medium text-slate-900">Mode de déclaration</div>
                 <div className="text-xs text-slate-500">
                   {currentUser?.role === 'CITOYEN'
                     ? `Connecté en tant que ${currentUser.prenom} ${currentUser.nom}`
@@ -374,28 +395,19 @@ export function CreateSignalementModal({
                 onPickLocation={(lat, lng) => setCoords({ lat, lng })}
               />
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                {detectedZone ? (
-                  <span className="text-emerald-700 font-medium">
-                    Zone détectée automatiquement : {detectedZone.nom} ({detectedZone.typeZone})
-                  </span>
-                ) : (
-                  <div className="flex items-center gap-2 w-full sm:w-auto">
-                    <span className="text-amber-700 font-medium">
-                      Hors limites automatiques — sélection manuelle :
-                    </span>
-                    <select
-                      value={manualZoneId}
-                      onChange={(e) => setManualZoneId(Number(e.target.value))}
-                      className="rounded border border-slate-300 px-2 py-1 bg-white text-slate-800"
-                    >
-                      {zones.map((z) => (
-                        <option key={z.id} value={z.id}>
-                          {z.nom} ({z.typeZone})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
+                <label className="text-slate-700 font-medium">Zone géographique * :</label>
+                <select
+                  required
+                  value={selectedZoneId}
+                  onChange={(e) => setSelectedZoneId(Number(e.target.value))}
+                  className="rounded border border-slate-300 px-2.5 py-1.5 bg-white text-slate-800 flex-1 min-w-[200px]"
+                >
+                  {zones.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.nom} ({z.typeZone})
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

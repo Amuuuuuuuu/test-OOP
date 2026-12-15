@@ -105,28 +105,27 @@
             <section id="notif-dropdown" hidden data-component-id="notification-panel" data-component-type="notification" data-component-variant="panel" aria-label="Panneau de notifications" class="absolute right-0 mt-sm w-80 max-w-[calc(100vw-2rem)] bg-surface rounded-md border border-border-default shadow-lg overflow-hidden z-30">
               <header class="px-lg py-md border-b border-border-subtle flex items-center justify-between gap-sm bg-light-surface-variant">
                 <h2 data-design-text-token="card-title" class="text-card-title text-primary-navy">Notifications (2)</h2>
-                <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Aperçu — données d&#39;exemple</span>
               </header>
               <div class="divide-y divide-border-subtle">
                 <div class="p-md bg-light-primary-container/40 flex items-start gap-sm">
                   <span class="w-2.5 h-2.5 rounded-full bg-primary-blue mt-1.5 shrink-0" aria-label="Non lue"></span>
                   <div class="space-y-xs min-w-0">
-                    <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Notification d&#39;exemple non lue (1)</p>
-                    <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Contenu fictif illustrant un élément non lu.</p>
+                    <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Notification récente</p>
+                    <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Consultez le centre de notifications pour les détails.</p>
                   </div>
                 </div>
                 <div class="p-md bg-light-primary-container/40 flex items-start gap-sm">
                   <span class="w-2.5 h-2.5 rounded-full bg-primary-blue mt-1.5 shrink-0" aria-label="Non lue"></span>
                   <div class="space-y-xs min-w-0">
-                    <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Notification d&#39;exemple non lue (2)</p>
-                    <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Contenu fictif illustrant un second élément non lu.</p>
+                    <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Notification récente</p>
+                    <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Consultez le centre de notifications pour les détails.</p>
                   </div>
                 </div>
                 <div class="p-md bg-surface flex items-start gap-sm">
                   <span class="w-2.5 h-2.5 rounded-full bg-border-default mt-1.5 shrink-0" aria-label="Lue"></span>
                   <div class="space-y-xs min-w-0">
-                    <p data-design-text-token="label-lg" class="text-label-lg text-light-on-surface-variant">Notification d&#39;exemple déjà lue</p>
-                    <p data-design-text-token="caption" class="text-caption text-light-outline">Contenu fictif illustrant un élément consulté.</p>
+                    <p data-design-text-token="label-lg" class="text-label-lg text-light-on-surface-variant">Notification consultée</p>
+                    <p data-design-text-token="caption" class="text-caption text-light-outline">Consultez le centre de notifications pour les détails.</p>
                   </div>
                 </div>
               </div>
@@ -142,19 +141,19 @@
           <!-- User Profile Trigger -->
           <div id="profile-wrap" class="relative pl-md border-l border-border-subtle">
             <button id="profile-menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-dropdown" class="flex items-center gap-sm min-h-[44px] px-xs rounded-DEFAULT hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
-              <span id="topbar-user-initials" class="w-9 h-9 rounded-full bg-primary-navy text-light-on-secondary font-bold text-body-md flex items-center justify-center shrink-0">CL</span>
+              <span id="topbar-user-initials" class="w-9 h-9 rounded-full bg-primary-navy text-light-on-secondary font-bold text-body-md flex items-center justify-center shrink-0">U</span>
               <span class="text-left hidden sm:block">
-                <span id="topbar-user-name" data-design-text-token="label-lg" class="text-label-lg text-primary-navy block leading-tight">Claire Laurent</span>
+                <span id="topbar-user-name" data-design-text-token="label-lg" class="text-label-lg text-primary-navy block leading-tight">Utilisateur</span>
                 <span id="topbar-user-role" data-design-text-token="caption" class="text-caption text-light-on-surface-variant block leading-tight">Citoyen</span>
               </span>
               <span class="material-symbols-outlined text-light-outline text-lg" aria-hidden="true">expand_more</span>
             </button>
 
-            <!-- User Profile Menu (Prototype Action Placeholders) -->
+            <!-- User Profile Menu -->
             <div id="profile-dropdown" hidden data-component-id="topbar-profile-menu" data-component-type="topbar" data-component-variant="menu" role="menu" aria-label="Menu utilisateur" class="absolute right-0 mt-sm w-60 bg-surface rounded-md border border-border-default p-sm shadow-lg space-y-xs z-30">
               <div class="px-md py-sm border-b border-border-subtle">
-                <p id="menu-user-name" data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Claire Laurent</p>
-                <p id="menu-user-role" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Aperçu — Espace Citoyen</p>
+                <p id="menu-user-name" data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Utilisateur</p>
+                <p id="menu-user-role" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Espace Citoyen</p>
               </div>
               <a href="#mon-profil" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">person</span>
@@ -163,13 +162,11 @@
               <a href="#parametres" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">settings</span>
                 <span data-design-text-token="body-md" class="flex-1">Paramètres</span>
-                <span data-design-text-token="caption" class="text-caption text-light-outline">Aperçu</span>
               </a>
               <div class="pt-xs border-t border-border-subtle">
                 <a href="#deconnexion" role="menuitem" class="flex items-center gap-sm px-md py-sm rounded-DEFAULT text-body-md text-light-error hover:bg-light-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span class="material-symbols-outlined text-lg shrink-0" aria-hidden="true">logout</span>
                   <span data-design-text-token="body-md" class="flex-1">Déconnexion</span>
-                  <span data-design-text-token="caption" class="text-caption text-light-error/80">Aperçu</span>
                 </a>
               </div>
             </div>
@@ -234,486 +231,6 @@
 
     </div>
   </div>
-
-  <script>
-    (function () {
-      var ROLES = {
-        citizen: {
-          label: 'Citoyen',
-          subtitle: 'Espace Citoyen',
-          userName: 'Claire Laurent',
-          initials: 'CL',
-          items: [
-            { id: 'dashboard', label: 'Tableau de bord', icon: 'dashboard' },
-            { id: 'my-reports', label: 'Mes signalements', icon: 'assignment' },
-            { id: 'public-map', label: 'Carte publique', icon: 'map' },
-            { id: 'notifications', label: 'Notifications', icon: 'notifications' },
-            { id: 'profile', label: 'Mon profil', icon: 'person' }
-          ]
-        },
-        agent: {
-          label: 'Agent',
-          subtitle: 'Espace Agent',
-          userName: 'Antoine Moreau',
-          initials: 'AM',
-          items: [
-            { id: 'dashboard', label: 'Tableau de bord', icon: 'dashboard' },
-            { id: 'service-reports', label: 'Signalements du service', icon: 'inbox' },
-            { id: 'interventions', label: 'Interventions', icon: 'engineering' },
-            { id: 'service-stats', label: 'Statistiques du service', icon: 'bar_chart' },
-            { id: 'notifications', label: 'Notifications', icon: 'notifications' },
-            { id: 'profile', label: 'Mon profil', icon: 'person' }
-          ]
-        },
-        admin: {
-          label: 'Administrateur',
-          subtitle: 'Espace Administrateur',
-          userName: 'Marc Lefèvre',
-          initials: 'ML',
-          items: [
-            { id: 'dashboard', label: 'Tableau de bord', icon: 'dashboard' },
-            { id: 'all-reports', label: 'Tous les signalements', icon: 'list_alt' },
-            { id: 'assignments', label: 'Affectations', icon: 'assignment_ind' },
-            { id: 'disputes', label: 'Contestations', icon: 'gavel' },
-            { id: 'services', label: 'Services', icon: 'apartment' },
-            { id: 'agents', label: 'Agents', icon: 'badge' },
-            { id: 'zones', label: 'Zones géographiques', icon: 'location_on' },
-            { id: 'global-stats', label: 'Statistiques globales', icon: 'analytics' },
-            { id: 'notifications', label: 'Notifications', icon: 'notifications' },
-            { id: 'profile', label: 'Mon profil', icon: 'person' }
-          ]
-        }
-      };
-
-      var currentRole = 'citizen';
-      var activeNavId = 'dashboard';
-      var isCollapsed = false;
-      var isMobileDrawerOpen = false;
-      var userDesktopCollapsedOverride = null;
-      var lastBreakpoint = null;
-
-      var sidebar = document.getElementById('app-sidebar');
-      var sidebarNav = document.getElementById('sidebar-nav');
-      var mainColumn = document.getElementById('app-main-column');
-      var collapseBtn = document.getElementById('sidebar-collapse-btn');
-      var collapseIcon = document.getElementById('sidebar-collapse-icon');
-      var mobileMenuBtn = document.getElementById('mobile-menu-btn');
-      var mobileCloseBtn = document.getElementById('mobile-close-btn');
-      var mobileScrim = document.getElementById('mobile-scrim');
-
-      var roleSubtitle = document.getElementById('sidebar-role-subtitle');
-      var footerRole = document.getElementById('sidebar-footer-role');
-      var breadcrumbRole = document.getElementById('breadcrumb-role');
-      var breadcrumbPage = document.getElementById('breadcrumb-page');
-      var topbarTitle = document.getElementById('topbar-page-title');
-      var mainHeading = document.getElementById('main-page-heading');
-
-      var topbarInitials = document.getElementById('topbar-user-initials');
-      var topbarName = document.getElementById('topbar-user-name');
-      var topbarRole = document.getElementById('topbar-user-role');
-      var menuName = document.getElementById('menu-user-name');
-      var menuRole = document.getElementById('menu-user-role');
-
-      var profileWrap = document.getElementById('profile-wrap');
-      var profileBtn = document.getElementById('profile-menu-btn');
-      var profileDropdown = document.getElementById('profile-dropdown');
-      var profileMenuItems = profileDropdown.querySelectorAll('[role="menuitem"]');
-
-      var notifWrap = document.getElementById('notif-wrap');
-      var notifBtn = document.getElementById('notif-bell-btn');
-      var notifDropdown = document.getElementById('notif-dropdown');
-      var notifCenterLink = document.getElementById('notif-center-link');
-
-      var stateSidebarBtn = document.getElementById('state-toggle-sidebar');
-      var stateSidebarLabel = document.getElementById('state-sidebar-label');
-      var stateProfileBtn = document.getElementById('state-toggle-profile');
-      var stateProfileLabel = document.getElementById('state-profile-label');
-      var stateNotifBtn = document.getElementById('state-toggle-notif');
-      var stateNotifLabel = document.getElementById('state-notif-label');
-      var roleButtons = document.querySelectorAll('[data-role-switch]');
-
-      function getBreakpoint() {
-        var w = window.innerWidth;
-        if (w < 768) return 'mobile';
-        if (w < 1024) return 'tablet';
-        return 'desktop';
-      }
-
-      function getDrawerFocusableElements() {
-        var candidates = sidebar.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
-        var list = [];
-        for (var i = 0; i < candidates.length; i++) {
-          var el = candidates[i];
-          if (!el.hidden && el.offsetParent !== null && el.getClientRects().length > 0) {
-            list.push(el);
-          }
-        }
-        return list;
-      }
-
-      function selectNavItem(itemId) {
-        var roleData = ROLES[currentRole];
-        var found = roleData.items.find(function (it) { return it.id === itemId; });
-        if (!found) return;
-        activeNavId = found.id;
-        breadcrumbPage.textContent = found.label;
-        topbarTitle.textContent = found.label;
-        mainHeading.textContent = found.label;
-        renderNav();
-      }
-
-      function renderNav() {
-        var roleData = ROLES[currentRole];
-        sidebarNav.innerHTML = '';
-
-        roleData.items.forEach(function (item) {
-          var isActive = item.id === activeNavId;
-          var link = document.createElement('a');
-          link.href = '#' + item.id;
-          link.setAttribute('aria-label', item.label);
-          if (isActive) {
-            link.setAttribute('aria-current', 'page');
-          }
-
-          var baseClasses = 'flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change ';
-          if (isCollapsed) {
-            baseClasses = 'group relative flex items-center justify-center w-10 h-10 mx-auto rounded-DEFAULT focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change ';
-            link.setAttribute('title', item.label);
-          }
-
-          if (isActive) {
-            link.className = baseClasses + 'bg-nav-active text-light-on-primary';
-          } else {
-            link.className = baseClasses + 'text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary';
-          }
-
-          var iconSpan = document.createElement('span');
-          iconSpan.className = 'material-symbols-outlined text-xl shrink-0';
-          iconSpan.setAttribute('aria-hidden', 'true');
-          iconSpan.textContent = item.icon;
-          link.appendChild(iconSpan);
-
-          if (!isCollapsed) {
-            var labelSpan = document.createElement('span');
-            labelSpan.setAttribute('data-design-text-token', isActive ? 'label-lg' : 'body-md');
-            labelSpan.className = isActive ? 'text-label-lg' : 'text-body-md';
-            labelSpan.textContent = item.label;
-            link.appendChild(labelSpan);
-          } else {
-            var tooltipSpan = document.createElement('span');
-            tooltipSpan.setAttribute('role', 'tooltip');
-            tooltipSpan.className = 'hidden group-hover:block group-focus-visible:block pointer-events-none absolute left-full ml-sm px-sm py-xs rounded-sm bg-primary-navy border border-light-on-primary/20 text-light-on-secondary text-caption shadow-md whitespace-nowrap z-50';
-            tooltipSpan.textContent = item.label;
-            link.appendChild(tooltipSpan);
-          }
-
-          link.addEventListener('click', function (e) {
-            e.preventDefault();
-            selectNavItem(item.id);
-            closeMobileDrawer(true);
-          });
-
-          sidebarNav.appendChild(link);
-        });
-      }
-
-      function applyRole(roleKey) {
-        currentRole = roleKey;
-        var roleData = ROLES[roleKey];
-        activeNavId = roleData.items[0].id;
-
-        roleSubtitle.textContent = roleData.subtitle;
-        footerRole.textContent = 'Rôle : ' + roleData.label;
-        breadcrumbRole.textContent = roleData.label;
-        breadcrumbPage.textContent = roleData.items[0].label;
-        topbarTitle.textContent = roleData.items[0].label;
-        mainHeading.textContent = roleData.items[0].label;
-
-        topbarInitials.textContent = roleData.initials;
-        topbarName.textContent = roleData.userName;
-        topbarRole.textContent = roleData.label;
-        menuName.textContent = roleData.userName;
-        menuRole.textContent = 'Aperçu — ' + roleData.subtitle;
-
-        roleButtons.forEach(function (btn) {
-          var isSelected = btn.getAttribute('data-role-switch') === roleKey;
-          btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
-          btn.className = isSelected
-            ? 'min-h-[40px] px-lg rounded-DEFAULT bg-primary-blue text-light-on-primary text-label-md font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 transition-colors duration-state-change'
-            : 'min-h-[40px] px-lg rounded-DEFAULT border border-border-default bg-surface text-primary-navy hover:bg-light-surface-variant text-label-md font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-1 transition-colors duration-state-change';
-        });
-
-        renderNav();
-      }
-
-      var sidebarBrandRow = document.getElementById('sidebar-brand-row');
-
-      function setCollapsed(collapsed) {
-        isCollapsed = collapsed;
-        var labels = sidebar.querySelectorAll('[data-sidebar-label]');
-
-        if (isCollapsed) {
-          sidebar.classList.remove('w-64', 'p-lg');
-          sidebar.classList.add('w-[72px]', 'py-lg', 'px-sm');
-          sidebarBrandRow.classList.remove('justify-between', 'gap-sm', 'px-xs');
-          sidebarBrandRow.classList.add('flex-col', 'items-center', 'gap-md');
-          sidebar.setAttribute('data-component-id', 'sidebar-collapsed');
-          sidebar.setAttribute('data-component-variant', 'collapsed');
-          collapseBtn.setAttribute('aria-label', 'Déplier la barre latérale');
-          collapseBtn.setAttribute('aria-expanded', 'false');
-          collapseIcon.textContent = 'chevron_right';
-          stateSidebarLabel.textContent = 'Barre latérale : Réduite';
-          labels.forEach(function (el) { el.hidden = true; });
-        } else {
-          sidebar.classList.remove('w-[72px]', 'py-lg', 'px-sm');
-          sidebar.classList.add('w-64', 'p-lg');
-          sidebarBrandRow.classList.remove('flex-col', 'items-center', 'gap-md');
-          sidebarBrandRow.classList.add('justify-between', 'gap-sm', 'px-xs');
-          sidebar.setAttribute('data-component-id', 'sidebar-expanded');
-          sidebar.setAttribute('data-component-variant', 'expanded');
-          collapseBtn.setAttribute('aria-label', 'Réduire la barre latérale');
-          collapseBtn.setAttribute('aria-expanded', 'true');
-          collapseIcon.textContent = 'menu_open';
-          stateSidebarLabel.textContent = 'Barre latérale : Étendue';
-          labels.forEach(function (el) { el.hidden = false; });
-        }
-
-        renderNav();
-      }
-
-      function openMobileDrawer() {
-        isMobileDrawerOpen = true;
-        if (isCollapsed) {
-          setCollapsed(false);
-        }
-        setProfileOpen(false, false);
-        setNotifOpen(false);
-        sidebar.setAttribute('role', 'dialog');
-        sidebar.setAttribute('aria-modal', 'true');
-        sidebar.setAttribute('aria-label', 'Navigation principale');
-        sidebar.classList.remove('-translate-x-full');
-        mobileScrim.hidden = false;
-        mobileMenuBtn.setAttribute('aria-expanded', 'true');
-        mainColumn.setAttribute('inert', '');
-        mainColumn.setAttribute('aria-hidden', 'true');
-        document.body.classList.add('overflow-hidden', 'md:overflow-auto');
-        var focusables = getDrawerFocusableElements();
-        if (focusables.length > 0) {
-          focusables[0].focus();
-        }
-      }
-
-      function closeMobileDrawer(restoreFocus) {
-        if (!isMobileDrawerOpen) {
-          sidebar.removeAttribute('role');
-          sidebar.removeAttribute('aria-modal');
-          sidebar.setAttribute('aria-label', 'Navigation principale CiviTrack');
-          mainColumn.removeAttribute('inert');
-          mainColumn.removeAttribute('aria-hidden');
-          document.body.classList.remove('overflow-hidden', 'md:overflow-auto');
-          return;
-        }
-        isMobileDrawerOpen = false;
-        sidebar.classList.add('-translate-x-full');
-        mobileScrim.hidden = true;
-        mobileMenuBtn.setAttribute('aria-expanded', 'false');
-        sidebar.removeAttribute('role');
-        sidebar.removeAttribute('aria-modal');
-        sidebar.setAttribute('aria-label', 'Navigation principale CiviTrack');
-        mainColumn.removeAttribute('inert');
-        mainColumn.removeAttribute('aria-hidden');
-        document.body.classList.remove('overflow-hidden', 'md:overflow-auto');
-        if (restoreFocus && getBreakpoint() === 'mobile') {
-          mobileMenuBtn.focus();
-        }
-      }
-
-      function syncResponsiveLayout(force) {
-        var bp = getBreakpoint();
-        if (!force && bp === lastBreakpoint) return;
-        lastBreakpoint = bp;
-
-        if (bp === 'mobile') {
-          closeMobileDrawer(false);
-          if (isCollapsed) {
-            setCollapsed(false);
-          }
-        } else if (bp === 'tablet') {
-          closeMobileDrawer(false);
-          if (!isCollapsed) {
-            setCollapsed(true);
-          }
-        } else {
-          closeMobileDrawer(false);
-          var targetCollapsed = userDesktopCollapsedOverride === true;
-          if (isCollapsed !== targetCollapsed) {
-            setCollapsed(targetCollapsed);
-          }
-        }
-      }
-
-      function handleManualCollapseToggle() {
-        var nextCollapsed = !isCollapsed;
-        if (getBreakpoint() === 'desktop') {
-          userDesktopCollapsedOverride = nextCollapsed;
-        }
-        setCollapsed(nextCollapsed);
-      }
-
-      function setProfileOpen(open, focusFirst) {
-        profileDropdown.hidden = !open;
-        profileBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        stateProfileLabel.textContent = open ? 'Menu profil : Ouvert' : 'Menu profil : Fermé';
-        if (open && focusFirst && profileMenuItems.length > 0) {
-          profileMenuItems[0].focus();
-        }
-      }
-
-      function setNotifOpen(open) {
-        notifDropdown.hidden = !open;
-        notifBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        stateNotifLabel.textContent = open ? 'Notifications : Ouvert' : 'Notifications : Fermé';
-      }
-
-      collapseBtn.addEventListener('click', handleManualCollapseToggle);
-      stateSidebarBtn.addEventListener('click', handleManualCollapseToggle);
-
-      mobileMenuBtn.addEventListener('click', openMobileDrawer);
-      mobileCloseBtn.addEventListener('click', function () { closeMobileDrawer(true); });
-      mobileScrim.addEventListener('click', function () { closeMobileDrawer(true); });
-
-      profileBtn.addEventListener('click', function () {
-        var nextOpen = profileDropdown.hidden;
-        if (nextOpen) setNotifOpen(false);
-        setProfileOpen(nextOpen, false);
-      });
-
-      profileBtn.addEventListener('keydown', function (e) {
-        if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
-          if (profileDropdown.hidden) {
-            e.preventDefault();
-            setNotifOpen(false);
-            setProfileOpen(true, true);
-          }
-        }
-      });
-
-      profileMenuItems.forEach(function (item, idx) {
-        item.addEventListener('click', function (e) {
-          e.preventDefault();
-          if (item.getAttribute('href') === '#mon-profil') {
-            selectNavItem('profile');
-          }
-          setProfileOpen(false, false);
-        });
-
-        item.addEventListener('keydown', function (e) {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            profileMenuItems[(idx + 1) % profileMenuItems.length].focus();
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            profileMenuItems[(idx - 1 + profileMenuItems.length) % profileMenuItems.length].focus();
-          } else if (e.key === 'Home') {
-            e.preventDefault();
-            profileMenuItems[0].focus();
-          } else if (e.key === 'End') {
-            e.preventDefault();
-            profileMenuItems[profileMenuItems.length - 1].focus();
-          }
-        });
-      });
-
-      stateProfileBtn.addEventListener('click', function () {
-        var nextOpen = profileDropdown.hidden;
-        if (nextOpen) setNotifOpen(false);
-        setProfileOpen(nextOpen, false);
-      });
-
-      notifBtn.addEventListener('click', function () {
-        var nextOpen = notifDropdown.hidden;
-        if (nextOpen) setProfileOpen(false, false);
-        setNotifOpen(nextOpen);
-      });
-
-      notifCenterLink.addEventListener('click', function (e) {
-        e.preventDefault();
-        selectNavItem('notifications');
-        setNotifOpen(false);
-      });
-
-      stateNotifBtn.addEventListener('click', function () {
-        var nextOpen = notifDropdown.hidden;
-        if (nextOpen) setProfileOpen(false, false);
-        setNotifOpen(nextOpen);
-      });
-
-      roleButtons.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          applyRole(btn.getAttribute('data-role-switch'));
-        });
-      });
-
-      document.addEventListener('click', function (e) {
-        if (!profileDropdown.hidden && !profileWrap.contains(e.target) && !stateProfileBtn.contains(e.target)) {
-          setProfileOpen(false, false);
-        }
-        if (!notifDropdown.hidden && !notifWrap.contains(e.target) && !stateNotifBtn.contains(e.target)) {
-          setNotifOpen(false);
-        }
-      });
-
-      document.addEventListener('keydown', function (e) {
-        if (isMobileDrawerOpen && e.key === 'Tab') {
-          var focusables = getDrawerFocusableElements();
-          if (focusables.length === 0) {
-            e.preventDefault();
-            return;
-          }
-          var first = focusables[0];
-          var last = focusables[focusables.length - 1];
-          if (e.shiftKey) {
-            if (document.activeElement === first || !sidebar.contains(document.activeElement)) {
-              e.preventDefault();
-              last.focus();
-            }
-          } else {
-            if (document.activeElement === last || !sidebar.contains(document.activeElement)) {
-              e.preventDefault();
-              first.focus();
-            }
-          }
-          return;
-        }
-
-        if (e.key === 'Escape') {
-          if (!profileDropdown.hidden) {
-            setProfileOpen(false, false);
-            profileBtn.focus();
-          }
-          if (!notifDropdown.hidden) {
-            setNotifOpen(false);
-            notifBtn.focus();
-          }
-          if (isMobileDrawerOpen) {
-            closeMobileDrawer(true);
-          }
-        }
-      });
-
-      var resizeRaf = null;
-      window.addEventListener('resize', function () {
-        if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
-        resizeRaf = window.requestAnimationFrame(function () {
-          resizeRaf = null;
-          syncResponsiveLayout(false);
-        });
-      });
-
-      applyRole('citizen');
-      syncResponsiveLayout(true);
-    })();
-  </script>
 
 
 

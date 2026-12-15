@@ -52,15 +52,15 @@
 
         <!-- Agent Navigation Items (Matches Application Shell) -->
         <nav id="sidebar-nav" aria-label="Menu agent" class="space-y-xs">
-          <a href="#/agent/dashboard" data-route="/agent/dashboard" data-prototype-destination="Tableau de bord Agent" aria-label="Tableau de bord" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/agent/dashboard" data-route="/agent/dashboard" aria-label="Tableau de bord" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">dashboard</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Tableau de bord</span>
           </a>
-          <a href="#/agent/reports" data-route="/agent/reports" data-prototype-destination="Signalements du service" aria-label="Signalements du service" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/agent/reports" data-route="/agent/reports" aria-label="Signalements du service" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">inbox</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Signalements du service</span>
           </a>
-          <a href="#/agent/interventions" data-route="/agent/interventions" data-prototype-destination="Interventions" aria-label="Interventions" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/agent/interventions" data-route="/agent/interventions" aria-label="Interventions" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">engineering</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Interventions</span>
           </a>
@@ -68,11 +68,11 @@
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">bar_chart</span>
             <span data-sidebar-label data-design-text-token="label-lg" class="text-label-lg">Statistiques du service</span>
           </a>
-          <a href="#/agent/notifications" data-route="/agent/notifications" data-prototype-destination="Centre de notifications" aria-label="Notifications" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/agent/notifications" data-route="/agent/notifications" aria-label="Notifications" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">notifications</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Notifications</span>
           </a>
-          <a href="#/agent/profile" data-route="/agent/profile" data-prototype-destination="Mon profil" aria-label="Mon profil" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
+          <a href="#/agent/profile" data-route="/agent/profile" aria-label="Mon profil" data-nav-link class="flex items-center gap-md min-h-[40px] px-md py-sm rounded-DEFAULT text-light-primary-container hover:bg-nav-hover hover:text-light-on-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-surface transition-colors duration-state-change">
             <span class="material-symbols-outlined text-xl shrink-0" aria-hidden="true">person</span>
             <span data-sidebar-label data-design-text-token="body-md" class="text-body-md">Mon profil</span>
           </a>
@@ -102,7 +102,7 @@
 
           <div class="min-w-0">
             <nav aria-label="Fil d&#39;Ariane" class="hidden sm:flex items-center gap-xs text-caption text-light-on-surface-variant">
-              <a href="#/agent/dashboard" data-route="/agent/dashboard" data-prototype-destination="Tableau de bord Agent" class="hover:text-primary-navy hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded-sm">
+              <a href="#/agent/dashboard" data-route="/agent/dashboard" class="hover:text-primary-navy hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring rounded-sm">
                 <span data-design-text-token="caption">Tableau de bord</span>
               </a>
               <span class="material-symbols-outlined text-sm text-light-outline" aria-hidden="true">chevron_right</span>
@@ -130,10 +130,9 @@
             <section id="notif-dropdown" hidden data-component-id="notification-panel" data-component-type="notification" data-component-variant="panel" aria-label="Aperçu des notifications" class="absolute right-0 mt-sm w-80 max-w-[calc(100vw-2rem)] bg-surface rounded-md border border-border-default shadow-lg overflow-hidden z-30">
               <header class="px-lg py-md border-b border-border-subtle flex items-center justify-between gap-sm bg-light-surface-variant">
                 <h2 data-design-text-token="card-title" class="text-card-title text-primary-navy">Notifications (2)</h2>
-                <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Aperçu — exemple</span>
               </header>
               <div class="divide-y divide-border-subtle">
-                <a href="#/agent/reports/CT-2026-0428" data-route="/agent/reports/CT-2026-0428" data-prototype-destination="Détails du signalement CT-2026-0428 (Espace Agent)" class="block p-md bg-light-primary-container/40 hover:bg-light-primary-container/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                <a href="#/agent/reports/CT-2026-0428" data-route="/agent/reports/CT-2026-0428" class="block p-md bg-light-primary-container/40 hover:bg-light-primary-container/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                   <div class="flex items-start gap-sm">
                     <span class="w-2.5 h-2.5 rounded-full bg-primary-blue mt-1.5 shrink-0" aria-label="Non lue"></span>
                     <div class="space-y-xs min-w-0">
@@ -142,7 +141,7 @@
                     </div>
                   </div>
                 </a>
-                <a href="#/agent/interventions/INT-2026-0142" data-route="/agent/interventions/INT-2026-0142" data-prototype-destination="Intervention INT-2026-0142" class="block p-md bg-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
+                <a href="#/agent/interventions/INT-2026-0142" data-route="/agent/interventions/INT-2026-0142" class="block p-md bg-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring transition-colors duration-state-change">
                   <div class="flex items-start gap-sm">
                     <span class="w-2.5 h-2.5 rounded-full bg-border-default mt-1.5 shrink-0" aria-label="Lue"></span>
                     <div class="space-y-xs min-w-0">
@@ -153,7 +152,7 @@
                 </a>
               </div>
               <footer class="px-lg py-sm border-t border-border-subtle bg-light-surface-variant text-center">
-                <a href="#/agent/notifications" data-route="/agent/notifications" data-prototype-destination="Centre de notifications" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-sm rounded-DEFAULT text-label-md text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <a href="#/agent/notifications" data-route="/agent/notifications" class="inline-flex items-center justify-center gap-xs min-h-[44px] px-sm rounded-DEFAULT text-label-md text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span data-design-text-token="label-md">Voir toutes les notifications</span>
                   <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span>
                 </a>
@@ -178,12 +177,12 @@
                 <p data-design-text-token="label-lg" class="text-label-lg text-primary-navy">Antoine Moreau</p>
                 <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">Espace Agent • Service Voirie</p>
               </div>
-              <a href="#/agent/profile" data-route="/agent/profile" data-prototype-destination="Mon profil" role="menuitem" class="flex items-center gap-sm min-h-[44px] px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+              <a href="#/agent/profile" data-route="/agent/profile" role="menuitem" class="flex items-center gap-sm min-h-[44px] px-md py-sm rounded-DEFAULT text-body-md text-light-on-surface hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                 <span class="material-symbols-outlined text-lg text-light-outline shrink-0" aria-hidden="true">person</span>
                 <span data-design-text-token="body-md" class="flex-1">Mon profil</span>
               </a>
               <div class="pt-xs border-t border-border-subtle">
-                <a href="#/logout" data-route="/logout" data-prototype-destination="Déconnexion" role="menuitem" class="flex items-center gap-sm min-h-[44px] px-md py-sm rounded-DEFAULT text-body-md text-light-error hover:bg-light-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
+                <a href="#/logout" data-route="/logout" role="menuitem" class="flex items-center gap-sm min-h-[44px] px-md py-sm rounded-DEFAULT text-body-md text-light-error hover:bg-light-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
                   <span class="material-symbols-outlined text-lg shrink-0" aria-hidden="true">logout</span>
                   <span data-design-text-token="body-md" class="flex-1">Déconnexion</span>
                 </a>
@@ -197,17 +196,6 @@
       <!-- MAIN CONTENT AREA -->
       <main class="flex-1 p-lg md:p-xl lg:p-2xl">
         <div class="max-w-7xl mx-auto space-y-2xl">
-
-          <!-- Prototype Navigation Notice -->
-          <div id="prototype-nav-notice" hidden role="status" aria-live="polite" class="p-md sm:px-lg rounded-DEFAULT bg-light-primary-container border border-primary-blue/30 text-primary-navy flex items-center justify-between gap-md">
-            <div class="flex items-center gap-sm min-w-0">
-              <span class="material-symbols-outlined text-lg text-primary-blue shrink-0" aria-hidden="true">info</span>
-              <p id="prototype-nav-notice-text" data-design-text-token="body-md" class="text-body-md text-primary-navy"></p>
-            </div>
-            <button id="prototype-nav-notice-close" type="button" aria-label="Fermer l&#39;avis de navigation prototype" class="w-11 h-11 rounded-DEFAULT text-primary-navy hover:bg-surface/70 flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">
-              <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
-            </button>
-          </div>
 
           <!-- ===============================================================
                1. PAGE HEADER & SERVICE SCOPE
@@ -226,9 +214,6 @@
               <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-light-primary-container border border-primary-blue/25 text-primary-navy">
                 <span class="material-symbols-outlined text-base text-primary-blue" aria-hidden="true">apartment</span>
                 <span data-design-text-token="label-md" class="text-label-md">Service : Voirie</span>
-              </span>
-              <span data-design-text-token="caption" class="inline-flex items-center px-sm py-xs rounded-full bg-surface border border-border-subtle text-caption text-light-on-surface-variant">
-                Données de démonstration
               </span>
             </div>
           </section>
@@ -277,9 +262,6 @@
               <p id="stats-scope-summary" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
                 Périmètre : Service Voirie uniquement • 30 derniers jours (nov. – déc. 2026) • Toutes les catégories
               </p>
-              <span data-design-text-token="caption" class="text-caption text-light-outline">
-                Aperçu statique — non synchronisé avec le serveur
-              </span>
             </div>
           </section>
 
@@ -321,7 +303,7 @@
                   </header>
                   <div class="space-y-xs">
                     <span id="kpi-total-reports" data-design-text-token="stat-lg" class="font-stat text-stat-lg text-primary-navy tabular-nums block">24</span>
-                    <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Dossiers Voirie (exemple)</span>
+                    <span data-design-text-token="caption" class="text-caption text-light-on-surface-variant block">Dossiers du service</span>
                   </div>
                 </article>
 
@@ -398,7 +380,7 @@
                     </span>
                   </div>
                   <p data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                    Statuts officiels du cycle de vie CiviTrack — Service Voirie uniquement (données de démonstration).
+                    Statuts officiels du cycle de vie CiviTrack — Service Voirie uniquement.
                   </p>
                 </header>
 
@@ -443,7 +425,7 @@
                     Tendances mensuelles
                   </h3>
                   <p id="chart-trends-subtitle" data-design-text-token="caption" class="text-caption text-light-on-surface-variant">
-                    Évolution mensuelle fictive des signalements et interventions du service Voirie sur la période sélectionnée.
+                    Évolution mensuelle des signalements et interventions du service sur la période sélectionnée.
                   </p>
                 </div>
 
@@ -477,9 +459,6 @@
                   <h3 id="delays-summary-heading" data-design-text-token="section-heading" class="font-display text-section-heading text-primary-navy">
                     Travaux terminés et retards d&#39;intervention
                   </h3>
-                  <span data-design-text-token="caption" class="px-sm py-xs rounded-full bg-light-surface-variant border border-border-subtle text-caption text-light-on-surface-variant">
-                    Données de démonstration Voirie
-                  </span>
                 </div>
                 <p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">
                   Synthèse factuelle des interventions clôturées (<span class="font-stat text-caption">TERMINEE</span>) et des démarrages constatés après l&#39;horaire planifié, sans formule de score ni indicateur SLA inventé.
@@ -540,605 +519,6 @@
 
     </div>
   </div>
-
-  <script>
-    (function () {
-      'use strict';
-
-      // Established Signalement statuses (strictly preserved)
-      var REPORT_STATUS_META = [
-        { key: 'EN_ATTENTE_VALIDATION', label: 'En attente de validation (EN_ATTENTE_VALIDATION)', barCls: 'bg-light-outline', badgeCls: 'bg-light-surface-variant text-light-on-surface-variant border-border-default', icon: 'hourglass_top' },
-        { key: 'VALIDE', label: 'Validé (VALIDE)', barCls: 'bg-primary-navy', badgeCls: 'bg-light-primary-container text-primary-navy border-primary-blue/25', icon: 'verified' },
-        { key: 'AFFECTE', label: 'Affecté (AFFECTE)', barCls: 'bg-status-new', badgeCls: 'bg-status-new-bg text-status-new border-status-new-border', icon: 'assignment_ind' },
-        { key: 'INTERVENTION_PROGRAMMEE', label: 'Intervention programmée (INTERVENTION_PROGRAMMEE)', barCls: 'bg-primary-blue', badgeCls: 'bg-light-info-container text-light-info border-primary-blue/25', icon: 'event_available' },
-        { key: 'EN_COURS_INTERVENTION', label: 'En cours d\'intervention (EN_COURS_INTERVENTION)', barCls: 'bg-status-in-progress', badgeCls: 'bg-status-in-progress-bg text-status-in-progress border-status-in-progress-border', icon: 'engineering' },
-        { key: 'RESOLU', label: 'Résolu (RESOLU)', barCls: 'bg-status-resolved', badgeCls: 'bg-status-resolved-bg text-status-resolved border-status-resolved-border', icon: 'check_circle' },
-        { key: 'REJETE', label: 'Rejeté (REJETE)', barCls: 'bg-status-rejected', badgeCls: 'bg-status-rejected-bg text-status-rejected border-status-rejected-border', icon: 'cancel' },
-        { key: 'DOUBLON', label: 'Doublon (DOUBLON)', barCls: 'bg-border-strong', badgeCls: 'bg-light-surface-variant text-light-on-surface-variant border-border-default', icon: 'content_copy' }
-      ];
-
-      // Established Intervention statuses (strictly preserved)
-      var INTERVENTION_STATUS_META = [
-        { key: 'PLANIFIEE', label: 'Planifiée (PLANIFIEE)', barCls: 'bg-primary-blue', badgeCls: 'bg-light-info-container text-light-info border-primary-blue/25', icon: 'event_available' },
-        { key: 'EN_COURS', label: 'En cours (EN_COURS)', barCls: 'bg-status-in-progress', badgeCls: 'bg-status-in-progress-bg text-status-in-progress border-status-in-progress-border', icon: 'engineering' },
-        { key: 'TERMINEE', label: 'Terminée (TERMINEE)', barCls: 'bg-secondary-teal', badgeCls: 'bg-light-tertiary-container text-teal-dark border-border-subtle', icon: 'task_alt' },
-        { key: 'REPORTEE', label: 'Reportée (REPORTEE)', barCls: 'bg-light-warning', badgeCls: 'bg-light-warning-container text-status-in-progress border-status-in-progress-border', icon: 'event_busy' },
-        { key: 'ANNULEE', label: 'Annulée (ANNULEE)', barCls: 'bg-status-rejected', badgeCls: 'bg-status-rejected-bg text-status-rejected border-status-rejected-border', icon: 'cancel' }
-      ];
-
-      var PERIOD_LABELS = {
-        '30d': '30 derniers jours (nov. – déc. 2026)',
-        '3m': '3 derniers mois (oct. – déc. 2026)',
-        '6m': '6 derniers mois (juil. – déc. 2026)',
-        '12m': '12 derniers mois (janv. – déc. 2026)'
-      };
-
-      // Base monthly records scoped strictly to Service : Voirie (fictional demo dataset)
-      var MONTHLY_RECORDS = [
-        { month: 'Janv.', periodBucket: '12m', categories: { 'Nid-de-poule': [3, 2], 'Dégradation de chaussée': [2, 2], 'Trottoir endommagé': [1, 1], 'Occupation illégale du trottoir': [1, 1], 'Stationnement gênant': [1, 0], 'Signalisation routière': [0, 0] } },
-        { month: 'Févr.', periodBucket: '12m', categories: { 'Nid-de-poule': [2, 2], 'Dégradation de chaussée': [2, 1], 'Trottoir endommagé': [2, 2], 'Occupation illégale du trottoir': [0, 0], 'Stationnement gênant': [1, 1], 'Signalisation routière': [1, 1] } },
-        { month: 'Mars', periodBucket: '12m', categories: { 'Nid-de-poule': [4, 3], 'Dégradation de chaussée': [1, 1], 'Trottoir endommagé': [2, 2], 'Occupation illégale du trottoir': [1, 1], 'Stationnement gênant': [1, 1], 'Signalisation routière': [0, 0] } },
-        { month: 'Avr.', periodBucket: '12m', categories: { 'Nid-de-poule': [3, 3], 'Dégradation de chaussée': [2, 2], 'Trottoir endommagé': [1, 1], 'Occupation illégale du trottoir': [1, 0], 'Stationnement gênant': [0, 0], 'Signalisation routière': [1, 1] } },
-        { month: 'Mai', periodBucket: '12m', categories: { 'Nid-de-poule': [2, 2], 'Dégradation de chaussée': [3, 2], 'Trottoir endommagé': [2, 2], 'Occupation illégale du trottoir': [1, 1], 'Stationnement gênant': [1, 1], 'Signalisation routière': [0, 0] } },
-        { month: 'Juin', periodBucket: '12m', categories: { 'Nid-de-poule': [3, 2], 'Dégradation de chaussée': [2, 2], 'Trottoir endommagé': [2, 1], 'Occupation illégale du trottoir': [1, 1], 'Stationnement gênant': [1, 1], 'Signalisation routière': [1, 1] } },
-        { month: 'Juil.', periodBucket: '6m', categories: { 'Nid-de-poule': [2, 2], 'Dégradation de chaussée': [3, 2], 'Trottoir endommagé': [2, 2], 'Occupation illégale du trottoir': [1, 1], 'Stationnement gênant': [1, 1], 'Signalisation routière': [0, 0] } },
-        { month: 'Août', periodBucket: '6m', categories: { 'Nid-de-poule': [2, 1], 'Dégradation de chaussée': [2, 2], 'Trottoir endommagé': [1, 1], 'Occupation illégale du trottoir': [1, 1], 'Stationnement gênant': [0, 0], 'Signalisation routière': [1, 1] } },
-        { month: 'Sept.', periodBucket: '6m', categories: { 'Nid-de-poule': [4, 3], 'Dégradation de chaussée': [2, 2], 'Trottoir endommagé': [2, 2], 'Occupation illégale du trottoir': [1, 1], 'Stationnement gênant': [1, 1], 'Signalisation routière': [0, 0] } },
-        { month: 'Oct.', periodBucket: '3m', categories: { 'Nid-de-poule': [4, 4], 'Dégradation de chaussée': [3, 2], 'Trottoir endommagé': [2, 2], 'Occupation illégale du trottoir': [1, 1], 'Stationnement gênant': [1, 0], 'Signalisation routière': [1, 1] } },
-        { month: 'Nov.', periodBucket: '30d', categories: { 'Nid-de-poule': [4, 3], 'Dégradation de chaussée': [2, 2], 'Trottoir endommagé': [2, 2], 'Occupation illégale du trottoir': [1, 1], 'Stationnement gênant': [1, 1], 'Signalisation routière': [0, 0] } },
-        { month: 'Déc.', periodBucket: '30d', categories: { 'Nid-de-poule': [5, 4], 'Dégradation de chaussée': [3, 3], 'Trottoir endommagé': [3, 2], 'Occupation illégale du trottoir': [2, 2], 'Stationnement gênant': [1, 1], 'Signalisation routière': [0, 0] } }
-      ];
-
-      var DELAY_ROWS = [
-        { id: 'INT-2026-0142', category: 'Nid-de-poule', planned: '14 déc. 2026 • 08:30', actual: '14 déc. 2026 • 08:45', status: 'EN_COURS', note: 'Début réel +15 min (balisage voie)', period: '30d' },
-        { id: 'INT-2026-0138', category: 'Dégradation de chaussée', planned: '11 déc. 2026 • 09:00', actual: '11 déc. 2026 • 09:35', status: 'TERMINEE', note: 'Début réel +35 min (livraison enrobé)', period: '30d' },
-        { id: 'INT-2026-0131', category: 'Trottoir endommagé', planned: '04 déc. 2026 • 14:00', actual: '04 déc. 2026 • 14:00', status: 'TERMINEE', note: 'Démarrage à l\'heure planifiée', period: '30d' },
-        { id: 'INT-2026-0118', category: 'Occupation illégale du trottoir', planned: '22 oct. 2026 • 10:00', actual: '22 oct. 2026 • 10:25', status: 'TERMINEE', note: 'Début réel +25 min', period: '3m' },
-        { id: 'INT-2026-0094', category: 'Signalisation routière', planned: '14 août 2026 • 08:00', actual: '14 août 2026 • 08:00', status: 'TERMINEE', note: 'Démarrage à l\'heure planifiée', period: '6m' }
-      ];
-
-      var periodSelect = document.getElementById('stats-period');
-      var categorySelect = document.getElementById('stats-category');
-      var resetBtn = document.getElementById('stats-reset-btn');
-      var emptyResetBtn = document.getElementById('empty-reset-btn');
-
-      var emptyState = document.getElementById('stats-empty-state');
-      var contentWrap = document.getElementById('stats-content-wrap');
-      var scopeSummary = document.getElementById('stats-scope-summary');
-
-      var navNotice = document.getElementById('prototype-nav-notice');
-      var navNoticeText = document.getElementById('prototype-nav-notice-text');
-      var navNoticeClose = document.getElementById('prototype-nav-notice-close');
-
-      function showProtoNotice(msg) {
-        navNoticeText.textContent = msg;
-        navNotice.hidden = false;
-      }
-
-      navNoticeClose.addEventListener('click', function () {
-        navNotice.hidden = true;
-      });
-
-      function getIncludedBuckets(period) {
-        if (period === '30d') return ['30d'];
-        if (period === '3m') return ['30d', '3m'];
-        if (period === '6m') return ['30d', '3m', '6m'];
-        return ['30d', '3m', '6m', '12m'];
-      }
-
-      function distributeReports(total) {
-        if (total === 0) {
-          return { EN_ATTENTE_VALIDATION: 0, VALIDE: 0, AFFECTE: 0, INTERVENTION_PROGRAMMEE: 0, EN_COURS_INTERVENTION: 0, RESOLU: 0, REJETE: 0, DOUBLON: 0 };
-        }
-        var resolu = Math.round(total * 0.34);
-        var enCours = Math.round(total * 0.21);
-        var prog = Math.round(total * 0.17);
-        var affecte = Math.round(total * 0.13);
-        var valide = Math.max(0, Math.round(total * 0.04));
-        var rejete = Math.max(0, Math.round(total * 0.04));
-        var doublon = Math.max(0, total - (resolu + enCours + prog + affecte + valide + rejete));
-        return {
-          EN_ATTENTE_VALIDATION: 0,
-          VALIDE: valide,
-          AFFECTE: affecte,
-          INTERVENTION_PROGRAMMEE: prog,
-          EN_COURS_INTERVENTION: enCours,
-          RESOLU: resolu,
-          REJETE: rejete,
-          DOUBLON: doublon
-        };
-      }
-
-      function distributeInterventions(total) {
-        if (total === 0) {
-          return { PLANIFIEE: 0, EN_COURS: 0, TERMINEE: 0, REPORTEE: 0, ANNULEE: 0 };
-        }
-        var terminee = Math.round(total * 0.52);
-        var enCours = Math.round(total * 0.19);
-        var planifiee = Math.round(total * 0.14);
-        var reportee = Math.round(total * 0.10);
-        var annulee = Math.max(0, total - (terminee + enCours + planifiee + reportee));
-        return {
-          PLANIFIEE: planifiee,
-          EN_COURS: enCours,
-          TERMINEE: terminee,
-          REPORTEE: reportee,
-          ANNULEE: annulee
-        };
-      }
-
-      function renderHorizontalBars(containerId, metaList, counts, total) {
-        var wrap = document.getElementById(containerId);
-        wrap.innerHTML = '';
-        var maxVal = Math.max(1, total);
-
-        metaList.forEach(function (item) {
-          var val = counts[item.key] || 0;
-          var pct = Math.round((val / maxVal) * 100);
-
-          var row = document.createElement('div');
-          row.className = 'space-y-xs';
-          row.setAttribute('role', 'listitem');
-
-          var top = document.createElement('div');
-          top.className = 'flex items-center justify-between gap-sm';
-
-          var left = document.createElement('div');
-          left.className = 'flex items-center gap-xs min-w-0';
-          var ic = document.createElement('span');
-          ic.className = 'material-symbols-outlined text-base text-light-on-surface-variant shrink-0';
-          ic.setAttribute('aria-hidden', 'true');
-          ic.textContent = item.icon;
-          var lbl = document.createElement('span');
-          lbl.setAttribute('data-design-text-token', 'body-md');
-          lbl.className = 'text-body-md text-primary-navy truncate';
-          lbl.textContent = item.label;
-          left.appendChild(ic);
-          left.appendChild(lbl);
-
-          var num = document.createElement('span');
-          num.setAttribute('data-design-text-token', 'label-md');
-          num.className = 'font-stat text-label-md text-primary-navy tabular-nums shrink-0';
-          num.textContent = String(val);
-
-          top.appendChild(left);
-          top.appendChild(num);
-
-          var track = document.createElement('div');
-          track.className = 'w-full h-2.5 rounded-full bg-light-surface-variant border border-border-subtle overflow-hidden';
-          var fill = document.createElement('div');
-          fill.className = 'h-full rounded-full ' + item.barCls;
-          fill.style.width = (val === 0 ? 0 : Math.max(4, pct)) + '%';
-          track.appendChild(fill);
-
-          row.appendChild(top);
-          row.appendChild(track);
-          wrap.appendChild(row);
-        });
-      }
-
-      function renderMonthlyTrends(monthsData) {
-        var grid = document.getElementById('chart-trends-grid');
-        grid.innerHTML = '';
-
-        // Adapt grid columns cleanly to period length
-        var count = monthsData.length;
-        if (count <= 3) {
-          grid.className = 'grid grid-cols-2 sm:grid-cols-' + count + ' gap-lg items-end min-h-[220px] pt-lg pb-sm border-b border-border-subtle';
-        } else if (count <= 6) {
-          grid.className = 'grid grid-cols-3 sm:grid-cols-6 gap-md items-end min-h-[220px] pt-lg pb-sm border-b border-border-subtle';
-        } else {
-          grid.className = 'grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-sm items-end min-h-[220px] pt-lg pb-sm border-b border-border-subtle';
-        }
-
-        var maxMonthVal = 1;
-        monthsData.forEach(function (m) {
-          if (m.reports > maxMonthVal) maxMonthVal = m.reports;
-          if (m.interventions > maxMonthVal) maxMonthVal = m.interventions;
-        });
-
-        var totalR = 0;
-        var totalI = 0;
-
-        monthsData.forEach(function (m) {
-          totalR += m.reports;
-          totalI += m.interventions;
-
-          var col = document.createElement('div');
-          col.className = 'flex flex-col items-center gap-sm';
-          col.setAttribute('role', 'listitem');
-          col.setAttribute('aria-label', m.month + ' : ' + m.reports + ' signalements, ' + m.interventions + ' interventions');
-
-          var barsWrap = document.createElement('div');
-          barsWrap.className = 'w-full h-36 flex items-end justify-center gap-xs';
-
-          // Reports bar
-          var rWrap = document.createElement('div');
-          rWrap.className = 'flex flex-col items-center gap-xs flex-1 max-w-[24px] h-full justify-end';
-          var rVal = document.createElement('span');
-          rVal.setAttribute('data-design-text-token', 'caption');
-          rVal.className = 'font-stat text-caption text-primary-navy tabular-nums';
-          rVal.textContent = String(m.reports);
-          var rBar = document.createElement('div');
-          rBar.className = 'w-full rounded-t-sm bg-primary-blue';
-          rBar.style.height = (m.reports === 0 ? 2 : Math.max(10, Math.round((m.reports / maxMonthVal) * 100))) + '%';
-          rWrap.appendChild(rVal);
-          rWrap.appendChild(rBar);
-
-          // Interventions bar
-          var iWrap = document.createElement('div');
-          iWrap.className = 'flex flex-col items-center gap-xs flex-1 max-w-[24px] h-full justify-end';
-          var iVal = document.createElement('span');
-          iVal.setAttribute('data-design-text-token', 'caption');
-          iVal.className = 'font-stat text-caption text-teal-dark tabular-nums';
-          iVal.textContent = String(m.interventions);
-          var iBar = document.createElement('div');
-          iBar.className = 'w-full rounded-t-sm bg-secondary-teal';
-          iBar.style.height = (m.interventions === 0 ? 2 : Math.max(10, Math.round((m.interventions / maxMonthVal) * 100))) + '%';
-          iWrap.appendChild(iVal);
-          iWrap.appendChild(iBar);
-
-          barsWrap.appendChild(rWrap);
-          barsWrap.appendChild(iWrap);
-
-          var mLbl = document.createElement('span');
-          mLbl.setAttribute('data-design-text-token', 'caption');
-          mLbl.className = 'text-caption text-light-on-surface-variant';
-          mLbl.textContent = m.month;
-
-          col.appendChild(barsWrap);
-          col.appendChild(mLbl);
-          grid.appendChild(col);
-        });
-
-        document.getElementById('chart-trends-summary').textContent =
-          'Synthèse de la période : ' + totalR + ' signalements Voirie et ' + totalI + ' interventions Voirie (données de démonstration non prédictives).';
-      }
-
-      function renderDelaysSection(period, category, completedCount) {
-        var buckets = getIncludedBuckets(period);
-        var filteredRows = DELAY_ROWS.filter(function (row) {
-          if (buckets.indexOf(row.period) === -1) return false;
-          if (category !== 'all' && row.category !== category) return false;
-          return true;
-        });
-
-        var delayedCount = filteredRows.filter(function (r) { return r.note.indexOf('+') !== -1; }).length;
-        document.getElementById('kpi-delayed-interventions').textContent = String(delayedCount);
-        document.getElementById('detail-completed-count').textContent = String(completedCount);
-        document.getElementById('detail-delayed-count').textContent = String(delayedCount);
-
-        var tbody = document.getElementById('delays-table-body');
-        var mobileWrap = document.getElementById('delays-mobile-cards');
-        tbody.innerHTML = '';
-        mobileWrap.innerHTML = '';
-
-        if (filteredRows.length === 0) {
-          var emptyTr = document.createElement('tr');
-          emptyTr.innerHTML = '<td colspan="6" class="px-lg py-xl text-center text-body-md text-light-on-surface-variant">Aucun retard ou clôture notable enregistré sur cette sélection.</td>';
-          tbody.appendChild(emptyTr);
-          mobileWrap.innerHTML = '<p class="p-lg text-center text-body-md text-light-on-surface-variant">Aucun retard ou clôture notable enregistré sur cette sélection.</p>';
-          return;
-        }
-
-        filteredRows.forEach(function (r) {
-          var stMeta = INTERVENTION_STATUS_META.filter(function (m) { return m.key === r.status; })[0];
-
-          var tr = document.createElement('tr');
-          tr.className = 'hover:bg-light-surface-variant';
-          tr.innerHTML =
-            '<td class="px-lg py-md whitespace-nowrap"><span data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums">' + r.id + '</span></td>' +
-            '<td class="px-lg py-md"><span data-design-text-token="body-md" class="text-body-md text-light-on-surface">' + r.category + '</span></td>' +
-            '<td class="px-lg py-md whitespace-nowrap"><span data-design-text-token="caption" class="font-stat text-caption text-light-on-surface-variant tabular-nums">' + r.planned + '</span></td>' +
-            '<td class="px-lg py-md whitespace-nowrap"><span data-design-text-token="caption" class="font-stat text-caption text-primary-navy tabular-nums">' + r.actual + '</span></td>' +
-            '<td class="px-lg py-md whitespace-nowrap"><span class="inline-flex items-center gap-xs px-sm py-xs rounded-full border ' + stMeta.badgeCls + '"><span class="material-symbols-outlined text-sm" aria-hidden="true">' + stMeta.icon + '</span><span data-design-text-token="label-md" class="text-label-md">' + stMeta.label + '</span></span></td>' +
-            '<td class="px-lg py-md"><span data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">' + r.note + '</span></td>';
-          tbody.appendChild(tr);
-
-          var card = document.createElement('article');
-          card.className = 'p-lg space-y-sm';
-          card.innerHTML =
-            '<div class="flex items-center justify-between gap-sm"><span data-design-text-token="label-md" class="font-stat text-label-md text-primary-navy tabular-nums">' + r.id + '</span><span class="inline-flex items-center gap-xs px-sm py-xs rounded-full border ' + stMeta.badgeCls + '"><span data-design-text-token="label-md" class="text-label-md">' + r.status + '</span></span></div>' +
-            '<p data-design-text-token="card-title" class="text-card-title text-primary-navy">' + r.category + '</p>' +
-            '<p data-design-text-token="caption" class="font-stat text-caption text-light-on-surface-variant tabular-nums">Planifié : ' + r.planned + ' • Réel : ' + r.actual + '</p>' +
-            '<p data-design-text-token="body-md" class="text-body-md text-light-on-surface-variant">' + r.note + '</p>';
-          mobileWrap.appendChild(card);
-        });
-      }
-
-      function updateDashboard() {
-        var period = periodSelect.value;
-        var category = categorySelect.value;
-        var buckets = getIncludedBuckets(period);
-
-        scopeSummary.textContent = 'Périmètre : Service Voirie uniquement • ' + PERIOD_LABELS[period] + ' • ' + (category === 'all' ? 'Toutes les catégories' : category);
-
-        var monthsData = [];
-        var totalReports = 0;
-        var totalInterventions = 0;
-
-        MONTHLY_RECORDS.forEach(function (rec) {
-          if (buckets.indexOf(rec.periodBucket) === -1) return;
-          var rSum = 0;
-          var iSum = 0;
-          if (category === 'all') {
-            Object.keys(rec.categories).forEach(function (cat) {
-              rSum += rec.categories[cat][0];
-              iSum += rec.categories[cat][1];
-            });
-          } else if (rec.categories[category]) {
-            rSum = rec.categories[category][0];
-            iSum = rec.categories[category][1];
-          }
-          totalReports += rSum;
-          totalInterventions += iSum;
-          monthsData.push({ month: rec.month, reports: rSum, interventions: iSum });
-        });
-
-        if (totalReports === 0 && totalInterventions === 0) {
-          emptyState.hidden = false;
-          contentWrap.hidden = true;
-          return;
-        }
-
-        emptyState.hidden = true;
-        contentWrap.hidden = false;
-
-        var reportCounts = distributeReports(totalReports);
-        var interventionCounts = distributeInterventions(totalInterventions);
-
-        document.getElementById('kpi-total-reports').textContent = String(totalReports);
-        document.getElementById('kpi-resolved-reports').textContent = String(reportCounts.RESOLU);
-        document.getElementById('kpi-status-context').textContent = 'Résolus (RESOLU) sur ' + totalReports;
-        document.getElementById('kpi-total-interventions').textContent = String(totalInterventions);
-        document.getElementById('kpi-completed-interventions').textContent = String(interventionCounts.TERMINEE);
-
-        document.getElementById('chart-reports-total').textContent = 'Total : ' + totalReports;
-        document.getElementById('chart-interventions-total').textContent = 'Total : ' + totalInterventions;
-
-        renderHorizontalBars('chart-reports-bars', REPORT_STATUS_META, reportCounts, totalReports);
-        renderHorizontalBars('chart-interventions-bars', INTERVENTION_STATUS_META, interventionCounts, totalInterventions);
-        renderMonthlyTrends(monthsData);
-        renderDelaysSection(period, category, interventionCounts.TERMINEE);
-      }
-
-      function resetAllFilters() {
-        periodSelect.value = '30d';
-        categorySelect.value = 'all';
-        updateDashboard();
-      }
-
-      periodSelect.addEventListener('change', updateDashboard);
-      categorySelect.addEventListener('change', updateDashboard);
-      resetBtn.addEventListener('click', resetAllFilters);
-      emptyResetBtn.addEventListener('click', resetAllFilters);
-
-      updateDashboard();
-
-      /* =====================================================================
-         APPLICATION SHELL: SIDEBAR, MOBILE DRAWER, TOPBAR MENUS
-      ===================================================================== */
-      var isCollapsed = false;
-      var isMobileDrawerOpen = false;
-      var userDesktopCollapsedOverride = null;
-      var lastBreakpoint = null;
-
-      var sidebar = document.getElementById('app-sidebar');
-      var mainColumn = document.getElementById('app-main-column');
-      var sidebarBrandRow = document.getElementById('sidebar-brand-row');
-      var collapseBtn = document.getElementById('sidebar-collapse-btn');
-      var collapseIcon = document.getElementById('sidebar-collapse-icon');
-      var mobileMenuBtn = document.getElementById('mobile-menu-btn');
-      var mobileCloseBtn = document.getElementById('mobile-close-btn');
-      var mobileScrim = document.getElementById('mobile-scrim');
-
-      var profileWrap = document.getElementById('profile-wrap');
-      var profileBtn = document.getElementById('profile-menu-btn');
-      var profileDropdown = document.getElementById('profile-dropdown');
-      var profileMenuItems = profileDropdown.querySelectorAll('[role="menuitem"]');
-
-      var notifWrap = document.getElementById('notif-wrap');
-      var notifBtn = document.getElementById('notif-bell-btn');
-      var notifDropdown = document.getElementById('notif-dropdown');
-
-      function bindPrototypeClick(el) {
-        el.addEventListener('click', function (e) {
-          e.preventDefault();
-          var dest = el.getAttribute('data-prototype-destination') || 'Écran';
-          var route = el.getAttribute('data-route') || '';
-          closeMobileDrawer(false);
-          setProfileOpen(false, false);
-          setNotifOpen(false);
-          showProtoNotice('Navigation prototype vers « ' + dest + ' » (' + route + ') — aucune donnée persistée.');
-        });
-      }
-
-      function getBreakpoint() {
-        var w = window.innerWidth;
-        if (w < 768) return 'mobile';
-        if (w < 1024) return 'tablet';
-        return 'desktop';
-      }
-
-      function getDrawerFocusableElements() {
-        return Array.prototype.slice.call(
-          sidebar.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')
-        ).filter(function (el) {
-          return !el.hidden && el.offsetParent !== null && el.getClientRects().length > 0;
-        });
-      }
-
-      function setCollapsed(collapsed) {
-        isCollapsed = collapsed;
-        var labels = sidebar.querySelectorAll('[data-sidebar-label]');
-        var navLinks = sidebar.querySelectorAll('[data-nav-link]');
-
-        if (isCollapsed) {
-          sidebar.classList.remove('w-64', 'p-lg');
-          sidebar.classList.add('w-[72px]', 'py-lg', 'px-sm');
-          sidebarBrandRow.classList.remove('justify-between', 'gap-sm', 'px-xs');
-          sidebarBrandRow.classList.add('flex-col', 'items-center', 'gap-md');
-          sidebar.setAttribute('data-component-id', 'sidebar-collapsed');
-          sidebar.setAttribute('data-component-variant', 'collapsed');
-          collapseBtn.setAttribute('aria-label', 'Déplier la barre latérale');
-          collapseBtn.setAttribute('aria-expanded', 'false');
-          collapseIcon.textContent = 'chevron_right';
-          labels.forEach(function (el) { el.hidden = true; });
-          navLinks.forEach(function (link) {
-            link.classList.remove('gap-md', 'min-h-[40px]', 'px-md', 'py-sm');
-            link.classList.add('justify-center', 'w-10', 'h-10', 'mx-auto');
-            link.setAttribute('title', link.getAttribute('aria-label') || '');
-          });
-        } else {
-          sidebar.classList.remove('w-[72px]', 'py-lg', 'px-sm');
-          sidebar.classList.add('w-64', 'p-lg');
-          sidebarBrandRow.classList.remove('flex-col', 'items-center', 'gap-md');
-          sidebarBrandRow.classList.add('justify-between', 'gap-sm', 'px-xs');
-          sidebar.setAttribute('data-component-id', 'sidebar-expanded');
-          sidebar.setAttribute('data-component-variant', 'expanded');
-          collapseBtn.setAttribute('aria-label', 'Réduire la barre latérale');
-          collapseBtn.setAttribute('aria-expanded', 'true');
-          collapseIcon.textContent = 'menu_open';
-          labels.forEach(function (el) { el.hidden = false; });
-          navLinks.forEach(function (link) {
-            link.classList.remove('justify-center', 'w-10', 'h-10', 'mx-auto');
-            link.classList.add('gap-md', 'min-h-[40px]', 'px-md', 'py-sm');
-            link.removeAttribute('title');
-          });
-        }
-      }
-
-      function openMobileDrawer() {
-        isMobileDrawerOpen = true;
-        if (isCollapsed) setCollapsed(false);
-        setProfileOpen(false, false);
-        setNotifOpen(false);
-        sidebar.setAttribute('role', 'dialog');
-        sidebar.setAttribute('aria-modal', 'true');
-        sidebar.setAttribute('aria-label', 'Navigation principale');
-        sidebar.classList.remove('-translate-x-full');
-        mobileScrim.hidden = false;
-        mobileMenuBtn.setAttribute('aria-expanded', 'true');
-        mainColumn.setAttribute('inert', '');
-        mainColumn.setAttribute('aria-hidden', 'true');
-        document.body.classList.add('overflow-hidden', 'md:overflow-auto');
-        var focusables = getDrawerFocusableElements();
-        if (focusables.length > 0) focusables[0].focus();
-      }
-
-      function closeMobileDrawer(restoreFocus) {
-        if (!isMobileDrawerOpen) return;
-        isMobileDrawerOpen = false;
-        sidebar.classList.add('-translate-x-full');
-        mobileScrim.hidden = true;
-        mobileMenuBtn.setAttribute('aria-expanded', 'false');
-        sidebar.removeAttribute('role');
-        sidebar.removeAttribute('aria-modal');
-        sidebar.setAttribute('aria-label', 'Navigation principale CiviTrack');
-        mainColumn.removeAttribute('inert');
-        mainColumn.removeAttribute('aria-hidden');
-        document.body.classList.remove('overflow-hidden', 'md:overflow-auto');
-        if (restoreFocus && getBreakpoint() === 'mobile') {
-          mobileMenuBtn.focus();
-        }
-      }
-
-      function syncResponsiveLayout(force) {
-        var bp = getBreakpoint();
-        if (!force && bp === lastBreakpoint) return;
-        lastBreakpoint = bp;
-
-        if (bp === 'mobile') {
-          closeMobileDrawer(false);
-          if (isCollapsed) setCollapsed(false);
-        } else if (bp === 'tablet') {
-          closeMobileDrawer(false);
-          if (!isCollapsed) setCollapsed(true);
-        } else {
-          closeMobileDrawer(false);
-          var targetCollapsed = userDesktopCollapsedOverride === true;
-          if (isCollapsed !== targetCollapsed) setCollapsed(targetCollapsed);
-        }
-      }
-
-      function setProfileOpen(open, focusFirst) {
-        profileDropdown.hidden = !open;
-        profileBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (open && focusFirst && profileMenuItems.length > 0) profileMenuItems[0].focus();
-      }
-
-      function setNotifOpen(open) {
-        notifDropdown.hidden = !open;
-        notifBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      }
-
-      collapseBtn.addEventListener('click', function () {
-        var next = !isCollapsed;
-        if (getBreakpoint() === 'desktop') userDesktopCollapsedOverride = next;
-        setCollapsed(next);
-      });
-
-      mobileMenuBtn.addEventListener('click', openMobileDrawer);
-      mobileCloseBtn.addEventListener('click', function () { closeMobileDrawer(true); });
-      mobileScrim.addEventListener('click', function () { closeMobileDrawer(true); });
-
-      notifBtn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var next = notifDropdown.hidden;
-        setProfileOpen(false, false);
-        setNotifOpen(next);
-      });
-
-      profileBtn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var next = profileDropdown.hidden;
-        setNotifOpen(false);
-        setProfileOpen(next, true);
-      });
-
-      document.querySelectorAll('[data-prototype-destination]').forEach(bindPrototypeClick);
-
-      document.addEventListener('click', function (e) {
-        if (!profileWrap.contains(e.target) && !profileDropdown.hidden) setProfileOpen(false, false);
-        if (!notifWrap.contains(e.target) && !notifDropdown.hidden) setNotifOpen(false);
-      });
-
-      document.addEventListener('focusin', function (e) {
-        if (isMobileDrawerOpen && !sidebar.contains(e.target)) {
-          e.stopPropagation();
-          var f = getDrawerFocusableElements();
-          if (f.length > 0) f[0].focus();
-        }
-      });
-
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-          if (isMobileDrawerOpen) { closeMobileDrawer(true); return; }
-          if (!profileDropdown.hidden) { setProfileOpen(false, false); profileBtn.focus(); }
-          if (!notifDropdown.hidden) { setNotifOpen(false); notifBtn.focus(); }
-        }
-        if (e.key === 'Tab' && isMobileDrawerOpen) {
-          var focusables = getDrawerFocusableElements();
-          if (focusables.length === 0) { e.preventDefault(); return; }
-          var first = focusables[0];
-          var last = focusables[focusables.length - 1];
-          if (e.shiftKey && (document.activeElement === first || !sidebar.contains(document.activeElement))) {
-            e.preventDefault();
-            last.focus();
-          } else if (!e.shiftKey && (document.activeElement === last || !sidebar.contains(document.activeElement))) {
-            e.preventDefault();
-            first.focus();
-          }
-        }
-      });
-
-      window.addEventListener('resize', function () {
-        syncResponsiveLayout(false);
-      });
-
-      syncResponsiveLayout(true);
-    })();
-  </script>
 
 
 

@@ -1,10 +1,16 @@
 import type {
+  AgentStats,
+  CategoriePieceJointe,
+  Contestation,
   GlobalStats,
   Notification,
+  PieceJointe,
   Priorite,
+  RawJavaSignalementDetail,
   Service,
   SignalementDetail,
   SignalementSummary,
+  TypeProbleme,
   Utilisateur,
   ZoneGeographique,
 } from './types';
@@ -37,11 +43,90 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
+export function normalizeSignalementSummary(
+  s: SignalementSummary,
+  zones?: ZoneGeographique[]
+): SignalementSummary {
+  const matchedZone = zones?.find((z) => z.id === s.idZone);
+  return {
+    ...s,
+    zoneNom: s.zoneNom ?? matchedZone?.nom ?? `Zone #${s.idZone}`,
+    serviceAffecteId: s.serviceAffecteId ?? s.idService ?? null,
+    serviceAffecteNom: s.serviceAffecteNom ?? s.serviceNom ?? null,
+  };
+}
+
+export function normalizeSignalementDetail(
+  raw: RawJavaSignalementDetail,
+  zones?: ZoneGeographique[]
+): SignalementDetail {
+  const base = normalizeSignalementSummary(raw.signalement, zones);
+  const interventions = raw.interventions ?? [];
+  const contestations = raw.contestations ?? [];
+  const affectation = raw.affectation ?? null;
+  const service = raw.service ?? null;
+
+  return {
+    ...base,
+    zoneNom: raw.zone?.nom ?? base.zoneNom,
+    serviceAffecteId: service?.id ?? affectation?.idService ?? base.serviceAffecteId ?? null,
+    serviceAffecteNom: service?.nom ?? base.serviceAffecteNom ?? null,
+    confirmationsCount: raw.confirmationsCount ?? base.confirmationsCount ?? 0,
+    commentairesCount: raw.commentaires?.length ?? base.commentairesCount ?? 0,
+    hasTermineeIntervention: interventions.some((i) => i.statut === 'TERMINEE'),
+    reponsesQuestionnaire: raw.reponses ?? [],
+    historiqueStatuts: raw.historique ?? [],
+    commentaires: raw.commentaires ?? [],
+    confirmations: [],
+    contestations,
+    affectations: affectation ? [affectation] : [],
+    interventions,
+    piecesJointes: raw.piecesJointes ?? [],
+    doublonsCount: 0,
+    userHasConfirmed: Boolean(raw.hasConfirmed),
+    userHasPendingContestation: contestations.some(
+      (c) => c.statutContestation === 'EN_ATTENTE'
+    ),
+  };
+}
+
+export function buildMinimalDetailFromSummary(
+  sig: SignalementSummary,
+  zones?: ZoneGeographique[]
+): SignalementDetail {
+  const base = normalizeSignalementSummary(sig, zones);
+  return {
+    ...base,
+    confirmationsCount: base.confirmationsCount ?? 0,
+    commentairesCount: base.commentairesCount ?? 0,
+    reponsesQuestionnaire: [],
+    historiqueStatuts: [],
+    commentaires: [],
+    confirmations: [],
+    contestations: [],
+    affectations: [],
+    interventions: [],
+    piecesJointes: [],
+    doublonsCount: 0,
+    userHasConfirmed: false,
+    userHasPendingContestation: false,
+  };
+}
+
 export const api = {
   // Auth
-  me: () => request<{ user: Utilisateur | null }>('/api/auth/me'),
+  me: async (): Promise<Utilisateur | null> => {
+    const token = getStoredToken();
+    if (!token) return null;
+    try {
+      return await request<Utilisateur>('/api/auth/me');
+    } catch {
+      setStoredToken(null);
+      return null;
+    }
+  },
   login: (email: string, password: string) =>
-    request<{ token: string; user: Utilisateur }>('/api/auth/login', {
+    request<{ token: string; role: string; user: Utilisateur }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     }),
@@ -53,14 +138,14 @@ export const api = {
     adresse?: string;
     password: string;
   }) =>
-    request<{ token: string; user: Utilisateur }>('/api/auth/register', {
+    request<{ token: string; role: string; user: Utilisateur }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+  logout: () => request<{ status: string }>('/api/auth/logout', { method: 'POST' }),
   updateProfile: (payload: Partial<Utilisateur>) =>
-    request<{ user: Utilisateur }>('/api/auth/profile', {
-      method: 'PATCH',
+    request<Utilisateur>('/api/auth/profile', {
+      method: 'POST',
       body: JSON.stringify(payload),
     }),
 
@@ -72,182 +157,237 @@ export const api = {
     idZoneParent?: number | null;
     codePostal?: string;
     description?: string;
-    lat?: number;
-    lng?: number;
   }) =>
-    request<ZoneGeographique>('/api/zones', {
+    request<ZoneGeographique>('/api/admin/zones', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  detectZone: (lat: number, lng: number) =>
-    request<{ zone: ZoneGeographique | null }>(`/api/zones/detect?lat=${lat}&lng=${lng}`),
   getServices: () => request<Service[]>('/api/services'),
-  createService: (payload: Partial<Service>) =>
-    request<Service>('/api/services', {
+  createService: (payload: {
+    nom: string;
+    description?: string;
+    email?: string;
+    telephone?: string;
+    actif?: boolean;
+  }) =>
+    request<Service>('/api/admin/services', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  updateService: (id: number, payload: Partial<Service>) =>
-    request<Service>(`/api/services/${id}`, {
-      method: 'PATCH',
-      body: JSON.stringify(payload),
+  updateService: (
+    idService: number,
+    payload: { nom: string; description?: string; email?: string; telephone?: string; actif?: boolean }
+  ) =>
+    request<Service>('/api/admin/services/update', {
+      method: 'POST',
+      body: JSON.stringify({ idService, ...payload }),
     }),
-  getAgents: () => request<Utilisateur[]>('/api/agents'),
-  createAgent: (payload: Record<string, unknown>) =>
-    request<Utilisateur>('/api/agents', {
+  toggleService: (idService: number, actif: boolean) =>
+    request<Service>('/api/admin/services/toggle', {
+      method: 'POST',
+      body: JSON.stringify({ idService, actif }),
+    }),
+  setServiceCompetences: (idService: number, competences: TypeProbleme[]) =>
+    request<Service>('/api/admin/services/competences', {
+      method: 'POST',
+      body: JSON.stringify({ idService, competences }),
+    }),
+  setServiceZones: (idService: number, zoneIds: number[]) =>
+    request<Service>('/api/admin/services/zones', {
+      method: 'POST',
+      body: JSON.stringify({ idService, zoneIds }),
+    }),
+  getAgents: () => request<Utilisateur[]>('/api/admin/agents'),
+  createAgent: (payload: {
+    nom: string;
+    prenom: string;
+    email: string;
+    telephone?: string;
+    matricule?: string;
+    fonction?: string;
+    idService: number;
+    password?: string;
+  }) =>
+    request<Utilisateur>('/api/admin/agents/create', {
       method: 'POST',
       body: JSON.stringify(payload),
+    }),
+  toggleAgent: (idAgent: number, actif: boolean) =>
+    request<{ idAgent: number; actif: boolean }>('/api/admin/agents/toggle', {
+      method: 'POST',
+      body: JSON.stringify({ idAgent, actif }),
     }),
 
   // Signalements
   getPublicSignalements: () => request<SignalementSummary[]>('/api/signalements/public'),
   getMySignalements: () => request<SignalementSummary[]>('/api/signalements/mine'),
-  getAdminSignalements: () => request<SignalementSummary[]>('/api/signalements/admin'),
+  getAdminSignalements: () => request<SignalementSummary[]>('/api/admin/signalements'),
   getServiceSignalements: () => request<SignalementSummary[]>('/api/signalements/service'),
-  getSignalementDetail: (id: number) => request<SignalementDetail>(`/api/signalements/${id}`),
+  getSignalementDetail: async (
+    id: number,
+    zones?: ZoneGeographique[]
+  ): Promise<SignalementDetail> => {
+    const raw = await request<RawJavaSignalementDetail>(
+      `/api/signalements/detail?idSignalement=${encodeURIComponent(id)}`
+    );
+    return normalizeSignalementDetail(raw, zones);
+  },
   createSignalement: (payload: Record<string, unknown>) =>
-    request<{ signalement: SignalementDetail; idempotentReplay: boolean }>(
-      '/api/signalements',
-      { method: 'POST', body: JSON.stringify(payload) }
-    ),
-  trackAnonymous: (reference: string, codeSuivi: string) =>
-    request<SignalementDetail>('/api/signalements/suivi-anonyme', {
-      method: 'POST',
-      body: JSON.stringify({ reference, codeSuivi }),
-    }),
-  linkAnonymous: (reference: string, codeSuivi: string) =>
-    request<SignalementDetail>('/api/signalements/lier-anonyme', {
-      method: 'POST',
-      body: JSON.stringify({ reference, codeSuivi }),
-    }),
-
-  // Citizen interactions
-  addComment: (id: number, contenu: string) =>
-    request('/api/signalements/' + id + '/commentaires', {
-      method: 'POST',
-      body: JSON.stringify({ contenu }),
-    }),
-  toggleConfirmation: (id: number, commentaire?: string) =>
-    request<{ active: boolean }>(`/api/signalements/${id}/confirmations`, {
-      method: 'POST',
-      body: JSON.stringify({ commentaire }),
-    }),
-  addUpdatedPhoto: (id: number, payload: { nomFichier: string; dataUrl: string; description?: string }) =>
-    request(`/api/signalements/${id}/photos`, {
+    request<SignalementSummary>('/api/signalements', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  createContestation: (id: number, motif: string) =>
-    request(`/api/signalements/${id}/contestations`, {
+  trackAnonymous: async (
+    reference: string,
+    codeSuivi: string,
+    zones?: ZoneGeographique[]
+  ): Promise<SignalementDetail> => {
+    const sig = await request<SignalementSummary>('/api/signalements/suivi-anonyme', {
       method: 'POST',
-      body: JSON.stringify({ motif }),
+      body: JSON.stringify({ reference, codeSuivi }),
+    });
+    try {
+      return await api.getSignalementDetail(sig.id, zones);
+    } catch {
+      return buildMinimalDetailFromSummary(sig, zones);
+    }
+  },
+  linkAnonymous: async (
+    reference: string,
+    codeSuivi: string,
+    zones?: ZoneGeographique[]
+  ): Promise<SignalementDetail> => {
+    const sig = await request<SignalementSummary>('/api/signalements/lier-anonyme', {
+      method: 'POST',
+      body: JSON.stringify({ reference, codeSuivi }),
+    });
+    try {
+      return await api.getSignalementDetail(sig.id, zones);
+    } catch {
+      return buildMinimalDetailFromSummary(sig, zones);
+    }
+  },
+
+  // Attachments
+  uploadPieceJointe: (payload: {
+    idSignalement: number;
+    idIntervention?: number | null;
+    categoriePieceJointe: CategoriePieceJointe;
+    nomFichier: string;
+    contentType: string;
+    base64Data: string;
+    description?: string;
+    codeSuivi?: string;
+  }) =>
+    request<PieceJointe>('/api/pieces-jointes/upload', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getPieceJointeContent: (idPieceJointe: number) =>
+    request<{ id: number; nomFichier: string; dataUrl: string }>(
+      `/api/pieces-jointes/content?idPieceJointe=${encodeURIComponent(idPieceJointe)}`
+    ),
+
+  // Citizen interactions
+  addComment: (idSignalement: number, contenu: string) =>
+    request<{ status: string }>('/api/signalements/commenter', {
+      method: 'POST',
+      body: JSON.stringify({ idSignalement, contenu }),
+    }),
+  confirmSignalement: (idSignalement: number, commentaire?: string) =>
+    request<{ status: string }>('/api/signalements/confirmer', {
+      method: 'POST',
+      body: JSON.stringify({ idSignalement, commentaire }),
+    }),
+  createContestation: (idSignalement: number, motif: string) =>
+    request<Contestation>('/api/contestations', {
+      method: 'POST',
+      body: JSON.stringify({ idSignalement, motif }),
     }),
 
   // Admin
-  validateSignalement: (id: number, priorite: Priorite, commentaire?: string) =>
-    request<SignalementDetail>(`/api/admin/signalements/${id}/valider`, {
+  validateSignalement: (idSignalement: number, priorite: Priorite, commentaire?: string) =>
+    request<SignalementSummary>('/api/admin/valider', {
       method: 'POST',
-      body: JSON.stringify({ priorite, commentaire }),
+      body: JSON.stringify({ idSignalement, priorite, commentaire }),
     }),
-  rejectSignalement: (id: number, motif: string) =>
-    request<SignalementDetail>(`/api/admin/signalements/${id}/rejeter`, {
+  rejectSignalement: (idSignalement: number, motif: string) =>
+    request<SignalementSummary>('/api/admin/rejeter', {
       method: 'POST',
-      body: JSON.stringify({ motif }),
+      body: JSON.stringify({ idSignalement, motif }),
     }),
-  markDuplicate: (id: number, idSignalementOriginal: number, commentaire?: string) =>
-    request<SignalementDetail>(`/api/admin/signalements/${id}/doublon`, {
+  markDuplicate: (idSignalement: number, idOriginal: number, commentaire?: string) =>
+    request<SignalementSummary>('/api/admin/doublon', {
       method: 'POST',
-      body: JSON.stringify({ idSignalementOriginal, commentaire }),
+      body: JSON.stringify({ idSignalement, idOriginal, commentaire }),
     }),
-  assignService: (id: number, idService: number, commentaire?: string) =>
-    request<SignalementDetail>(`/api/admin/signalements/${id}/affecter`, {
+  assignService: (idSignalement: number, idService: number, commentaire?: string) =>
+    request<unknown>('/api/admin/affecter', {
       method: 'POST',
-      body: JSON.stringify({ idService, commentaire }),
+      body: JSON.stringify({ idSignalement, idService, commentaire }),
     }),
-  resolveSignalement: (id: number, commentaire?: string) =>
-    request<SignalementDetail>(`/api/admin/signalements/${id}/resoudre`, {
+  resolveSignalement: (idSignalement: number, commentaire?: string) =>
+    request<SignalementSummary>('/api/admin/resoudre', {
       method: 'POST',
-      body: JSON.stringify({ commentaire }),
+      body: JSON.stringify({ idSignalement, commentaire }),
     }),
-  getAdminContestations: () =>
-    request<
-      Array<{
-        id: number;
-        idSignalement: number;
-        idCitoyen: number;
-        citoyenNom: string;
-        signalementReference: string;
-        signalementTitre: string;
-        motif: string;
-        dateCreation: string;
-        statutContestation: 'EN_ATTENTE' | 'ACCEPTEE' | 'REJETEE';
-        decisionAdmin?: string;
-        dateDecision?: string;
-      }>
-    >('/api/admin/contestations'),
+  getAdminContestations: () => request<Contestation[]>('/api/admin/contestations'),
   processContestation: (
-    id: number,
+    idContestation: number,
     decision: 'ACCEPTEE' | 'REJETEE',
-    decisionAdmin: string,
-    nouvellePriorite?: Priorite
+    decisionAdmin: string
   ) =>
-    request<SignalementDetail>(`/api/admin/contestations/${id}/traiter`, {
+    request<Contestation>('/api/admin/contestations/decision', {
       method: 'POST',
-      body: JSON.stringify({ decision, decisionAdmin, nouvellePriorite }),
+      body: JSON.stringify({
+        idContestation,
+        accepter: decision === 'ACCEPTEE',
+        decision: decisionAdmin,
+      }),
     }),
   getAdminStats: () => request<GlobalStats>('/api/admin/stats'),
 
   // Agent
   scheduleIntervention: (
-    signalementId: number,
-    payload: { dateProgrammation: string; dureeEstimee: number; nomEquipe: string; observation?: string }
-  ) =>
-    request<SignalementDetail>(`/api/agent/signalements/${signalementId}/interventions`, {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    }),
-  startIntervention: (interventionId: number) =>
-    request<SignalementDetail>(`/api/agent/interventions/${interventionId}/demarrer`, {
-      method: 'POST',
-    }),
-  postponeIntervention: (interventionId: number, nouvelleDate: string, observation?: string) =>
-    request<SignalementDetail>(`/api/agent/interventions/${interventionId}/reporter`, {
-      method: 'POST',
-      body: JSON.stringify({ nouvelleDate, observation }),
-    }),
-  cancelIntervention: (interventionId: number, motif: string, travauxPartiels?: string) =>
-    request<SignalementDetail>(`/api/agent/interventions/${interventionId}/annuler`, {
-      method: 'POST',
-      body: JSON.stringify({ motif, travauxPartiels }),
-    }),
-  completeIntervention: (
-    interventionId: number,
+    idSignalement: number,
     payload: {
-      descriptionTravaux: string;
+      dateProgrammation: string;
+      dureeEstimee: number;
+      nomEquipe: string;
       observation?: string;
-      photosApres?: { nomFichier: string; dataUrl: string }[];
     }
   ) =>
-    request<SignalementDetail>(`/api/agent/interventions/${interventionId}/terminer`, {
+    request<unknown>('/api/interventions', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ idSignalement, ...payload }),
     }),
-  getAgentStats: () =>
-    request<{
-      service: Service | null;
-      stats: {
-        serviceId: number;
-        serviceNom: string;
-        totalAffectes: number;
-        interventionsTerminees: number;
-        interventionsEnCours: number;
-      } | null;
-    }>('/api/agent/stats'),
+  interventionAction: (
+    idSignalement: number,
+    idIntervention: number,
+    action: 'DEMARRER' | 'REPORTER' | 'ANNULER' | 'TERMINER',
+    extra: {
+      nouvelleDate?: string;
+      motif?: string;
+      travauxPartiels?: string;
+      descriptionTravaux?: string;
+      observation?: string;
+    } = {}
+  ) =>
+    request<{ status: string }>('/api/interventions/action', {
+      method: 'POST',
+      body: JSON.stringify({ idSignalement, idIntervention, action, ...extra }),
+    }),
+  getAgentStats: () => request<AgentStats>('/api/agent/stats'),
 
   // Notifications
   getNotifications: () => request<Notification[]>('/api/notifications'),
-  markNotificationRead: (id: number) =>
-    request<Notification>(`/api/notifications/${id}/lire`, { method: 'POST' }),
+  markNotificationRead: (idNotification: number) =>
+    request<{ status: string }>('/api/notifications/lire', {
+      method: 'POST',
+      body: JSON.stringify({ idNotification }),
+    }),
   markAllNotificationsRead: () =>
-    request<{ ok: boolean }>('/api/notifications/lire-tout', { method: 'POST' }),
+    request<{ status: string; updated: number }>('/api/notifications/lire-tous', {
+      method: 'POST',
+    }),
 };

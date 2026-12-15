@@ -8,7 +8,7 @@ import {
   Plus,
   Users,
 } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api';
 import {
   PRIORITE_COLORS,
@@ -18,6 +18,7 @@ import {
   TYPE_PROBLEME_LABELS,
 } from '../constants';
 import type {
+  Contestation,
   GlobalStats,
   Service,
   SignalementSummary,
@@ -32,17 +33,7 @@ interface AdminWorkspaceProps {
   services: Service[];
   zones: ZoneGeographique[];
   agents: Utilisateur[];
-  contestations: Array<{
-    id: number;
-    idSignalement: number;
-    citoyenNom: string;
-    signalementReference: string;
-    signalementTitre: string;
-    motif: string;
-    dateCreation: string;
-    statutContestation: 'EN_ATTENTE' | 'ACCEPTEE' | 'REJETEE';
-    decisionAdmin?: string;
-  }>;
+  contestations: Contestation[];
   onSelectSignalement: (id: number) => void;
   onRefreshAll: () => void;
 }
@@ -67,26 +58,51 @@ export function AdminWorkspace({
   // Create Service form
   const [srvNom, setSrvNom] = useState('');
   const [srvDesc, setSrvDesc] = useState('');
+  const [srvEmail, setSrvEmail] = useState('');
+  const [srvTel, setSrvTel] = useState('');
   const [srvCompetences, setSrvCompetences] = useState<TypeProbleme[]>(['NID_DE_POULE']);
-  const [srvZones, setSrvZones] = useState<number[]>([1, 2, 3]);
+  const [srvZones, setSrvZones] = useState<number[]>([]);
 
   // Create Agent form
   const [agtPrenom, setAgtPrenom] = useState('');
   const [agtNom, setAgtNom] = useState('');
   const [agtEmail, setAgtEmail] = useState('');
+  const [agtTelephone, setAgtTelephone] = useState('');
   const [agtMatricule, setAgtMatricule] = useState('');
-  const [agtServiceId, setAgtServiceId] = useState<number>(services[0]?.id ?? 1);
+  const [agtFonction, setAgtFonction] = useState('');
+  const [agtPassword, setAgtPassword] = useState('');
+  const [agtServiceId, setAgtServiceId] = useState<number>(services[0]?.id ?? 0);
 
   // Create Zone form
   const [zoneNom, setZoneNom] = useState('');
   const [zoneType, setZoneType] = useState<'QUARTIER' | 'MUNICIPALITE' | 'DELEGATION'>('QUARTIER');
-  const [zoneParent, setZoneParent] = useState<number>(2);
+  const [zoneParent, setZoneParent] = useState<number | ''>(zones[0]?.id ?? '');
+
+  useEffect(() => {
+    if (services.length > 0 && !services.some((s) => s.id === agtServiceId)) {
+      setAgtServiceId(services[0].id);
+    }
+  }, [services, agtServiceId]);
+
+  useEffect(() => {
+    if (zones.length > 0 && srvZones.length === 0) {
+      setSrvZones(zones.map((z) => z.id));
+    }
+    if (zones.length > 0 && zoneParent === '') {
+      setZoneParent(zones[0].id);
+    }
+  }, [zones, srvZones.length, zoneParent]);
 
   const filteredSignalements = signalements.filter((s) => {
     if (queueFilter === 'PENDING') return s.statut === 'EN_ATTENTE_VALIDATION';
     if (queueFilter === 'TO_ASSIGN') return s.statut === 'VALIDE';
-    if (queueFilter === 'TO_RESOLVE')
-      return s.statut !== 'RESOLU' && Boolean(s.hasTermineeIntervention);
+    if (queueFilter === 'TO_RESOLVE') {
+      return (
+        s.statut === 'AFFECTE_AU_SERVICE_COMPETENT' ||
+        s.statut === 'INTERVENTION_PROGRAMMEE' ||
+        s.statut === 'EN_COURS_INTERVENTION'
+      );
+    }
     return true;
   });
 
@@ -96,7 +112,9 @@ export function AdminWorkspace({
   ) => {
     setError(null);
     try {
-      const note = decisionNote[id] || (decision === 'ACCEPTEE' ? 'Réouverture pour réaffectation' : 'Travaux jugés conformes');
+      const note =
+        decisionNote[id]?.trim() ||
+        (decision === 'ACCEPTEE' ? 'Réouverture pour réaffectation' : 'Travaux jugés conformes');
       await api.processContestation(id, decision, note);
       onRefreshAll();
     } catch (err) {
@@ -108,14 +126,22 @@ export function AdminWorkspace({
     e.preventDefault();
     setError(null);
     try {
-      await api.createService({
+      const created = await api.createService({
         nom: srvNom,
         description: srvDesc,
-        competences: srvCompetences,
-        zoneIds: srvZones,
+        email: srvEmail || undefined,
+        telephone: srvTel || undefined,
       });
+      if (srvCompetences.length > 0) {
+        await api.setServiceCompetences(created.id, srvCompetences);
+      }
+      if (srvZones.length > 0) {
+        await api.setServiceZones(created.id, srvZones);
+      }
       setSrvNom('');
       setSrvDesc('');
+      setSrvEmail('');
+      setSrvTel('');
       onRefreshAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur création service');
@@ -130,13 +156,19 @@ export function AdminWorkspace({
         prenom: agtPrenom,
         nom: agtNom,
         email: agtEmail,
-        matricule: agtMatricule,
+        telephone: agtTelephone || undefined,
+        matricule: agtMatricule || undefined,
+        fonction: agtFonction || undefined,
         idService: agtServiceId,
+        password: agtPassword || undefined,
       });
       setAgtPrenom('');
       setAgtNom('');
       setAgtEmail('');
+      setAgtTelephone('');
       setAgtMatricule('');
+      setAgtFonction('');
+      setAgtPassword('');
       onRefreshAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur création agent');
@@ -150,7 +182,7 @@ export function AdminWorkspace({
       await api.createZone({
         nom: zoneNom,
         typeZone: zoneType,
-        idZoneParent: zoneParent,
+        idZoneParent: zoneParent === '' ? null : Number(zoneParent),
       });
       setZoneNom('');
       onRefreshAll();
@@ -226,7 +258,7 @@ export function AdminWorkspace({
             {[
               { key: 'PENDING', label: 'En attente de validation' },
               { key: 'TO_ASSIGN', label: 'Validés à affecter' },
-              { key: 'TO_RESOLVE', label: 'Interventions à examiner (RESOLU)' },
+              { key: 'TO_RESOLVE', label: 'Affectés / en cours à examiner' },
               { key: 'ALL', label: 'Tous les signalements' },
             ].map((f) => (
               <button
@@ -299,65 +331,70 @@ export function AdminWorkspace({
               Aucune contestation enregistrée.
             </div>
           ) : (
-            contestations.map((c) => (
-              <div
-                key={c.id}
-                className="p-4 rounded-xl border border-slate-200 bg-white space-y-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onSelectSignalement(c.idSignalement)}
-                      className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-sky-700 hover:underline"
-                    >
-                      {c.signalementReference}
-                    </button>
-                    <span className="text-sm font-medium text-slate-900">
-                      {c.signalementTitre}
+            contestations.map((c) => {
+              const linkedSig = signalements.find((s) => s.id === c.idSignalement);
+              return (
+                <div
+                  key={c.id}
+                  className="p-4 rounded-xl border border-slate-200 bg-white space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onSelectSignalement(c.idSignalement)}
+                        className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-sky-700 hover:underline"
+                      >
+                        {c.signalementReference ??
+                          linkedSig?.reference ??
+                          `Signalement #${c.idSignalement}`}
+                      </button>
+                      <span className="text-sm font-medium text-slate-900">
+                        {c.signalementTitre ?? linkedSig?.titre ?? ''}
+                      </span>
+                    </div>
+                    <span className="text-xs font-medium px-2 py-0.5 rounded bg-slate-100">
+                      {c.statutContestation}
                     </span>
                   </div>
-                  <span className="text-xs font-medium px-2 py-0.5 rounded bg-slate-100">
-                    {c.statutContestation}
-                  </span>
-                </div>
-                <div className="text-xs text-slate-700">
-                  <strong>{c.citoyenNom} :</strong> {c.motif}
-                </div>
+                  <div className="text-xs text-slate-700">
+                    <strong>{c.citoyenNom ?? `Citoyen #${c.idCitoyen}`} :</strong> {c.motif}
+                  </div>
 
-                {c.statutContestation === 'EN_ATTENTE' ? (
-                  <div className="flex flex-wrap gap-2 items-center">
-                    <input
-                      type="text"
-                      value={decisionNote[c.id] ?? ''}
-                      onChange={(e) =>
-                        setDecisionNote((prev) => ({ ...prev, [c.id]: e.target.value }))
-                      }
-                      placeholder="Motivation de la décision..."
-                      className="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleContestDecision(c.id, 'ACCEPTEE')}
-                      className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700"
-                    >
-                      Accepter (RESOLU → VALIDE)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleContestDecision(c.id, 'REJETEE')}
-                      className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-medium hover:bg-rose-700"
-                    >
-                      Rejeter
-                    </button>
-                  </div>
-                ) : (
-                  <div className="text-xs text-slate-500">
-                    Décision : {c.decisionAdmin}
-                  </div>
-                )}
-              </div>
-            ))
+                  {c.statutContestation === 'EN_ATTENTE' ? (
+                    <div className="flex flex-wrap gap-2 items-center">
+                      <input
+                        type="text"
+                        value={decisionNote[c.id] ?? ''}
+                        onChange={(e) =>
+                          setDecisionNote((prev) => ({ ...prev, [c.id]: e.target.value }))
+                        }
+                        placeholder="Motivation de la décision..."
+                        className="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleContestDecision(c.id, 'ACCEPTEE')}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700"
+                      >
+                        Accepter (RESOLU → VALIDE)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleContestDecision(c.id, 'REJETEE')}
+                        className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-medium hover:bg-rose-700"
+                      >
+                        Rejeter
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="text-xs text-slate-500">
+                      Décision : {c.decisionAdmin}
+                    </div>
+                  )}
+                </div>
+              );
+            })
           )}
         </div>
       )}
@@ -367,9 +404,7 @@ export function AdminWorkspace({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="p-4 rounded-xl border border-slate-200 bg-white">
               <div className="text-xs text-slate-500">Total signalements</div>
-              <div className="text-2xl font-bold text-slate-900 mt-1">
-                {stats.totalSignalements}
-              </div>
+              <div className="text-2xl font-bold text-slate-900 mt-1">{stats.total}</div>
             </div>
             <div className="p-4 rounded-xl border border-amber-200 bg-amber-50/50">
               <div className="text-xs text-amber-800">En attente validation</div>
@@ -395,10 +430,10 @@ export function AdminWorkspace({
                 Répartition par type de problème
               </h3>
               <div className="space-y-2">
-                {Object.entries(stats.parType).map(([type, count]) => (
+                {Object.entries(stats.parType ?? {}).map(([type, count]) => (
                   <div key={type} className="flex items-center justify-between text-xs">
                     <span className="text-slate-700">
-                      {TYPE_PROBLEME_LABELS[type as TypeProbleme]}
+                      {TYPE_PROBLEME_LABELS[type as TypeProbleme] ?? type}
                     </span>
                     <span className="font-semibold text-slate-900">{count}</span>
                   </div>
@@ -411,16 +446,16 @@ export function AdminWorkspace({
                 Charge par service municipal
               </h3>
               <div className="space-y-2.5">
-                {stats.parService.map((srv) => (
+                {(stats.parService ?? []).map((srv) => (
                   <div
-                    key={srv.serviceId}
-                    className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-center justify-between"
+                    key={srv.idService}
+                    className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2"
                   >
-                    <span className="font-medium text-slate-900">{srv.serviceNom}</span>
+                    <span className="font-medium text-slate-900">{srv.nom}</span>
                     <div className="flex gap-3 text-slate-600">
-                      <span>Actifs : {srv.totalAffectes}</span>
+                      <span>Dossiers : {srv.totalSignalements}</span>
                       <span>En cours : {srv.interventionsEnCours}</span>
-                      <span>Terminés : {srv.interventionsTerminees}</span>
+                      <span>Terminées : {srv.interventionsTerminees}</span>
                     </div>
                   </div>
                 ))}
@@ -449,8 +484,12 @@ export function AdminWorkspace({
                     <button
                       type="button"
                       onClick={async () => {
-                        await api.updateService(srv.id, { actif: !srv.actif });
-                        onRefreshAll();
+                        try {
+                          await api.toggleService(srv.id, !srv.actif);
+                          onRefreshAll();
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : 'Erreur');
+                        }
                       }}
                       className={`px-2 py-0.5 rounded text-[10px] font-medium ${
                         srv.actif
@@ -462,7 +501,7 @@ export function AdminWorkspace({
                     </button>
                   </div>
                   <div className="text-slate-500">
-                    {srv.competences.map((c) => TYPE_PROBLEME_LABELS[c]).join(', ')}
+                    {(srv.competences ?? []).map((c) => TYPE_PROBLEME_LABELS[c]).join(', ')}
                   </div>
                 </div>
               ))}
@@ -484,6 +523,22 @@ export function AdminWorkspace({
                 onChange={(e) => setSrvDesc(e.target.value)}
                 className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
               />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="email"
+                  placeholder="Email service"
+                  value={srvEmail}
+                  onChange={(e) => setSrvEmail(e.target.value)}
+                  className="rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Téléphone"
+                  value={srvTel}
+                  onChange={(e) => setSrvTel(e.target.value)}
+                  className="rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                />
+              </div>
               <div className="text-[11px] text-slate-600">Compétences :</div>
               <div className="grid grid-cols-1 gap-1 max-h-28 overflow-y-auto">
                 {Object.entries(TYPE_PROBLEME_LABELS).map(([key, label]) => (
@@ -499,6 +554,23 @@ export function AdminWorkspace({
                       }}
                     />
                     {label}
+                  </label>
+                ))}
+              </div>
+              <div className="text-[11px] text-slate-600">Zones couvertes :</div>
+              <div className="grid grid-cols-1 gap-1 max-h-24 overflow-y-auto">
+                {zones.map((z) => (
+                  <label key={z.id} className="flex items-center gap-1.5 text-[11px]">
+                    <input
+                      type="checkbox"
+                      checked={srvZones.includes(z.id)}
+                      onChange={(e) => {
+                        setSrvZones((prev) =>
+                          e.target.checked ? [...prev, z.id] : prev.filter((x) => x !== z.id)
+                        );
+                      }}
+                    />
+                    {z.nom}
                   </label>
                 ))}
               </div>
@@ -521,10 +593,30 @@ export function AdminWorkspace({
               {agents.map((a) => (
                 <div
                   key={a.id}
-                  className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs"
+                  className="p-2.5 rounded-lg border border-slate-200 bg-slate-50 text-xs space-y-1"
                 >
-                  <div className="font-semibold text-slate-900">
-                    {a.prenom} {a.nom} ({a.matricule})
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-900">
+                      {a.prenom} {a.nom} ({a.matricule})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await api.toggleAgent(a.id, !a.actif);
+                          onRefreshAll();
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : 'Erreur');
+                        }
+                      }}
+                      className={`px-2 py-0.5 rounded text-[10px] font-medium ${
+                        a.actif
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-slate-200 text-slate-600'
+                      }`}
+                    >
+                      {a.actif ? 'Actif' : 'Inactif'}
+                    </button>
                   </div>
                   <div className="text-slate-500">
                     {services.find((s) => s.id === a.idService)?.nom ?? 'Service'}
@@ -560,14 +652,38 @@ export function AdminWorkspace({
                 onChange={(e) => setAgtEmail(e.target.value)}
                 className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
               />
-              <input
-                type="text"
-                required
-                placeholder="Matricule * (ex. AGT-VOI-099)"
-                value={agtMatricule}
-                onChange={(e) => setAgtMatricule(e.target.value)}
-                className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs"
-              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="Matricule (ex. AGT-VOI-099)"
+                  value={agtMatricule}
+                  onChange={(e) => setAgtMatricule(e.target.value)}
+                  className="rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Téléphone"
+                  value={agtTelephone}
+                  onChange={(e) => setAgtTelephone(e.target.value)}
+                  className="rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="Fonction"
+                  value={agtFonction}
+                  onChange={(e) => setAgtFonction(e.target.value)}
+                  className="rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                />
+                <input
+                  type="password"
+                  placeholder="Mot de passe initial"
+                  value={agtPassword}
+                  onChange={(e) => setAgtPassword(e.target.value)}
+                  className="rounded border border-slate-300 px-2.5 py-1.5 text-xs"
+                />
+              </div>
               <select
                 value={agtServiceId}
                 onChange={(e) => setAgtServiceId(Number(e.target.value))}
@@ -628,9 +744,12 @@ export function AdminWorkspace({
               </select>
               <select
                 value={zoneParent}
-                onChange={(e) => setZoneParent(Number(e.target.value))}
+                onChange={(e) =>
+                  setZoneParent(e.target.value === '' ? '' : Number(e.target.value))
+                }
                 className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
               >
+                <option value="">Aucune zone parente</option>
                 {zones.map((z) => (
                   <option key={z.id} value={z.id}>
                     Parent : {z.nom}

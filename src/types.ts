@@ -75,34 +75,35 @@ export interface Utilisateur {
 export interface Service {
   id: number;
   nom: string;
-  description: string;
-  email?: string;
-  telephone?: string;
+  description?: string | null;
+  email?: string | null;
+  telephone?: string | null;
   actif: boolean;
-  competences: TypeProbleme[];
-  zoneIds: number[];
+  competences?: TypeProbleme[];
+  zoneIds?: number[];
 }
 
 export interface ZoneGeographique {
   id: number;
-  idZoneParent: number | null;
+  idZoneParent?: number | null;
+  zoneParent?: ZoneGeographique | null;
   nom: string;
   typeZone: TypeZone;
-  codePostal?: string;
-  description?: string;
+  codePostal?: string | null;
+  description?: string | null;
   bounds?: {
     minLat: number;
     maxLat: number;
     minLng: number;
     maxLng: number;
   };
-  center: { lat: number; lng: number };
+  center?: { lat: number; lng: number };
 }
 
 export interface ReponseQuestionnaire {
   codeQuestion: string;
   valeurReponse: string;
-  dateReponse: string;
+  dateReponse?: string;
 }
 
 export interface QuestionDefinition {
@@ -119,7 +120,7 @@ export interface HistoriqueStatut {
   ancienStatut: StatutSignalement | null;
   nouveauStatut: StatutSignalement;
   dateModification: string;
-  commentaire?: string;
+  commentaire?: string | null;
 }
 
 export interface Commentaire {
@@ -127,7 +128,8 @@ export interface Commentaire {
   idSignalement: number;
   idUtilisateur: number;
   auteurNom: string;
-  auteurRole: UserRole;
+  roleAuteur?: string;
+  auteurRole?: UserRole;
   contenu: string;
   dateCreation: string;
 }
@@ -146,12 +148,14 @@ export interface Contestation {
   idSignalement: number;
   idCitoyen: number;
   citoyenNom?: string;
+  signalementReference?: string;
+  signalementTitre?: string;
   motif: string;
   dateCreation: string;
   statutContestation: StatutContestation;
-  decisionAdmin?: string;
-  idAdministrateurDecision?: number;
-  dateDecision?: string;
+  decisionAdmin?: string | null;
+  idAdministrateurDecision?: number | null;
+  dateDecision?: string | null;
 }
 
 export interface Affectation {
@@ -162,7 +166,7 @@ export interface Affectation {
   idAdministrateur: number;
   dateAffectation: string;
   dateFin: string | null;
-  commentaire?: string;
+  commentaire?: string | null;
 }
 
 export interface Intervention {
@@ -189,10 +193,11 @@ export interface PieceJointe {
   idIntervention: number | null;
   idAuteur: number | null;
   nomFichier: string;
-  dataUrl: string;
+  cheminFichier?: string;
+  dataUrl?: string;
   typeFichier: 'IMAGE' | 'DOCUMENT';
   dateAjout: string;
-  description?: string;
+  description?: string | null;
   categoriePieceJointe: CategoriePieceJointe;
 }
 
@@ -206,17 +211,19 @@ export interface Notification {
   dateCreation: string;
   dateEnvoi: string | null;
   dateLecture: string | null;
-  typeNotification: TypeNotification;
+  type?: TypeNotification;
+  typeNotification?: TypeNotification;
   canal: CanalNotification;
   statutEnvoi: 'EN_ATTENTE' | 'ENVOYEE' | 'ECHEC';
 }
 
 export interface SignalementSummary {
   id: number;
+  idOperation?: string;
   reference: string;
   idCitoyenLie: number | null;
   idZone: number;
-  zoneNom: string;
+  zoneNom?: string;
   idSignalementOriginal: number | null;
   titre: string;
   description: string;
@@ -229,13 +236,30 @@ export interface SignalementSummary {
   statut: StatutSignalement;
   latitude: number;
   longitude: number;
-  adresse?: string;
+  adresse?: string | null;
   creeAnonymement: boolean;
-  confirmationsCount: number;
-  commentairesCount: number;
+  idService?: number | null;
+  serviceNom?: string | null;
+  confirmationsCount?: number;
+  commentairesCount?: number;
   serviceAffecteId?: number | null;
   serviceAffecteNom?: string | null;
   hasTermineeIntervention?: boolean;
+}
+
+export interface RawJavaSignalementDetail {
+  signalement: SignalementSummary;
+  historique?: HistoriqueStatut[];
+  interventions?: Intervention[];
+  commentaires?: Commentaire[];
+  confirmationsCount?: number;
+  hasConfirmed?: boolean;
+  reponses?: ReponseQuestionnaire[];
+  zone?: ZoneGeographique | null;
+  affectation?: Affectation | null;
+  service?: Service | null;
+  contestations?: Contestation[];
+  piecesJointes?: PieceJointe[];
 }
 
 export interface SignalementDetail extends SignalementSummary {
@@ -252,15 +276,34 @@ export interface SignalementDetail extends SignalementSummary {
   userHasPendingContestation?: boolean;
 }
 
-export interface GlobalStats {
+export interface ServiceStatsItem {
+  idService: number;
+  nom: string;
+  actif: boolean;
   totalSignalements: number;
+  resolus: number;
+  totalInterventions: number;
+  interventionsTerminees: number;
+  interventionsEnCours: number;
+}
+
+export interface GlobalStats {
+  total: number;
   enAttenteValidation: number;
   enCoursTraitement: number;
   resolus: number;
-  rejetes: number;
-  doublons: number;
-  contestationsEnAttente: number;
-  interventionsActives: number;
   parType: Record<TypeProbleme, number>;
-  parService: { serviceId: number; serviceNom: string; totalAffectes: number; interventionsTerminees: number; interventionsEnCours: number }[];
+  parStatut: Record<StatutSignalement, number>;
+  parPriorite: Record<Priorite, number>;
+  parService: ServiceStatsItem[];
+}
+
+export interface AgentStats {
+  service: Service | null;
+  totalSignalements: number;
+  totalInterventions: number;
+  interventionsEnCours: number;
+  interventionsPlanifiees: number;
+  interventionsTerminees: number;
+  interventionsAnnulees: number;
 }

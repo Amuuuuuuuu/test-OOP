@@ -1,16 +1,18 @@
 import { KeyRound, Link2, Search, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api } from '../api';
-import type { SignalementDetail, Utilisateur } from '../types';
+import type { SignalementDetail, Utilisateur, ZoneGeographique } from '../types';
 
 interface AnonymousTrackModalProps {
   currentUser: Utilisateur | null;
+  zones: ZoneGeographique[];
   onClose: () => void;
   onFound: (detail: SignalementDetail) => void;
 }
 
 export function AnonymousTrackModal({
   currentUser,
+  zones,
   onClose,
   onFound,
 }: AnonymousTrackModalProps) {
@@ -24,7 +26,7 @@ export function AnonymousTrackModal({
     setError(null);
     setLoading(true);
     try {
-      const detail = await api.trackAnonymous(reference, codeSuivi);
+      const detail = await api.trackAnonymous(reference, codeSuivi, zones);
       onFound(detail);
       onClose();
     } catch (err) {
@@ -38,7 +40,7 @@ export function AnonymousTrackModal({
     setError(null);
     setLoading(true);
     try {
-      const detail = await api.linkAnonymous(reference, codeSuivi);
+      const detail = await api.linkAnonymous(reference, codeSuivi, zones);
       onFound(detail);
       onClose();
     } catch (err) {
@@ -70,8 +72,6 @@ export function AnonymousTrackModal({
         <form onSubmit={handleTrack} className="p-5 space-y-4">
           <p className="text-xs text-slate-600">
             Saisissez la référence et le code secret Base32 fournis lors de la création anonyme.
-            Pour tester rapidement : <span className="font-mono font-semibold">CT-2026-0003</span> /{' '}
-            <span className="font-mono font-semibold">CIVI7TRACK9ANON3XYZ2</span>
           </p>
 
           {error && (
@@ -89,7 +89,7 @@ export function AnonymousTrackModal({
               required
               value={reference}
               onChange={(e) => setReference(e.target.value)}
-              placeholder="Ex. CT-2026-0003"
+              placeholder="Ex. CT-2026-XXXX"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono uppercase"
             />
           </div>

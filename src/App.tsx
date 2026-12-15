@@ -11,7 +11,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api, setStoredToken } from './api';
+import { api, normalizeSignalementSummary, setStoredToken } from './api';
 import { AdminWorkspace } from './components/AdminWorkspace';
 import { AgentWorkspace } from './components/AgentWorkspace';
 import { AnonymousTrackModal } from './components/AnonymousTrackModal';
@@ -28,6 +28,8 @@ import {
   TYPE_PROBLEME_LABELS,
 } from './constants';
 import type {
+  AgentStats,
+  Contestation,
   GlobalStats,
   Notification,
   Priorite,
@@ -56,27 +58,8 @@ export function App() {
   const [agents, setAgents] = useState<Utilisateur[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [adminStats, setAdminStats] = useState<GlobalStats | null>(null);
-  const [adminContestations, setAdminContestations] = useState<
-    Array<{
-      id: number;
-      idSignalement: number;
-      citoyenNom: string;
-      signalementReference: string;
-      signalementTitre: string;
-      motif: string;
-      dateCreation: string;
-      statutContestation: 'EN_ATTENTE' | 'ACCEPTEE' | 'REJETEE';
-      decisionAdmin?: string;
-    }>
-  >([]);
-  const [agentStats, setAgentStats] = useState<{
-    service: Service | null;
-    stats: {
-      totalAffectes: number;
-      interventionsTerminees: number;
-      interventionsEnCours: number;
-    } | null;
-  }>({ service: null, stats: null });
+  const [adminContestations, setAdminContestations] = useState<Contestation[]>([]);
+  const [agentStats, setAgentStats] = useState<AgentStats | null>(null);
 
   // Filters on public view
   const [searchQuery, setSearchQuery] = useState('');
@@ -99,9 +82,9 @@ export function App() {
         api.getZones(),
         api.getServices(),
       ]);
-      setPublicSignalements(pub);
       setZones(zns);
       setServices(srvs);
+      setPublicSignalements(pub.map((s) => normalizeSignalementSummary(s, zns)));
     } catch (err) {
       setToastError(err instanceof Error ? err.message : 'Erreur de chargement');
     }
@@ -113,6 +96,10 @@ export function App() {
       setAdminSignalements([]);
       setServiceSignalements([]);
       setNotifications([]);
+      setAdminStats(null);
+      setAdminContestations([]);
+      setAgents([]);
+      setAgentStats(null);
       return;
     }
     try {
@@ -153,19 +140,34 @@ export function App() {
   useEffect(() => {
     (async () => {
       await loadBaseData();
-      try {
-        const me = await api.me();
-        setCurrentUser(me.user);
-        await loadUserWorkspace(me.user);
-      } catch {
-        // ignore unauthenticated
+      const me = await api.me();
+      if (me) {
+        setCurrentUser(me);
+        await loadUserWorkspace(me);
       }
     })();
   }, [loadBaseData, loadUserWorkspace]);
 
+  const enrichedPublic = useMemo(
+    () => publicSignalements.map((s) => normalizeSignalementSummary(s, zones)),
+    [publicSignalements, zones]
+  );
+  const enrichedMine = useMemo(
+    () => mySignalements.map((s) => normalizeSignalementSummary(s, zones)),
+    [mySignalements, zones]
+  );
+  const enrichedAdmin = useMemo(
+    () => adminSignalements.map((s) => normalizeSignalementSummary(s, zones)),
+    [adminSignalements, zones]
+  );
+  const enrichedService = useMemo(
+    () => serviceSignalements.map((s) => normalizeSignalementSummary(s, zones)),
+    [serviceSignalements, zones]
+  );
+
   const handleOpenDetail = async (id: number) => {
     try {
-      const detail = await api.getSignalementDetail(id);
+      const detail = await api.getSignalementDetail(id, zones);
       setSelectedDetail(detail);
     } catch (err) {
       setToastError(err instanceof Error ? err.message : 'Impossible d’ouvrir le dossier');
@@ -181,7 +183,7 @@ export function App() {
   };
 
   const filteredPublic = useMemo(() => {
-    return publicSignalements.filter((s) => {
+    return enrichedPublic.filter((s) => {
       if (filterType !== 'ALL' && s.typeProbleme !== filterType) return false;
       if (filterStatut !== 'ALL' && s.statut !== filterStatut) return false;
       if (filterPriorite !== 'ALL' && s.priorite !== filterPriorite) return false;
@@ -191,13 +193,13 @@ export function App() {
         const hit =
           s.reference.toLowerCase().includes(q) ||
           s.titre.toLowerCase().includes(q) ||
-          s.zoneNom.toLowerCase().includes(q) ||
+          (s.zoneNom ?? '').toLowerCase().includes(q) ||
           (s.adresse ?? '').toLowerCase().includes(q);
         if (!hit) return false;
       }
       return true;
     });
-  }, [publicSignalements, filterType, filterStatut, filterPriorite, filterZone, searchQuery]);
+  }, [enrichedPublic, filterType, filterStatut, filterPriorite, filterZone, searchQuery]);
 
   const unreadNotifications = notifications.filter((n) => !n.dateLecture).length;
 
@@ -445,7 +447,7 @@ export function App() {
                   className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
                 >
                   <option value="ALL">Tous statuts publics</option>
-                  {(['VALIDE', 'AFFECTE_AU_SERVICE_COMPETENT', 'INTERVENTION_PROGRAMMEE', 'EN_COURS_INTERVENTION', 'RESOLU', 'DOUBLON'] as StatutSignalement[]).map(
+                  {(['VALIDE', 'AFFECTE_AU_SERVICE_COMPETENT', 'INTERVENTION_PROGRAMMEE', 'EN_COURS_INTERVENTION', 'RESOLU'] as StatutSignalement[]).map(
                     (st) => (
                       <option key={st} value={st}>
                         {STATUT_SIGNALEMENT_LABELS[st]}
@@ -531,7 +533,11 @@ export function App() {
                       </div>
                       <div className="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-slate-100">
                         <span>{s.serviceAffecteNom ?? 'En attente d’affectation'}</span>
-                        <span>{s.confirmationsCount} confirmation(s)</span>
+                        <span>
+                          {s.confirmationsCount != null
+                            ? `${s.confirmationsCount} confirmation(s)`
+                            : new Date(s.dateCreation).toLocaleDateString('fr-FR')}
+                        </span>
                       </div>
                     </div>
                   ))
@@ -544,7 +550,7 @@ export function App() {
         {activeView === 'citizen' && currentUser?.role === 'CITOYEN' && (
           <CitizenWorkspace
             user={currentUser}
-            mySignalements={mySignalements}
+            mySignalements={enrichedMine}
             notifications={notifications}
             onSelectSignalement={handleOpenDetail}
             onUserUpdated={(u) => setCurrentUser(u)}
@@ -556,16 +562,15 @@ export function App() {
         {activeView === 'agent' && currentUser?.role === 'AGENT' && (
           <AgentWorkspace
             user={currentUser}
-            signalements={serviceSignalements}
-            service={agentStats.service}
-            stats={agentStats.stats}
+            signalements={enrichedService}
+            stats={agentStats}
             onSelectSignalement={handleOpenDetail}
           />
         )}
 
         {activeView === 'admin' && currentUser?.role === 'ADMINISTRATEUR' && (
           <AdminWorkspace
-            signalements={adminSignalements}
+            signalements={enrichedAdmin}
             stats={adminStats}
             services={services}
             zones={zones}
@@ -592,6 +597,7 @@ export function App() {
       {showTrackModal && (
         <AnonymousTrackModal
           currentUser={currentUser}
+          zones={zones}
           onClose={() => setShowTrackModal(false)}
           onFound={(detail) => {
             setSelectedDetail(detail);
@@ -618,8 +624,9 @@ export function App() {
           detail={selectedDetail}
           currentUser={currentUser}
           services={services}
+          zones={zones}
           allSignalements={
-            currentUser?.role === 'ADMINISTRATEUR' ? adminSignalements : publicSignalements
+            currentUser?.role === 'ADMINISTRATEUR' ? enrichedAdmin : enrichedPublic
           }
           onClose={() => setSelectedDetail(null)}
           onUpdated={(updated) => {

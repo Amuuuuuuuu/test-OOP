@@ -338,6 +338,12 @@
         }
       }
     });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      document.querySelectorAll('dialog[open]').forEach(function (dlg) {
+        closeDlg(dlg);
+      });
+    });
   }
 
   function readImageFileAsBase64(file) {
@@ -1293,12 +1299,14 @@
     var loadedEl = $('state-loaded');
     var loadingEl = $('state-loading');
     var notFoundEl = $('state-not-found');
+    var unavailEl = $('state-unavailable');
     var errEl = $('state-api-error');
 
     function setState(mode) {
       if (loadedEl) loadedEl.hidden = mode !== 'loaded';
       if (loadingEl) loadingEl.hidden = mode !== 'loading';
       if (notFoundEl) notFoundEl.hidden = mode !== 'notfound';
+      if (unavailEl) unavailEl.hidden = mode !== 'unavailable';
       if (errEl) errEl.hidden = mode !== 'error';
     }
 
@@ -1503,13 +1511,20 @@
       setState('loading');
       window.civitrack.call('signalements.detail', { idSignalement: Number(id) })
         .then(renderDetail)
-        .catch(function () { setState('error'); });
+        .catch(function (err) {
+          var msg = (err && err.message ? err.message : '').toLowerCase();
+          if (msg.indexOf('introuvable') >= 0 || msg.indexOf('404') >= 0) setState('notfound');
+          else if (msg.indexOf('accessible') >= 0 || msg.indexOf('refus') >= 0 || msg.indexOf('403') >= 0) setState('unavailable');
+          else setState('error');
+        });
     }
 
-    var targetId = ctx && ctx.selectedSignalementId;
-    if (targetId) {
-      loadDetail(targetId);
-    } else {
+    function loadInitial() {
+      var targetId = ctx && ctx.selectedSignalementId;
+      if (targetId) {
+        loadDetail(targetId);
+        return;
+      }
       setState('loading');
       window.civitrack.call('signalements.public', {})
         .then(function (list) {
@@ -1523,10 +1538,10 @@
         .catch(function () { setState('error'); });
     }
 
+    loadInitial();
+
     var retryBtn = cloneClean($('retry-load-btn'));
-    if (retryBtn) retryBtn.addEventListener('click', function () {
-      if (ctx && ctx.selectedSignalementId) loadDetail(ctx.selectedSignalementId);
-    });
+    if (retryBtn) retryBtn.addEventListener('click', loadInitial);
   };
 
   /* --- PUBLIC: ANONYMOUS TRACKING --- */
@@ -2069,7 +2084,8 @@
         codeSuivi: codeSuivi,
         reponsesQuestionnaire: reponses
       }).then(function (created) {
-        if (!selectedPhotos.length) return created;
+        if (!selectedPhotos.length) return { created: created, uploadFailures: 0 };
+        var uploadFailures = 0;
         return selectedPhotos.reduce(function (chain, ph) {
           return chain.then(function () {
             return window.civitrack.call('piecesJointes.upload', {
@@ -2080,10 +2096,16 @@
               base64Data: ph.base64Data,
               description: 'Photo jointe lors du signalement',
               codeSuivi: codeSuivi
+            }).catch(function () {
+              uploadFailures += 1;
             });
           });
-        }, Promise.resolve()).then(function () { return created; });
-      }).then(function (created) {
+        }, Promise.resolve()).then(function () {
+          return { created: created, uploadFailures: uploadFailures };
+        });
+      }).then(function (result) {
+        var created = result.created;
+        var uploadFailures = result.uploadFailures || 0;
         if (loadingView) loadingView.hidden = true;
         if (successView) successView.hidden = false;
         if (resRef) resRef.textContent = created.reference || '—';
@@ -2093,7 +2115,11 @@
         if (resCitActions) resCitActions.hidden = creeAnonymement;
         currentOpId = uuidv4();
         selectedPhotos = [];
-        showToast('Signalement enregistré avec succès : ' + created.reference);
+        if (uploadFailures > 0) {
+          showToast('Signalement créé (' + created.reference + '), mais ' + uploadFailures + ' photo(s) n\'ont pas pu être téléversées.', true);
+        } else {
+          showToast('Signalement enregistré avec succès : ' + created.reference);
+        }
       }).catch(function (err) {
         if (loadingView) loadingView.hidden = true;
         if (errorView) errorView.hidden = false;
@@ -2271,7 +2297,10 @@
     function setPersonalEditMode(editing) {
       ['input-first-name', 'input-last-name', 'input-phone', 'input-address'].forEach(function (id) {
         var el = $(id);
-        if (el) el.disabled = !editing;
+        if (el) {
+          el.disabled = !editing;
+          el.readOnly = !editing;
+        }
       });
       if ($('personal-form-actions')) $('personal-form-actions').hidden = !editing;
       if (editPersonalBtn) editPersonalBtn.hidden = editing;
@@ -3058,23 +3087,87 @@
       });
     }
 
+    var viewContent = $('view-detail-content');
+    var viewLoading = $('view-loading');
+    var viewNotFound = $('view-not-found');
+    var viewDenied = $('view-denied');
+    var viewError = $('view-error');
+    var detailRetryBtn = cloneClean($('detail-retry-btn'));
+
+    function setViewState(mode) {
+      if (viewLoading) viewLoading.hidden = mode !== 'loading';
+      if (viewContent) viewContent.hidden = mode !== 'content';
+      if (viewNotFound) viewNotFound.hidden = mode !== 'notfound';
+      if (viewDenied) viewDenied.hidden = mode !== 'denied';
+      if (viewError) viewError.hidden = mode !== 'error';
+    }
+
     function load(id) {
+      setViewState('loading');
       window.civitrack.call('signalements.detail', { idSignalement: Number(id) })
         .then(function (d) {
-          var s = d.signalement;
+          var s = d && d.signalement;
           currentSignalement = s;
-          if (!s) return;
+          if (!s) {
+            setViewState('notfound');
+            return;
+          }
           var meta = statusMeta(s.statut);
-          if ($('hdr-reference')) $('hdr-reference').textContent = s.reference;
-          if ($('confirm-dialog-ref')) $('confirm-dialog-ref').textContent = '#' + s.reference;
+          if ($('hdr-reference')) $('hdr-reference').textContent = s.reference || '—';
+          if ($('confirm-dialog-ref')) $('confirm-dialog-ref').textContent = '#' + (s.reference || '—');
           if ($('hdr-status-label')) $('hdr-status-label').textContent = meta.label;
+          if ($('hdr-status-icon')) $('hdr-status-icon').textContent = meta.icon;
           if ($('hdr-status-badge')) $('hdr-status-badge').className = 'inline-flex items-center gap-xs px-md py-xs rounded-full ' + meta.cls;
-          if ($('hdr-title')) $('hdr-title').textContent = s.titre;
+          if ($('hdr-title')) $('hdr-title').textContent = s.titre || 'Signalement';
           if ($('hdr-meta')) $('hdr-meta').textContent = typeLabel(s.typeProbleme) + ' • Créé le ' + fmtDate(s.dateCreation);
-          if ($('description-body')) $('description-body').textContent = s.description || '';
-          if ($('ov-reference')) $('ov-reference').textContent = s.reference;
+
+          var hasDesc = Boolean(s.description && String(s.description).trim());
+          if ($('description-body')) {
+            $('description-body').textContent = hasDesc ? s.description : '';
+            $('description-body').hidden = !hasDesc;
+          }
+          if ($('description-empty')) $('description-empty').hidden = hasDesc;
+
+          if ($('ov-reference')) $('ov-reference').textContent = s.reference || '—';
           if ($('ov-category')) $('ov-category').textContent = typeLabel(s.typeProbleme);
           if ($('ov-status-wrap')) $('ov-status-wrap').innerHTML = renderBadge(meta, false);
+          if ($('ov-created')) $('ov-created').textContent = fmtDateTime(s.dateCreation);
+          if ($('ov-updated')) $('ov-updated').textContent = fmtDateTime(s.dateModification || s.dateDecision || s.dateCreation);
+          if ($('ov-priority')) $('ov-priority').textContent = prioLabel(s.priorite || s.prioriteSuggeree);
+
+          var zone = d.zone;
+          var hasLoc = Boolean(s.adresse || zone || (s.latitude != null && s.longitude != null));
+          if ($('location-content')) $('location-content').hidden = !hasLoc;
+          if ($('location-empty')) $('location-empty').hidden = hasLoc;
+          if ($('loc-map-label')) {
+            $('loc-map-label').textContent = (s.latitude != null && s.longitude != null)
+              ? Number(s.latitude).toFixed(5) + ', ' + Number(s.longitude).toFixed(5)
+              : (zone ? zone.nom : 'Localisation');
+          }
+          if ($('loc-address')) $('loc-address').textContent = s.adresse || '—';
+          if ($('loc-zone')) $('loc-zone').textContent = zone ? zone.nom : (s.idZone ? ('Zone #' + s.idZone) : '—');
+          if ($('loc-zone-row')) $('loc-zone-row').hidden = !zone && !s.idZone;
+
+          var hist = Array.isArray(d.historique) ? d.historique : [];
+          var histList = $('history-timeline');
+          var histEmpty = $('history-empty');
+          if (histEmpty) histEmpty.hidden = hist.length > 0;
+          if (histList) {
+            histList.hidden = hist.length === 0;
+            histList.innerHTML = hist.map(function (h, idx) {
+              var hm = statusMeta(h.nouveauStatut);
+              var isLast = idx === hist.length - 1;
+              return '<li class="relative flex gap-md ' + (isLast ? '' : 'pb-md border-l-2 border-border-subtle ml-3 pl-lg') + '">' +
+                '<div class="space-y-xs min-w-0 flex-1">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-xs">' +
+                    '<span class="text-label-md text-primary-navy">' + esc(hm.label) + '</span>' +
+                    '<span class="font-stat text-caption text-light-on-surface-variant tabular-nums">' + esc(fmtDateTime(h.dateModification)) + '</span>' +
+                  '</div>' +
+                  (h.commentaire ? '<p class="text-caption text-light-on-surface-variant">' + esc(h.commentaire) + '</p>' : '') +
+                '</div>' +
+              '</li>';
+            }).join('');
+          }
 
           var qList = $('questionnaire-list');
           var qEmpty = $('questionnaire-empty');
@@ -3096,7 +3189,7 @@
           var attList = $('attachments-list');
           var attEmpty = $('attachments-empty');
           var attCount = $('attachments-count');
-          if (attCount) attCount.textContent = String(pieces.length);
+          if (attCount) attCount.textContent = pieces.length + (pieces.length > 1 ? ' pièces jointes' : ' pièce jointe');
           if (attEmpty) attEmpty.hidden = pieces.length > 0;
           if (attList) {
             attList.innerHTML = pieces.map(function (pj) {
@@ -3132,18 +3225,54 @@
             }).join('');
           }
 
+          var confCount = Number(d.confirmationsCount || 0);
+          var hasConfirmed = Boolean(d.hasConfirmed);
+          if ($('citizen-confirmation-panel')) {
+            $('citizen-confirmation-panel').hidden = !hasConfirmed && confCount === 0;
+          }
+          if ($('citizen-confirmation-status-text')) {
+            $('citizen-confirmation-status-text').textContent = hasConfirmed
+              ? 'Vous avez confirmé que le problème est toujours présent (' + confCount + ' confirmation(s) au total)'
+              : (confCount + ' confirmation(s) citoyenne(s) enregistrée(s)');
+          }
+
+          var canConfirm = s.statut === 'VALIDE' ||
+            s.statut === 'AFFECTE_AU_SERVICE_COMPETENT' ||
+            s.statut === 'INTERVENTION_PROGRAMMEE' ||
+            s.statut === 'EN_COURS_INTERVENTION';
           var canContest = s.statut === 'RESOLU';
-          if (btnContest) btnContest.hidden = !canContest;
-          if (btnConfirm) {
-            btnConfirm.hidden = !canContest;
-            btnConfirm.disabled = Boolean(d.hasConfirmed);
-          }
           var conts = Array.isArray(d.contestations) ? d.contestations : [];
-          if ($('citizen-contestation-pending-notice')) {
-            $('citizen-contestation-pending-notice').hidden = !conts.some(function (c) { return c.statutContestation === 'EN_ATTENTE'; });
+          var hasPendingContest = conts.some(function (c) { return c.statutContestation === 'EN_ATTENTE'; });
+
+          if (btnContest) {
+            btnContest.hidden = !canContest;
+            btnContest.disabled = hasPendingContest;
           }
+          if (btnConfirm) {
+            btnConfirm.hidden = !canConfirm;
+            btnConfirm.disabled = hasConfirmed;
+            if ($('btn-open-confirm-label')) {
+              $('btn-open-confirm-label').textContent = hasConfirmed
+                ? 'Confirmation déjà enregistrée'
+                : 'Confirmer que le problème est toujours présent';
+            }
+          }
+          if ($('citizen-contestation-pending-notice')) {
+            $('citizen-contestation-pending-notice').hidden = !hasPendingContest;
+          }
+          setViewState('content');
         })
-        .catch(function (err) { showToast(err.message || 'Erreur chargement dossier', true); });
+        .catch(function (err) {
+          var msg = (err && err.message ? err.message : '').toLowerCase();
+          if (msg.indexOf('403') >= 0 || msg.indexOf('refus') >= 0 || msg.indexOf('autoris') >= 0) {
+            setViewState('denied');
+          } else if (msg.indexOf('404') >= 0 || msg.indexOf('introuvable') >= 0) {
+            setViewState('notfound');
+          } else {
+            setViewState('error');
+          }
+          showToast((err && err.message) ? err.message : 'Erreur chargement dossier', true);
+        });
     }
 
     if (btnAddPhotos && photoPanel) {
@@ -3290,14 +3419,24 @@
       });
     }
 
-    var id = ctx && ctx.selectedSignalementId;
-    if (id) {
-      load(id);
-    } else {
+    function loadInitial() {
+      var id = ctx && ctx.selectedSignalementId;
+      if (id) {
+        load(id);
+        return;
+      }
+      setViewState('loading');
       window.civitrack.call('signalements.mine', {}).then(function (list) {
         if (Array.isArray(list) && list.length > 0) load(list[0].id);
+        else setViewState('notfound');
+      }).catch(function (err) {
+        setViewState('error');
+        showToast((err && err.message) ? err.message : 'Erreur chargement dossier', true);
       });
     }
+
+    if (detailRetryBtn) detailRetryBtn.addEventListener('click', loadInitial);
+    loadInitial();
   };
 
   /* --- AGENT: DASHBOARD --- */
@@ -3389,7 +3528,7 @@
           return '<article class="p-lg rounded-md border border-border-subtle bg-surface space-y-md">' +
             '<div class="flex flex-wrap items-center justify-between gap-sm">' +
               '<span class="font-stat text-label-md text-primary-navy bg-light-surface-variant px-sm py-xs rounded-sm border border-border-subtle tabular-nums">' + esc((rep && rep.reference) || ('INT-' + i.id)) + '</span>' +
-              '<span class="font-stat text-caption text-light-on-surface-variant tabular-nums">' + esc(fmtDateTime(i.datePlanifiee)) + '</span>' +
+              '<span class="font-stat text-caption text-light-on-surface-variant tabular-nums">' + esc(fmtDateTime(i.dateProgrammation)) + '</span>' +
             '</div>' +
             '<div class="space-y-xs">' +
               '<h4 class="text-card-title text-primary-navy">' + esc((rep && rep.titre) || ('Intervention #' + i.id)) + '</h4>' +
@@ -3449,7 +3588,7 @@
       var stats = arr[0] || {};
       reports = Array.isArray(arr[1]) ? arr[1] : [];
       ints = Array.isArray(arr[2]) ? arr[2] : [];
-      serviceName = (arr[3] && arr[3].serviceNom) || stats.serviceNom || '';
+      serviceName = (arr[3] && arr[3].serviceNom) || (stats.service && stats.service.nom) || '';
       if (serviceName && $('agent-service-badge')) $('agent-service-badge').textContent = 'Service : ' + serviceName;
       if (serviceName && $('agent-scope-badge')) $('agent-scope-badge').textContent = 'Périmètre exclusif : ' + serviceName;
 
@@ -4217,7 +4356,7 @@
     }
 
     function isDelayed(i) {
-      return i && i.datePlanifiee && i.dateDebutReel && new Date(i.dateDebutReel).getTime() > new Date(i.datePlanifiee).getTime();
+      return i && i.dateProgrammation && i.dateDebut && new Date(i.dateDebut).getTime() > new Date(i.dateProgrammation).getTime();
     }
 
     function render() {
@@ -4234,7 +4373,7 @@
         return true;
       });
       var ints = allInts.filter(function (i) {
-        var dStr = i.datePlanifiee || i.dateDebutReel || i.dateFinReelle;
+        var dStr = i.dateProgrammation || i.dateDebut || i.dateFin;
         var t = dStr ? new Date(dStr).getTime() : Date.now();
         if (!isNaN(t) && t < cutoff) return false;
         if (catVal && catVal !== 'all') {
@@ -4295,7 +4434,7 @@
           buckets[key].rep += 1;
         });
         ints.forEach(function (i) {
-          var key = ((i.datePlanifiee || i.dateDebutReel || '')).slice(0, 7) || 'N/A';
+          var key = ((i.dateProgrammation || i.dateDebut || '')).slice(0, 7) || 'N/A';
           if (!buckets[key]) buckets[key] = { rep: 0, intv: 0 };
           buckets[key].intv += 1;
         });
@@ -4333,8 +4472,8 @@
           return '<tr class="hover:bg-light-surface-variant/60">' +
             '<td class="px-lg py-md font-stat text-label-md text-primary-navy">INT-' + i.id + '</td>' +
             '<td class="px-lg py-md text-body-md">' + esc(rep ? typeLabel(rep.typeProbleme) : '—') + '</td>' +
-            '<td class="px-lg py-md font-stat text-caption">' + esc(fmtDateTime(i.datePlanifiee)) + '</td>' +
-            '<td class="px-lg py-md font-stat text-caption">' + esc(i.dateDebutReel ? fmtDateTime(i.dateDebutReel) : '—') + '</td>' +
+            '<td class="px-lg py-md font-stat text-caption">' + esc(fmtDateTime(i.dateProgrammation)) + '</td>' +
+            '<td class="px-lg py-md font-stat text-caption">' + esc(i.dateDebut ? fmtDateTime(i.dateDebut) : '—') + '</td>' +
             '<td class="px-lg py-md">' + renderBadge(intStatusMeta(i.statut), true) + '</td>' +
             '<td class="px-lg py-md text-caption ' + (delayed ? 'text-status-in-progress font-medium' : 'text-status-resolved') + '">' + (delayed ? 'Démarrage après horaire planifié' : 'Conforme au planning') + '</td>' +
           '</tr>';
@@ -4344,7 +4483,7 @@
         $('delays-mobile-cards').innerHTML = rows.length ? rows.map(function (i) {
           var rep = reportMap[i.idSignalement];
           var delayed = isDelayed(i);
-          return '<div class="p-lg space-y-xs"><div class="flex justify-between items-center"><span class="font-stat text-label-md text-primary-navy">INT-' + i.id + '</span>' + renderBadge(intStatusMeta(i.statut), true) + '</div><p class="text-caption text-light-on-surface-variant">' + esc(rep ? typeLabel(rep.typeProbleme) : 'Intervention') + ' • Planifié : ' + esc(fmtDateTime(i.datePlanifiee)) + '</p><p class="text-caption ' + (delayed ? 'text-status-in-progress' : 'text-status-resolved') + '">' + (delayed ? 'Démarrage retardé' : 'Conforme') + '</p></div>';
+          return '<div class="p-lg space-y-xs"><div class="flex justify-between items-center"><span class="font-stat text-label-md text-primary-navy">INT-' + i.id + '</span>' + renderBadge(intStatusMeta(i.statut), true) + '</div><p class="text-caption text-light-on-surface-variant">' + esc(rep ? typeLabel(rep.typeProbleme) : 'Intervention') + ' • Planifié : ' + esc(fmtDateTime(i.dateProgrammation)) + '</p><p class="text-caption ' + (delayed ? 'text-status-in-progress' : 'text-status-resolved') + '">' + (delayed ? 'Démarrage retardé' : 'Conforme') + '</p></div>';
         }).join('') : '<p class="p-lg text-center text-caption text-light-on-surface-variant">Aucune intervention sur cette période.</p>';
       }
     }
@@ -4367,7 +4506,7 @@
     ]).then(function (arr) {
       allReports = Array.isArray(arr[1]) ? arr[1] : [];
       allInts = Array.isArray(arr[2]) ? arr[2] : [];
-      serviceName = (arr[3] && arr[3].serviceNom) || (arr[0] && arr[0].serviceNom) || '';
+      serviceName = (arr[3] && arr[3].serviceNom) || (arr[0] && arr[0].service && arr[0].service.nom) || '';
       if (serviceName && $('agent-service-badge')) $('agent-service-badge').textContent = 'Service : ' + serviceName;
       render();
     }).catch(function (err) { showToast(err.message || 'Erreur chargement statistiques service', true); });

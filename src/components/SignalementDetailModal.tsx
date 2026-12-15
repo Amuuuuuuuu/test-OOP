@@ -12,7 +12,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { api } from '../api';
 import {
   PRIORITE_COLORS,
@@ -30,12 +30,19 @@ import type {
   SignalementDetail,
   SignalementSummary,
   Utilisateur,
+  ZoneGeographique,
 } from '../types';
+
+function toJavaLocalDateTime(input: string): string {
+  if (!input) return input;
+  return input.length === 16 ? `${input}:00` : input;
+}
 
 interface SignalementDetailModalProps {
   detail: SignalementDetail;
   currentUser: Utilisateur | null;
   services: Service[];
+  zones: ZoneGeographique[];
   allSignalements: SignalementSummary[];
   onClose: () => void;
   onUpdated: (updated: SignalementDetail) => void;
@@ -45,6 +52,7 @@ export function SignalementDetailModal({
   detail,
   currentUser,
   services,
+  zones,
   allSignalements,
   onClose,
   onUpdated,
@@ -52,6 +60,7 @@ export function SignalementDetailModal({
   const [commentText, setCommentText] = useState('');
   const [contestationMotif, setContestationMotif] = useState('');
   const [showContestForm, setShowContestForm] = useState(false);
+  const [pieceJointeUrls, setPieceJointeUrls] = useState<Record<number, string>>({});
 
   // Admin states
   const [adminPriority, setAdminPriority] = useState<Priorite>(
@@ -67,8 +76,8 @@ export function SignalementDetailModal({
   const eligibleServices = services.filter(
     (srv) =>
       srv.actif &&
-      srv.competences.includes(detail.typeProbleme) &&
-      srv.zoneIds.includes(detail.idZone)
+      (srv.competences ?? []).includes(detail.typeProbleme) &&
+      (srv.zoneIds ?? []).includes(detail.idZone)
   );
   const [selectedServiceId, setSelectedServiceId] = useState<number>(
     eligibleServices[0]?.id ?? 0
@@ -85,7 +94,7 @@ export function SignalementDetailModal({
   const [completeDesc, setCompleteDesc] = useState('');
   const [completeObs, setCompleteObs] = useState('');
   const [completePhotos, setCompletePhotos] = useState<
-    { nomFichier: string; dataUrl: string }[]
+    { nomFichier: string; contentType: string; dataUrl: string }[]
   >([]);
   const [completingId, setCompletingId] = useState<number | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
@@ -99,21 +108,49 @@ export function SignalementDetailModal({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    const missing = detail.piecesJointes.filter(
+      (pj) => !pj.dataUrl && !pieceJointeUrls[pj.id]
+    );
+    if (missing.length === 0) return;
+
+    Promise.all(
+      missing.map(async (pj) => {
+        try {
+          const content = await api.getPieceJointeContent(pj.id);
+          return [pj.id, content.dataUrl] as const;
+        } catch {
+          return null;
+        }
+      })
+    ).then((results) => {
+      if (!active) return;
+      const updates: Record<number, string> = {};
+      for (const item of results) {
+        if (item) updates[item[0]] = item[1];
+      }
+      if (Object.keys(updates).length > 0) {
+        setPieceJointeUrls((prev) => ({ ...prev, ...updates }));
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [detail.piecesJointes, pieceJointeUrls]);
+
   const refreshDetail = async () => {
-    const fresh = await api.getSignalementDetail(detail.id);
+    const fresh = await api.getSignalementDetail(detail.id, zones);
     onUpdated(fresh);
   };
 
-  const runAction = async (fn: () => Promise<SignalementDetail | void>) => {
+  const runAction = async (fn: () => Promise<void>) => {
     setError(null);
     setBusy(true);
     try {
-      const maybeUpdated = await fn();
-      if (maybeUpdated) {
-        onUpdated(maybeUpdated);
-      } else {
-        await refreshDetail();
-      }
+      await fn();
+      await refreshDetail();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Action impossible');
     } finally {
@@ -128,9 +165,13 @@ export function SignalementDetailModal({
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         runAction(async () => {
-          await api.addUpdatedPhoto(detail.id, {
+          await api.uploadPieceJointe({
+            idSignalement: detail.id,
+            categoriePieceJointe: 'AVANT_INTERVENTION',
             nomFichier: file.name,
-            dataUrl: reader.result as string,
+            contentType: file.type || 'image/jpeg',
+            base64Data: reader.result as string,
+            description: 'Photo actualisée ajoutée par le citoyen',
           });
         });
       }
@@ -146,7 +187,11 @@ export function SignalementDetailModal({
         if (typeof reader.result === 'string') {
           setCompletePhotos((prev) => [
             ...prev,
-            { nomFichier: file.name, dataUrl: reader.result as string },
+            {
+              nomFichier: file.name,
+              contentType: file.type || 'image/jpeg',
+              dataUrl: reader.result as string,
+            },
           ]);
         }
       };
@@ -170,14 +215,18 @@ export function SignalementDetailModal({
 
   const isAdmin = currentUser?.role === 'ADMINISTRATEUR';
   const isCitizen = currentUser?.role === 'CITOYEN';
+  const isOwnerCitizen = isCitizen && currentUser?.id === detail.idCitoyenLie;
 
+  const hasTermineeIntervention = detail.interventions.some(
+    (i) => i.statut === 'TERMINEE'
+  );
   const hasActiveIntervention = detail.interventions.some((i) =>
     ['PLANIFIEE', 'REPORTEE', 'EN_COURS'].includes(i.statut)
   );
   const canAdminResolve =
     isAdmin &&
     detail.statut !== 'RESOLU' &&
-    detail.hasTermineeIntervention &&
+    hasTermineeIntervention &&
     !hasActiveIntervention;
 
   return (
@@ -261,27 +310,29 @@ export function SignalementDetailModal({
                 {isCitizen &&
                   detail.statut !== 'EN_ATTENTE_VALIDATION' &&
                   detail.statut !== 'REJETE' &&
+                  detail.statut !== 'DOUBLON' &&
                   detail.statut !== 'RESOLU' && (
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || Boolean(detail.userHasConfirmed)}
                       onClick={() =>
                         runAction(async () => {
-                          await api.toggleConfirmation(detail.id);
+                          await api.confirmSignalement(detail.id);
                         })
                       }
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                         detail.userHasConfirmed
-                          ? 'bg-sky-600 text-white border-sky-600'
+                          ? 'bg-sky-600 text-white border-sky-600 cursor-default'
                           : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                       }`}
                     >
                       <ThumbsUp className="w-3.5 h-3.5" />
-                      {detail.userHasConfirmed ? 'Persistance confirmée' : 'Confirmer la persistance'} ({detail.confirmationsCount})
+                      {detail.userHasConfirmed ? 'Persistance confirmée' : 'Confirmer la persistance'} (
+                      {detail.confirmationsCount ?? 0})
                     </button>
                   )}
 
-                {isCitizen && (
+                {(isOwnerCitizen || isAdmin) && (
                   <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
                     <Upload className="w-3.5 h-3.5" />
                     Ajouter une photo actualisée
@@ -294,7 +345,7 @@ export function SignalementDetailModal({
                   </label>
                 )}
 
-                {isCitizen &&
+                {isOwnerCitizen &&
                   detail.statut === 'RESOLU' &&
                   !detail.userHasPendingContestation && (
                     <button
@@ -330,7 +381,7 @@ export function SignalementDetailModal({
                     </button>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || !contestationMotif.trim()}
                       onClick={() =>
                         runAction(async () => {
                           await api.createContestation(detail.id, contestationMotif);
@@ -338,7 +389,7 @@ export function SignalementDetailModal({
                           setShowContestForm(false);
                         })
                       }
-                      className="px-3 py-1 rounded-lg bg-rose-700 text-white text-xs font-medium hover:bg-rose-800"
+                      className="px-3 py-1 rounded-lg bg-rose-700 text-white text-xs font-medium hover:bg-rose-800 disabled:opacity-50"
                     >
                       Envoyer la contestation
                     </button>
@@ -353,21 +404,30 @@ export function SignalementDetailModal({
                     Pièces jointes ({detail.piecesJointes.length})
                   </h3>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    {detail.piecesJointes.map((pj) => (
-                      <div
-                        key={pj.id}
-                        className="rounded-lg border border-slate-200 overflow-hidden bg-slate-50"
-                      >
-                        <img
-                          src={pj.dataUrl}
-                          alt={pj.nomFichier}
-                          className="w-full h-24 object-cover"
-                        />
-                        <div className="p-1.5 text-[10px] text-slate-600 truncate">
-                          {pj.categoriePieceJointe}
+                    {detail.piecesJointes.map((pj) => {
+                      const imgSrc = pj.dataUrl ?? pieceJointeUrls[pj.id];
+                      return (
+                        <div
+                          key={pj.id}
+                          className="rounded-lg border border-slate-200 overflow-hidden bg-slate-50"
+                        >
+                          {imgSrc ? (
+                            <img
+                              src={imgSrc}
+                              alt={pj.nomFichier}
+                              className="w-full h-24 object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-24 flex items-center justify-center text-[11px] text-slate-400 bg-slate-100">
+                              Chargement…
+                            </div>
+                          )}
+                          <div className="p-1.5 text-[10px] text-slate-600 truncate">
+                            {pj.categoriePieceJointe}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -394,7 +454,9 @@ export function SignalementDetailModal({
               </div>
               <div className="pt-2 border-t border-slate-200 text-xs flex justify-between text-slate-600">
                 <span>Confirmations citoyennes</span>
-                <span className="font-semibold text-slate-900">{detail.confirmationsCount}</span>
+                <span className="font-semibold text-slate-900">
+                  {detail.confirmationsCount ?? 0}
+                </span>
               </div>
             </div>
           </div>
@@ -436,9 +498,9 @@ export function SignalementDetailModal({
                       type="button"
                       disabled={busy}
                       onClick={() =>
-                        runAction(() =>
-                          api.validateSignalement(detail.id, adminPriority, adminComment)
-                        )
+                        runAction(async () => {
+                          await api.validateSignalement(detail.id, adminPriority, adminComment);
+                        })
                       }
                       className="w-full py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700"
                     >
@@ -460,7 +522,9 @@ export function SignalementDetailModal({
                       type="button"
                       disabled={busy || !rejectMotif.trim()}
                       onClick={() =>
-                        runAction(() => api.rejectSignalement(detail.id, rejectMotif))
+                        runAction(async () => {
+                          await api.rejectSignalement(detail.id, rejectMotif);
+                        })
                       }
                       className="w-full py-1.5 rounded-lg bg-rose-600 text-white text-xs font-medium hover:bg-rose-700 disabled:opacity-50"
                     >
@@ -495,7 +559,9 @@ export function SignalementDetailModal({
                       type="button"
                       disabled={busy || !duplicateTargetId}
                       onClick={() =>
-                        runAction(() => api.markDuplicate(detail.id, duplicateTargetId))
+                        runAction(async () => {
+                          await api.markDuplicate(detail.id, duplicateTargetId);
+                        })
                       }
                       className="w-full py-1.5 rounded-lg bg-slate-700 text-white text-xs font-medium hover:bg-slate-800 disabled:opacity-50"
                     >
@@ -530,7 +596,9 @@ export function SignalementDetailModal({
                         type="button"
                         disabled={busy || !selectedServiceId}
                         onClick={() =>
-                          runAction(() => api.assignService(detail.id, selectedServiceId))
+                          runAction(async () => {
+                            await api.assignService(detail.id, selectedServiceId);
+                          })
                         }
                         className="px-3.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-medium hover:bg-indigo-700"
                       >
@@ -554,7 +622,11 @@ export function SignalementDetailModal({
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => runAction(() => api.resolveSignalement(detail.id))}
+                    onClick={() =>
+                      runAction(async () => {
+                        await api.resolveSignalement(detail.id);
+                      })
+                    }
                     className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700"
                   >
                     <CheckCircle2 className="w-4 h-4" />
@@ -605,14 +677,14 @@ export function SignalementDetailModal({
                     type="button"
                     disabled={busy}
                     onClick={() =>
-                      runAction(() =>
-                        api.scheduleIntervention(detail.id, {
-                          dateProgrammation: new Date(newDateProg).toISOString(),
+                      runAction(async () => {
+                        await api.scheduleIntervention(detail.id, {
+                          dateProgrammation: toJavaLocalDateTime(newDateProg),
                           dureeEstimee: newDuree,
                           nomEquipe: newEquipe,
                           observation: newObs,
-                        })
-                      )
+                        });
+                      })
                     }
                     className="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-medium hover:bg-amber-700"
                   >
@@ -678,7 +750,11 @@ export function SignalementDetailModal({
                             <button
                               type="button"
                               disabled={busy}
-                              onClick={() => runAction(() => api.startIntervention(interv.id))}
+                              onClick={() =>
+                                runAction(async () => {
+                                  await api.interventionAction(detail.id, interv.id, 'DEMARRER');
+                                })
+                              }
                               className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-orange-600 text-white text-xs font-medium hover:bg-orange-700"
                             >
                               <Play className="w-3 h-3" />
@@ -747,12 +823,10 @@ export function SignalementDetailModal({
                           disabled={busy}
                           onClick={() =>
                             runAction(async () => {
-                              const upd = await api.postponeIntervention(
-                                interv.id,
-                                new Date(postponeDate).toISOString()
-                              );
+                              await api.interventionAction(detail.id, interv.id, 'REPORTER', {
+                                nouvelleDate: toJavaLocalDateTime(postponeDate),
+                              });
                               setPostponingId(null);
-                              return upd;
                             })
                           }
                           className="px-3 py-1 rounded bg-amber-600 text-white text-xs font-medium"
@@ -782,21 +856,19 @@ export function SignalementDetailModal({
                         )}
                         <button
                           type="button"
-                          disabled={busy}
+                          disabled={busy || !cancelMotif.trim()}
                           onClick={() =>
                             runAction(async () => {
-                              const upd = await api.cancelIntervention(
-                                interv.id,
-                                cancelMotif,
-                                cancelPartialWork
-                              );
+                              await api.interventionAction(detail.id, interv.id, 'ANNULER', {
+                                motif: cancelMotif,
+                                travauxPartiels: cancelPartialWork || undefined,
+                              });
                               setCancellingId(null);
                               setCancelMotif('');
                               setCancelPartialWork('');
-                              return upd;
                             })
                           }
-                          className="px-3 py-1 rounded bg-rose-700 text-white text-xs font-medium"
+                          className="px-3 py-1 rounded bg-rose-700 text-white text-xs font-medium disabled:opacity-50"
                         >
                           Confirmer l’annulation
                         </button>
@@ -839,16 +911,25 @@ export function SignalementDetailModal({
                             disabled={busy || !completeDesc.trim()}
                             onClick={() =>
                               runAction(async () => {
-                                const upd = await api.completeIntervention(interv.id, {
+                                await api.interventionAction(detail.id, interv.id, 'TERMINER', {
                                   descriptionTravaux: completeDesc,
                                   observation: completeObs,
-                                  photosApres: completePhotos,
                                 });
+                                for (const p of completePhotos) {
+                                  await api.uploadPieceJointe({
+                                    idSignalement: detail.id,
+                                    idIntervention: interv.id,
+                                    categoriePieceJointe: 'APRES_INTERVENTION',
+                                    nomFichier: p.nomFichier,
+                                    contentType: p.contentType,
+                                    base64Data: p.dataUrl,
+                                    description: 'Photo après intervention',
+                                  });
+                                }
                                 setCompletingId(null);
                                 setCompleteDesc('');
                                 setCompleteObs('');
                                 setCompletePhotos([]);
-                                return upd;
                               })
                             }
                             className="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 disabled:opacity-50"
@@ -885,7 +966,9 @@ export function SignalementDetailModal({
                         {new Date(h.dateModification).toLocaleString('fr-FR')}
                       </span>
                     </div>
-                    <div className="text-slate-600">Par : {h.acteurNom}</div>
+                    <div className="text-slate-600">
+                      Par : {h.acteurNom ?? (h.idUtilisateur ? `Utilisateur #${h.idUtilisateur}` : 'Système')}
+                    </div>
                     {h.commentaire && <div className="text-slate-500 italic">{h.commentaire}</div>}
                   </div>
                 ))}
@@ -908,7 +991,7 @@ export function SignalementDetailModal({
                     >
                       <div className="flex justify-between text-slate-500">
                         <span className="font-semibold text-slate-800">
-                          {c.auteurNom} ({c.auteurRole})
+                          {c.auteurNom} ({c.roleAuteur ?? c.auteurRole ?? 'UTILISATEUR'})
                         </span>
                         <span>{new Date(c.dateCreation).toLocaleDateString('fr-FR')}</span>
                       </div>

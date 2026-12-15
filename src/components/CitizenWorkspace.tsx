@@ -38,22 +38,28 @@ export function CitizenWorkspace({
   const [emailNotif, setEmailNotif] = useState(user.notificationsEmail ?? false);
   const [smsNotif, setSmsNotif] = useState(user.notificationsSMS ?? false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault();
-    const res = await api.updateProfile({
-      nom,
-      prenom,
-      telephone,
-      adresse,
-      rayonNotification: Number(rayon),
-      notificationsInApp: inApp,
-      notificationsEmail: emailNotif,
-      notificationsSMS: smsNotif,
-    });
-    onUserUpdated(res.user);
-    setSavedMsg('Profil et préférences enregistrés.');
-    setTimeout(() => setSavedMsg(null), 2500);
+    setErrorMsg(null);
+    try {
+      const updatedUser = await api.updateProfile({
+        nom,
+        prenom,
+        telephone,
+        adresse,
+        rayonNotification: Number(rayon),
+        notificationsInApp: inApp,
+        notificationsEmail: emailNotif,
+        notificationsSMS: smsNotif,
+      });
+      onUserUpdated(updatedUser);
+      setSavedMsg('Profil et préférences enregistrés.');
+      setTimeout(() => setSavedMsg(null), 2500);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Erreur lors de la mise à jour');
+    }
   };
 
   const unreadCount = notifications.filter((n) => !n.dateLecture).length;
@@ -192,6 +198,12 @@ export function CitizenWorkspace({
           <UserIcon className="w-4 h-4 text-slate-600" />
           Mon profil & préférences
         </div>
+
+        {errorMsg && (
+          <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+            {errorMsg}
+          </div>
+        )}
 
         {savedMsg && (
           <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
