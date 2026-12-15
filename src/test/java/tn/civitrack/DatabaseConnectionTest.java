@@ -1,40 +1,48 @@
-
 package tn.civitrack;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
-
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.Test;
 import tn.civitrack.dao.DatabaseConnection;
 
-public class DatabaseConnectionTest {
+import static org.junit.jupiter.api.Assertions.*;
 
-    public static void main(String[] args) {
-        try (Connection connection = DatabaseConnection.getConnection()) {
+class DatabaseConnectionTest {
 
-            System.out.println("CONNECTION SUCCESS");
+    @Test
+    void connectsAndQueriesMetadataWhenMySqlIsReachable() throws SQLException {
+        Connection connection;
+        try {
+            connection = DatabaseConnection.getConnection();
+        } catch (SQLException ex) {
+            Assumptions.assumeTrue(
+                false,
+                "MySQL not reachable — skipping live DB connection test: " + ex.getMessage()
+            );
+            return;
+        }
 
-            DatabaseMetaData meta = connection.getMetaData();
+        try (Connection conn = connection;
+             Statement statement = conn.createStatement();
+             ResultSet result = statement.executeQuery(
+                 "SELECT DATABASE(), CURRENT_USER(), VERSION()")) {
 
-            System.out.println("Database: " + meta.getDatabaseProductName());
-            System.out.println("Version: " + meta.getDatabaseProductVersion());
-            System.out.println("User: " + meta.getUserName());
+            assertFalse(conn.isClosed());
+            assertTrue(conn.isValid(2));
 
-            try (Statement statement = connection.createStatement();
-                 ResultSet result = statement.executeQuery(
-                     "SELECT DATABASE(), CURRENT_USER(), VERSION()")) {
+            DatabaseMetaData meta = conn.getMetaData();
+            assertNotNull(meta.getDatabaseProductName());
+            assertFalse(meta.getDatabaseProductName().isBlank());
+            assertNotNull(meta.getDatabaseProductVersion());
 
-                if (result.next()) {
-                    System.out.println("Schema: " + result.getString(1));
-                    System.out.println("Authenticated as: " + result.getString(2));
-                    System.out.println("MySQL version: " + result.getString(3));
-                }
-            }
-
-        } catch (Exception e) {
-            System.err.println("CONNECTION FAILED");
-            e.printStackTrace();
+            assertTrue(result.next(), "Expected metadata row from MySQL");
+            assertNotNull(result.getString(2));
+            assertNotNull(result.getString(3));
         }
     }
 }
+
