@@ -89,6 +89,10 @@
                 </HBox>
             </HBox>
 
+            <HBox fx:id="evaluationModeBanner" styleClass="evaluation-mode-banner" alignment="CENTER_LEFT" spacing="8" visible="false" managed="false">
+                <Label fx:id="evaluationModeLabel" text="Evaluation Mode – Local H2 Database" styleClass="evaluation-mode-label"/>
+            </HBox>
+
             <StackPane fx:id="contentHost" VBox.vgrow="ALWAYS" styleClass="content-canvas"/>
         </VBox>
     </center>

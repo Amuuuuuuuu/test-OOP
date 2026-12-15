@@ -129,6 +129,9 @@ public class JdbcUtilisateurDAO implements UtilisateurDAO {
 
     @Override
     public long creerEmployeViaProcedure(Agent agent, String motDePasseHash, Connection conn) throws SQLException {
+        if (DatabaseConnection.isH2Connection(conn)) {
+            return creerEmployeDirect(agent, motDePasseHash, conn);
+        }
         String call = "{CALL creer_employe(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)}";
         try (CallableStatement cs = conn.prepareCall(call)) {
             cs.setString(1, agent.getNom());
@@ -151,6 +154,56 @@ public class JdbcUtilisateurDAO implements UtilisateurDAO {
             }
         }
         throw new SQLException("creer_employe n'a pas retourné d'identifiant");
+    }
+
+    private long creerEmployeDirect(Agent agent, String motDePasseHash, Connection conn) throws SQLException {
+        String typeEmploye = agent.getTypeEmploye() != null ? agent.getTypeEmploye().name() : null;
+        if (!"AGENT".equals(typeEmploye) && !"ADMINISTRATEUR".equals(typeEmploye)) {
+            throw new IllegalArgumentException("Type Employe invalide");
+        }
+        if ("AGENT".equals(typeEmploye) && agent.getIdService() == null) {
+            throw new IllegalArgumentException("Un Agent doit appartenir a un Service");
+        }
+
+        String sqlUser = "INSERT INTO utilisateur (nom, prenom, email, telephone, mot_de_passe) VALUES (?, ?, ?, ?, ?)";
+        long id;
+        try (PreparedStatement ps = conn.prepareStatement(sqlUser, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setString(1, agent.getNom());
+            ps.setString(2, agent.getPrenom());
+            ps.setString(3, agent.getEmail());
+            ps.setString(4, agent.getTelephone());
+            ps.setString(5, motDePasseHash);
+            ps.executeUpdate();
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (!rs.next()) {
+                    throw new SQLException("Echec création utilisateur");
+                }
+                id = rs.getLong(1);
+            }
+        }
+
+        String sqlEmploye = "INSERT INTO employe (id_utilisateur, matricule, fonction, date_recrutement, id_service, type_employe) VALUES (?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sqlEmploye)) {
+            ps.setLong(1, id);
+            ps.setString(2, agent.getMatricule());
+            ps.setString(3, agent.getFonction());
+            ps.setDate(4, Date.valueOf(agent.getDateRecrutement()));
+            if (agent.getIdService() == null) ps.setNull(5, Types.BIGINT);
+            else ps.setLong(5, agent.getIdService());
+            ps.setString(6, typeEmploye);
+            ps.executeUpdate();
+        }
+
+        String sqlSubtype = "AGENT".equals(typeEmploye)
+            ? "INSERT INTO agent (id_employe) VALUES (?)"
+            : "INSERT INTO administrateur (id_employe) VALUES (?)";
+        try (PreparedStatement ps = conn.prepareStatement(sqlSubtype)) {
+            ps.setLong(1, id);
+            ps.executeUpdate();
+        }
+
+        agent.setId(id);
+        return id;
     }
 
     @Override

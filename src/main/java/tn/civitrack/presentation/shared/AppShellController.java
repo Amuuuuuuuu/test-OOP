@@ -52,6 +52,8 @@ public class AppShellController {
     @FXML private Label userDisplayNameLabel;
     @FXML private Label userRoleBadgeLabel;
     @FXML private Button authActionButton;
+    @FXML private HBox evaluationModeBanner;
+    @FXML private Label evaluationModeLabel;
     @FXML private StackPane contentHost;
 
     private final Navigator navigator = new Navigator();
@@ -59,6 +61,7 @@ public class AppShellController {
     private StitchWebViewHost activeWebHost;
     private boolean sidebarCollapsed = false;
     private boolean manualCollapseOverride = false;
+    private boolean dbModeResolved = false;
     private ShellLayoutMode currentLayoutMode = ShellLayoutMode.PUBLIC;
 
     @FXML
@@ -136,6 +139,9 @@ public class AppShellController {
     }
 
     private void refreshShellChrome(Route route) {
+        if (!dbModeResolved) {
+            refreshDatabaseModeIndicator();
+        }
         SessionContext ctx = SessionContext.getInstance();
         String role = ctx.getRole();
         boolean auth = ctx.isAuthenticated();
@@ -251,6 +257,26 @@ public class AppShellController {
             alert.setGraphic(IconManager.createIcon("warning", IconManager.SIZE_LG, "#B45309"));
             alert.showAndWait();
         }
+    }
+
+    private void refreshDatabaseModeIndicator() {
+        apiClient.getDatabaseModeAsync()
+            .thenAccept(res -> Platform.runLater(() -> {
+                dbModeResolved = true;
+                boolean isH2 = Boolean.TRUE.equals(res.get("evaluationMode"));
+                if (evaluationModeBanner != null) {
+                    evaluationModeBanner.setVisible(isH2);
+                    evaluationModeBanner.setManaged(isH2);
+                }
+                if (isH2 && evaluationModeLabel != null) {
+                    Object label = res.get("label");
+                    String text = (label != null && !String.valueOf(label).isBlank())
+                        ? String.valueOf(label)
+                        : "Evaluation Mode – Local H2 Database";
+                    evaluationModeLabel.setText(text);
+                }
+            }))
+            .exceptionally(ex -> null);
     }
 
     private void refreshUnreadNotificationsCount() {

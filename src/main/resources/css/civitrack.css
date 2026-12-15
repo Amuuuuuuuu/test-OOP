@@ -332,3 +332,17 @@
 .content-canvas {
     -fx-background-color: #F4F7FA;
 }
+
+.evaluation-mode-banner {
+    -fx-background-color: #FEF3C7;
+    -fx-border-color: transparent transparent #FDE68A transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 5 16 5 16;
+}
+
+.evaluation-mode-label {
+    -fx-font-family: "Lato", sans-serif;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #92400E;
+}

@@ -41,6 +41,10 @@ public class CiviTrackApiClient {
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     }
 
+    public CompletableFuture<Map<String, Object>> getDatabaseModeAsync() {
+        return getAsync("/api/system/db-mode", new TypeReference<>() {});
+    }
+
     public CompletableFuture<Map<String, Object>> loginAsync(String email, String password) {
         return postAsync("/api/auth/login", Map.of("email", email, "password", password), new TypeReference<>() {});
     }

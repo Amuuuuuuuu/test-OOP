@@ -19,6 +19,8 @@ import java.util.concurrent.Executors;
 import tn.civitrack.config.AppConfig;
 import tn.civitrack.dao.AffectationDAO;
 import tn.civitrack.dao.ContestationDAO;
+import tn.civitrack.dao.DatabaseConnection;
+import tn.civitrack.dao.DatabaseConnection.DatabaseMode;
 import tn.civitrack.dao.InterventionDAO;
 import tn.civitrack.dao.JdbcSignalementDAO;
 import tn.civitrack.dao.JdbcUtilisateurDAO;
@@ -81,6 +83,20 @@ public class CiviTrackHttpServer {
     }
 
     private void registerRoutes() {
+        server.createContext("/api/system/db-mode", ex -> handle(ex, () -> {
+            requireMethod(ex, "GET");
+            DatabaseMode mode = DatabaseConnection.getActiveMode();
+            if (mode == null) {
+                mode = DatabaseConnection.initialize();
+            }
+            boolean evaluationMode = mode == DatabaseMode.H2;
+            sendJson(ex, 200, Map.of(
+                "mode", mode.name(),
+                "evaluationMode", evaluationMode,
+                "label", evaluationMode ? DatabaseConnection.H2_EVALUATION_LABEL : ""
+            ));
+        }));
+
         server.createContext("/api/auth/login", ex -> handle(ex, () -> {
             requireMethod(ex, "POST");
             Map<?, ?> body = readJson(ex, Map.class);
@@ -686,7 +702,11 @@ public class CiviTrackHttpServer {
         } catch (IllegalStateException ise) {
             sendJson(ex, 409, Map.of("error", ise.getMessage()));
         } catch (SQLException sqle) {
-            sendJson(ex, 500, Map.of("error", "Erreur base de données"));
+            String msg = sqle.getMessage();
+            String detail = (msg != null && !msg.isBlank())
+                ? "Erreur base de données : " + msg
+                : "Erreur base de données";
+            sendJson(ex, 500, Map.of("error", detail));
         } catch (Exception e) {
             sendJson(ex, 500, Map.of("error", "Erreur interne serveur"));
         }
@@ -752,6 +772,13 @@ public class CiviTrackHttpServer {
     }
 
     public static void main(String[] args) throws IOException {
+        try {
+            DatabaseConnection.initialize();
+        } catch (SQLException ex) {
+            System.err.println("[CiviTrack DB] Erreur d'initialisation de la base de données : " + ex.getMessage());
+            System.exit(1);
+            return;
+        }
         int port = AppConfig.getBackendPort();
         CiviTrackHttpServer http = new CiviTrackHttpServer(port);
         http.start();

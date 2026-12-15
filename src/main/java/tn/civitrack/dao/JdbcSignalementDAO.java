@@ -293,6 +293,9 @@ public class JdbcSignalementDAO implements SignalementDAO {
 
     @Override
     public boolean acquerirVerrouTentative(String nomVerrou, Connection conn) throws SQLException {
+        if (DatabaseConnection.isH2Connection(conn)) {
+            return true;
+        }
         try (PreparedStatement ps = conn.prepareStatement("SELECT GET_LOCK(?, 0)")) {
             ps.setString(1, nomVerrou);
             try (ResultSet rs = ps.executeQuery()) {
@@ -303,6 +306,9 @@ public class JdbcSignalementDAO implements SignalementDAO {
 
     @Override
     public void libererVerrouTentative(String nomVerrou, Connection conn) throws SQLException {
+        if (DatabaseConnection.isH2Connection(conn)) {
+            return;
+        }
         try (PreparedStatement ps = conn.prepareStatement("SELECT RELEASE_LOCK(?)")) {
             ps.setString(1, nomVerrou);
             ps.executeQuery();

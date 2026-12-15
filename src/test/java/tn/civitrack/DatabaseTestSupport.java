@@ -44,7 +44,7 @@ final class DatabaseTestSupport {
     }
 
     static Connection getConnectionOrSkip() throws SQLException {
-        return getConnectionOrSkip(DatabaseConnection::getConnection);
+        return getConnectionOrSkip(DatabaseConnection::getMySqlConnection);
     }
 
     static Connection getConnectionOrSkip(ConnectionSupplier supplier) throws SQLException {
