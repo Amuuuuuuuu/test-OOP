@@ -1546,10 +1546,91 @@
 
   /* --- CITIZEN: DASHBOARD --- */
   HANDLERS.civitrack_tableau_de_bord_citoyen = function (ctx) {
+    var displayName = (ctx && ctx.displayName) ? String(ctx.displayName).trim() : '';
     var h2 = document.querySelector('main h2[data-design-text-token="page-title"]');
-    if (h2 && ctx && ctx.displayName) {
-      h2.textContent = 'Bonjour, ' + ctx.displayName;
+    if (displayName) {
+      if (h2) h2.textContent = 'Bonjour, ' + displayName;
+      document.querySelectorAll('[data-citizen-profile-name]').forEach(function (el) {
+        el.textContent = displayName;
+      });
+      var avatar = $('profile-avatar-initials');
+      if (avatar) {
+        avatar.textContent = displayName.split(/\s+/).filter(Boolean).slice(0, 2)
+          .map(function (part) { return part.charAt(0).toUpperCase(); }).join('');
+      }
     }
+
+    function loadNotificationPreview() {
+      var preview = $('notif-preview-items');
+      var badge = $('notif-unread-badge');
+      var bell = $('notif-bell-btn');
+      var dropdown = $('notif-dropdown');
+      var heading = dropdown ? dropdown.querySelector('h2') : null;
+      if (!preview) return;
+
+      window.civitrack.call('notifications.list', {})
+        .then(function (data) {
+          var notifications = Array.isArray(data) ? data.slice() : [];
+          var unreadCount = notifications.filter(function (item) { return !item.dateLecture; }).length;
+
+          if (badge) {
+            badge.textContent = String(unreadCount);
+            badge.hidden = unreadCount === 0;
+          }
+          if (bell) {
+            bell.setAttribute('aria-label', unreadCount > 0
+              ? 'Notifications, ' + unreadCount + ' non lues'
+              : 'Notifications');
+          }
+          if (heading) heading.textContent = unreadCount > 0
+            ? 'Notifications (' + unreadCount + ' non lues)'
+            : 'Notifications';
+
+          notifications.sort(function (a, b) {
+            var da = parseDate(a.dateCreation);
+            var db = parseDate(b.dateCreation);
+            return (db ? db.getTime() : 0) - (da ? da.getTime() : 0);
+          });
+
+          var latest = notifications.slice(0, 3);
+          if (!latest.length) {
+            preview.innerHTML = '<p class="py-md text-caption text-light-on-surface-variant">Vous n\'avez aucune notification.</p>';
+            return;
+          }
+
+          preview.innerHTML = latest.map(function (item) {
+            var unread = !item.dateLecture;
+            var inner =
+              '<div class="flex items-start gap-sm">' +
+                '<span class="w-2.5 h-2.5 rounded-full ' + (unread ? 'bg-primary-blue' : 'bg-border-default') + ' mt-1.5 shrink-0" aria-hidden="true"></span>' +
+                '<div class="space-y-xs min-w-0">' +
+                  '<p class="text-label-lg ' + (unread ? 'text-primary-navy' : 'text-light-on-surface-variant') + '">' + esc(item.titre || 'Notification') + '</p>' +
+                  '<p class="text-caption text-light-on-surface-variant">' + esc(item.contenu || '') + '</p>' +
+                  '<p class="text-caption text-light-outline">' + esc(fmtDateTime(item.dateCreation)) + '</p>' +
+                '</div>' +
+              '</div>';
+
+            if (item.idSignalement) {
+              return '<button type="button" data-notif-preview-open="' + Number(item.idSignalement) + '" class="block w-full text-left p-md hover:bg-light-surface-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring">' + inner + '</button>';
+            }
+            return '<div class="p-md">' + inner + '</div>';
+          }).join('');
+
+          preview.querySelectorAll('[data-notif-preview-open]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              navToDetail(Number(this.getAttribute('data-notif-preview-open')), ctx);
+            });
+          });
+        })
+        .catch(function () {
+          if (badge) badge.hidden = true;
+          if (bell) bell.setAttribute('aria-label', 'Notifications');
+          if (heading) heading.textContent = 'Notifications';
+          preview.innerHTML = '<p class="py-md text-caption text-light-on-surface-variant">Notifications indisponibles pour le moment.</p>';
+        });
+    }
+
+    loadNotificationPreview();
     var defBox = $('reports-state-default');
     var loadBox = $('reports-state-loading');
     var emptyBox = $('reports-state-empty');
