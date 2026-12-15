@@ -8,13 +8,6 @@ interface AuthModalProps {
   onSuccess: (user: Utilisateur) => void;
 }
 
-const DEMO_ACCOUNTS = [
-  { label: 'Citoyenne (Amira)', email: 'citoyen@civitrack.tn', pass: 'citoyen123', role: 'CITOYEN' },
-  { label: 'Agent Voirie (Karim)', email: 'agent.voirie@civitrack.tn', pass: 'agent123', role: 'AGENT' },
-  { label: 'Agent Police (Salma)', email: 'agent.police@civitrack.tn', pass: 'agent123', role: 'AGENT' },
-  { label: 'Admin Central (Mehdi)', email: 'admin@civitrack.tn', pass: 'admin123', role: 'ADMINISTRATEUR' },
-];
-
 export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
@@ -40,21 +33,6 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur d’authentification');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const quickLogin = async (demoEmail: string, demoPass: string) => {
-    setError(null);
-    setLoading(true);
-    try {
-      const res = await api.login(demoEmail, demoPass);
-      setStoredToken(res.token);
-      onSuccess(res.user);
-      onClose();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur');
     } finally {
       setLoading(false);
     }
@@ -183,27 +161,6 @@ export function AuthModal({ onClose, onSuccess }: AuthModalProps) {
             </button>
           </form>
 
-          {mode === 'login' && (
-            <div className="pt-3 border-t border-slate-200 space-y-2">
-              <div className="text-xs font-medium text-slate-500">
-                Accès rapide (comptes de démonstration) :
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {DEMO_ACCOUNTS.map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    disabled={loading}
-                    onClick={() => quickLogin(acc.email, acc.pass)}
-                    className="text-left p-2 rounded-lg border border-slate-200 hover:border-sky-400 hover:bg-sky-50/50 transition-colors"
-                  >
-                    <div className="text-xs font-semibold text-slate-800">{acc.label}</div>
-                    <div className="text-[11px] text-slate-500 truncate">{acc.email}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>
